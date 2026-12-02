@@ -15,7 +15,7 @@ export interface TimeZoneOption {
 export interface FormattedZoneClock {
   time24: string; // HH:mm
   dateShort: string; // YYYY.MM.DD
-  weekdayKo: string; // 일 ~ 토
+  weekdayKo: string; // localized short weekday (kept property name for backwards compat)
   utcOffsetLabel: string; // UTC+9, UTC-7, UTC+5:30
   offsetMinutes: number;
   hour24: number;
@@ -185,6 +185,16 @@ const WEEKDAY_EN_TO_KO: Record<string, string> = {
   Sat: '토',
 };
 
+const WEEKDAY_EN_TO_JA: Record<string, string> = {
+  Sun: '日',
+  Mon: '月',
+  Tue: '火',
+  Wed: '水',
+  Thu: '木',
+  Fri: '金',
+  Sat: '土',
+};
+
 export function isValidTimeZone(iana: string): boolean {
   if (!iana) return false;
   try {
@@ -212,6 +222,74 @@ export function getDefaultSecondaryTimeZone(homeIana: string): string {
     return 'Asia/Jakarta';
   }
   return 'Asia/Seoul';
+}
+
+const CITY_JA_BY_IANA: Record<string, { cityJa: string; countryJa: string }> = {
+  'Asia/Seoul': { cityJa: 'ソウル', countryJa: '韓国' },
+  'Asia/Jakarta': { cityJa: 'ジャカルタ', countryJa: 'インドネシア' },
+  'Asia/Makassar': { cityJa: 'バリ', countryJa: 'インドネシア' },
+  'Asia/Singapore': { cityJa: 'シンガポール', countryJa: 'シンガポール' },
+  'Asia/Tokyo': { cityJa: '東京', countryJa: '日本' },
+  'Asia/Bangkok': { cityJa: 'バンコク', countryJa: 'タイ' },
+  'Asia/Ho_Chi_Minh': { cityJa: 'ホーチミン', countryJa: 'ベトナム' },
+  'Asia/Hong_Kong': { cityJa: '香港', countryJa: '香港' },
+  'Asia/Shanghai': { cityJa: '上海', countryJa: '中国' },
+  'Asia/Taipei': { cityJa: '台北', countryJa: '台湾' },
+  'Asia/Dubai': { cityJa: 'ドバイ', countryJa: 'UAE' },
+  'Europe/London': { cityJa: 'ロンドン', countryJa: '英国' },
+  'Europe/Paris': { cityJa: 'パリ', countryJa: 'フランス' },
+  'Europe/Berlin': { cityJa: 'フランクフルト', countryJa: 'ドイツ' },
+  'Europe/Zurich': { cityJa: 'ジュネーブ', countryJa: 'スイス' },
+  'America/New_York': { cityJa: 'ニューヨーク', countryJa: '米国東部' },
+  'America/Chicago': { cityJa: 'シカゴ', countryJa: '米国中部' },
+  'America/Los_Angeles': { cityJa: 'ロサンゼルス', countryJa: '米国西部' },
+  'Pacific/Honolulu': { cityJa: 'ホノルル', countryJa: 'ハワイ' },
+  'Australia/Sydney': { cityJa: 'シドニー', countryJa: 'オーストラリア' },
+  UTC: { cityJa: '協定世界時', countryJa: '世界標準時' },
+};
+
+export function getLocalizedTimeZoneCity(
+  meta: Pick<TimeZoneOption, 'iana' | 'cityKo' | 'cityEn'>,
+  locale: string = 'ko'
+): string {
+  const lower = locale.toLowerCase();
+  if (lower.startsWith('en')) return meta.cityEn;
+  if (lower.startsWith('ja')) return CITY_JA_BY_IANA[meta.iana]?.cityJa || meta.cityEn;
+  return meta.cityKo;
+}
+
+export function getLocalizedTimeZoneCountry(
+  meta: Pick<TimeZoneOption, 'iana' | 'countryKo'>,
+  locale: string = 'ko'
+): string {
+  const lower = locale.toLowerCase();
+  if (lower.startsWith('ja')) return CITY_JA_BY_IANA[meta.iana]?.countryJa || meta.countryKo;
+  if (lower.startsWith('en')) {
+    const countryEnMap: Record<string, string> = {
+      '대한민국': 'South Korea',
+      '인도네시아': 'Indonesia',
+      '싱가포르': 'Singapore',
+      '일본': 'Japan',
+      '태국': 'Thailand',
+      '베트남': 'Vietnam',
+      '홍콩': 'Hong Kong',
+      '중국': 'China',
+      '대만': 'Taiwan',
+      'UAE': 'UAE',
+      '영국': 'United Kingdom',
+      '프랑스': 'France',
+      '독일': 'Germany',
+      '스위스': 'Switzerland',
+      '미국 동부': 'US East',
+      '미국 중부': 'US Central',
+      '미국 서부': 'US West',
+      '하와이': 'Hawaii',
+      '호주': 'Australia',
+      '글로벌 표준': 'Global Standard',
+    };
+    return countryEnMap[meta.countryKo] || meta.countryKo;
+  }
+  return meta.countryKo;
 }
 
 export function getTimeZoneMeta(iana: string): TimeZoneOption {
@@ -283,7 +361,8 @@ export function formatUtcOffsetLabel(offsetMinutes: number): string {
 
 export function formatClockInTimeZone(
   date: Date,
-  iana: string
+  iana: string,
+  locale: string = 'ko'
 ): FormattedZoneClock {
   const safeZone = isValidTimeZone(iana) ? iana : 'Asia/Seoul';
   const dtf = new Intl.DateTimeFormat('en-US', {
@@ -315,11 +394,17 @@ export function formatClockInTimeZone(
   }
 
   const offsetMinutes = getTimeZoneOffsetMinutes(safeZone, date);
+  const lower = locale.toLowerCase();
+  const weekdayLabel = lower.startsWith('en')
+    ? weekdayEn
+    : lower.startsWith('ja')
+    ? WEEKDAY_EN_TO_JA[weekdayEn] || weekdayEn
+    : WEEKDAY_EN_TO_KO[weekdayEn] || '';
 
   return {
     time24: `${hour}:${minute}`,
     dateShort: `${year}.${month}.${day}`,
-    weekdayKo: WEEKDAY_EN_TO_KO[weekdayEn] || '',
+    weekdayKo: weekdayLabel,
     utcOffsetLabel: formatUtcOffsetLabel(offsetMinutes),
     offsetMinutes,
     hour24: parseInt(hour, 10) || 0,
@@ -347,16 +432,26 @@ export function formatHourDiffShort(
 export function formatHourDiffVerbose(
   fromIana: string,
   toIana: string,
-  refDate: Date = new Date()
+  refDate: Date = new Date(),
+  locale: string = 'ko'
 ): string {
+  const lower = locale.toLowerCase();
   const diffMins =
     getTimeZoneOffsetMinutes(toIana, refDate) -
     getTimeZoneOffsetMinutes(fromIana, refDate);
-  if (diffMins === 0) return '동일 시간대';
+  if (diffMins === 0) {
+    return lower.startsWith('en') ? 'Same zone' : lower.startsWith('ja') ? '同じ時間帯' : '동일 시간대';
+  }
   const sign = diffMins > 0 ? '+' : '-';
   const abs = Math.abs(diffMins);
   const hours = Math.floor(abs / 60);
   const mins = abs % 60;
+  if (lower.startsWith('en')) {
+    return mins === 0 ? `${sign}${hours}h diff` : `${sign}${hours}h ${mins}m diff`;
+  }
+  if (lower.startsWith('ja')) {
+    return mins === 0 ? `時差 ${sign}${hours}時間` : `時差 ${sign}${hours}時間${mins}分`;
+  }
   if (mins === 0) return `시차 ${sign}${hours}시간`;
   return `시차 ${sign}${hours}시간 ${mins}분`;
 }
@@ -369,7 +464,8 @@ export function convertEventTimeBetweenZones(
   startTime: string,
   endTime: string,
   fromIana: string,
-  toIana: string
+  toIana: string,
+  locale: string = 'ko'
 ): {
   startTime: string;
   endTime: string;
@@ -388,8 +484,10 @@ export function convertEventTimeBetweenZones(
   const wrappedStart = ((rawStart % 1440) + 1440) % 1440;
   const wrappedEnd = ((rawEnd % 1440) + 1440) % 1440;
 
+  const lower = locale.toLowerCase();
+  const unit = lower.startsWith('en') ? 'd' : lower.startsWith('ja') ? '日' : '일';
   const dayShiftLabel =
-    dayShift > 0 ? `+${dayShift}일` : dayShift < 0 ? `${dayShift}일` : '';
+    dayShift > 0 ? `+${dayShift}${unit}` : dayShift < 0 ? `${dayShift}${unit}` : '';
 
   return {
     startTime: minutesToTime(wrappedStart),
@@ -603,13 +701,16 @@ export interface ResolvedEventTiming {
  */
 export function projectEventToViewerTimeZone(
   event: CalendarEventItem,
-  viewerTimeZone: string
+  viewerTimeZone: string,
+  locale: string = 'ko'
 ): ResolvedEventTiming {
   const safeViewer = isValidTimeZone(viewerTimeZone) ? viewerTimeZone : detectBrowserTimeZone();
   const sourceTimeZone = resolveEventTimeZone(event, safeViewer);
   const sourceMeta = getTimeZoneMeta(sourceTimeZone);
   const viewerMeta = getTimeZoneMeta(safeViewer);
   const isSameZone = sourceTimeZone === safeViewer;
+  const lower = locale.toLowerCase();
+  const allDayText = lower.startsWith('en') ? 'All Day' : lower.startsWith('ja') ? '終日' : '종일';
 
   if (event.isAllDay) {
     return {
@@ -624,9 +725,9 @@ export function projectEventToViewerTimeZone(
       localEndTime: event.endTime,
       dayShift: 0,
       dayShiftLabel: '',
-      compactStartLabel: '종일',
-      rangeLabel: '종일',
-      sourceRangeWithCode: '종일',
+      compactStartLabel: allDayText,
+      rangeLabel: allDayText,
+      sourceRangeWithCode: allDayText,
     };
   }
 
@@ -658,7 +759,8 @@ export function projectEventToViewerTimeZone(
     localEndTime = minutesToTime(wrappedEnd);
   }
 
-  const dayShiftLabel = dayShift > 0 ? `+${dayShift}일` : dayShift < 0 ? `${dayShift}일` : '';
+  const unit = lower.startsWith('en') ? 'd' : lower.startsWith('ja') ? '日' : '일';
+  const dayShiftLabel = dayShift > 0 ? `+${dayShift}${unit}` : dayShift < 0 ? `${dayShift}${unit}` : '';
   const sourceRangeWithCode = `${event.startTime} – ${event.endTime} ${sourceMeta.shortCode}`;
 
   let compactStartLabel = event.startTime;

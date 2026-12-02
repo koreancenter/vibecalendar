@@ -30,12 +30,14 @@ import {
 import {
   convertLocalSlotToEventZone,
   detectBrowserTimeZone,
+  getLocalizedTimeZoneCity,
   getTimeZoneMeta,
   inferTimeZoneFromLocation,
   isValidTimeZone,
   projectEventToViewerTimeZone,
   resolveEventTimeZone,
 } from '../shared/timeZoneUtils';
+import { useLocaleText } from '../i18n/useLocaleText';
 import { computeSmartScheduleRebalance } from '../shared/autoScheduler';
 import {
   areEventsSnapshotsEqual,
@@ -154,6 +156,7 @@ export function useCalendarEvents({
   vaultEventsConfig,
   onBeforeDeleteEvent,
 }: UseCalendarEventsOptions) {
+  const { lang, lt } = useLocaleText();
   const effectiveViewerZone = useMemo(
     () =>
       viewerTimeZone && isValidTimeZone(viewerTimeZone)
@@ -311,8 +314,14 @@ export function useCalendarEvents({
     setCurrentYear(y);
     setCurrentMonth(m - 1);
     setSelectedDate(todayStr);
-    showToast(`오늘 날짜(${todayStr})로 이동했습니다.`);
-  }, [showToast]);
+    showToast(
+      lt(
+        `오늘 날짜(${todayStr})로 이동했습니다.`,
+        `Jumped to today (${todayStr}).`,
+        `本日（${todayStr}）に移動しました。`
+      )
+    );
+  }, [lt, showToast]);
 
   const jumpToDate = useCallback((dateStr: string) => {
     const parts = dateStr.split('-');
@@ -400,9 +409,9 @@ export function useCalendarEvents({
     if (entry.focusDate) {
       jumpToDate(entry.focusDate);
     }
-    showToast(`되돌림 · ${entry.label}`);
+    showToast(lt(`되돌림 · ${entry.label}`, `Undid · ${entry.label}`, `元に戻しました · ${entry.label}`));
     return true;
-  }, [jumpToDate, showToast, syncSelectedEventFromList]);
+  }, [jumpToDate, lt, showToast, syncSelectedEventFromList]);
 
   const undoStepRef = useRef(undoStep);
   undoStepRef.current = undoStep;
@@ -424,9 +433,9 @@ export function useCalendarEvents({
     if (entry.focusDate) {
       jumpToDate(entry.focusDate);
     }
-    showToast(`다시 실행 · ${entry.label}`);
+    showToast(lt(`다시 실행 · ${entry.label}`, `Redid · ${entry.label}`, `やり直しました · ${entry.label}`));
     return true;
-  }, [jumpToDate, showToast, syncSelectedEventFromList]);
+  }, [jumpToDate, lt, showToast, syncSelectedEventFromList]);
 
   const revertToEntry = useCallback(
     (entryId: string): boolean => {
@@ -454,10 +463,16 @@ export function useCalendarEvents({
       if (targetEntry.focusDate) {
         jumpToDate(targetEntry.focusDate);
       }
-      showToast(`${rolledBackCount}단계 이전 상태로 복원했습니다 · ${targetEntry.label}`);
+      showToast(
+        lt(
+          `${rolledBackCount}단계 이전 상태로 복원했습니다 · ${targetEntry.label}`,
+          `Reverted ${rolledBackCount} steps · ${targetEntry.label}`,
+          `${rolledBackCount}ステップ前の状態に復元しました · ${targetEntry.label}`
+        )
+      );
       return true;
     },
-    [jumpToDate, showToast, syncSelectedEventFromList, undoStep]
+    [jumpToDate, lt, showToast, syncSelectedEventFromList, undoStep]
   );
 
   const restoreEventSnapshot = useCallback(
@@ -470,7 +485,13 @@ export function useCalendarEvents({
       const prevSnapshot = eventsRef.current;
       const currentTarget = prevSnapshot.find((e) => e.id === targetMasterId);
       if (currentTarget && areSingleEventsEqual(currentTarget, beforeTarget)) {
-        showToast('이미 선택한 시점과 동일한 상태입니다.');
+        showToast(
+          lt(
+            '이미 선택한 시점과 동일한 상태입니다.',
+            'Already matches the selected snapshot.',
+            'すでに選択した時点と同じ状態です。'
+          )
+        );
         return false;
       }
 
@@ -479,8 +500,8 @@ export function useCalendarEvents({
         ? prevSnapshot.map((e) => (e.id === targetMasterId ? restoredClone : e))
         : [restoredClone, ...prevSnapshot];
       const diffSummary = currentTarget
-        ? describeEventFieldChanges(currentTarget, restoredClone)
-        : '삭제된 일정 복원';
+        ? describeEventFieldChanges(currentTarget, restoredClone, lang)
+        : lt('삭제된 일정 복원', 'Restored deleted event', '削除された予定を復元');
 
       eventsRef.current = nextEvents;
       setEvents(nextEvents);
@@ -488,7 +509,11 @@ export function useCalendarEvents({
       recordEventsTransition(
         {
           kind: 'restore',
-          label: `'${restoredClone.title}' 이전 상태 복원`,
+          label: lt(
+            `'${restoredClone.title}' 이전 상태 복원`,
+            `Restore '${restoredClone.title}'`,
+            `'${restoredClone.title}' の以前の状態を復元`
+          ),
           detail: diffSummary,
           targetEventId: targetMasterId,
           targetEventTitle: restoredClone.title,
@@ -497,12 +522,19 @@ export function useCalendarEvents({
         prevSnapshot,
         nextEvents
       );
-      showToast(`'${restoredClone.title}' 일정을 선택한 이전 상태로 복원했습니다.`, () => {
-        undoStepRef.current();
-      });
+      showToast(
+        lt(
+          `'${restoredClone.title}' 일정을 선택한 이전 상태로 복원했습니다.`,
+          `Restored '${restoredClone.title}' to the selected snapshot.`,
+          `'${restoredClone.title}' を選択した以前の状態に復元しました。`
+        ),
+        () => {
+          undoStepRef.current();
+        }
+      );
       return true;
     },
-    [recordEventsTransition, showToast, syncSelectedEventFromList]
+    [lang, lt, recordEventsTransition, showToast, syncSelectedEventFromList]
   );
 
   const getEntriesForEvent = useCallback(
@@ -526,8 +558,14 @@ export function useCalendarEvents({
     const emptyStacks = { past: [], future: [] };
     historyStacksRef.current = emptyStacks;
     setHistoryStacks(emptyStacks);
-    showToast('일정 수정 히스토리를 비웠습니다.');
-  }, [showToast]);
+    showToast(
+      lt(
+        '일정 수정 히스토리를 비웠습니다.',
+        'Cleared event edit history.',
+        '予定の編集履歴を消去しました。'
+      )
+    );
+  }, [lt, showToast]);
 
   const applyEventsWithHistory = useCallback(
     (
@@ -582,7 +620,11 @@ export function useCalendarEvents({
       if (!master) return;
       if (master.externalSync?.readOnly) {
         showToast(
-          '읽기 전용 외부 일정입니다. 동기화 허브(S)에서 양방향 하이브리드로 전환하면 일시를 이동할 수 있습니다.'
+          lt(
+            '읽기 전용 외부 일정입니다. 동기화 허브(S)에서 양방향 하이브리드로 전환하면 일시를 이동할 수 있습니다.',
+            'Read-only external event. Switch to Bidirectional Hybrid in Sync Hub (S) to move it.',
+            '読み取り専用の外部予定です。同期ハブ(S)で双方向ハイブリッドに切り替えると日時を変更できます。'
+          )
         );
         return;
       }
@@ -601,7 +643,7 @@ export function useCalendarEvents({
           endDate: occEndDate,
         };
 
-        const oldTiming = projectEventToViewerTimeZone(occInstance, effectiveViewerZone);
+        const oldTiming = projectEventToViewerTimeZone(occInstance, effectiveViewerZone, lang);
         const sourceZone = resolveEventTimeZone(occInstance, effectiveViewerZone);
 
         let nextDate = targetDate;
@@ -673,9 +715,13 @@ export function useCalendarEvents({
         recordEventsTransition(
           {
             kind: 'move',
-            label: `'${master.title}' 회차 분리 이동`,
+            label: lt(
+              `'${master.title}' 회차 분리 이동`,
+              `Detached & moved '${master.title}'`,
+              `'${master.title}' の該当回を分離して移動`
+            ),
             detail: `${occStartDate.slice(5)} → ${nextDate.slice(5)} ${
-              occInstance.isAllDay ? '종일' : `${nextStartTime}~${nextEndTime}`
+              occInstance.isAllDay ? lt('종일', 'All Day', '終日') : `${nextStartTime}~${nextEndTime}`
             }`,
             targetEventId: masterId,
             targetEventTitle: master.title,
@@ -686,7 +732,11 @@ export function useCalendarEvents({
         );
 
         showToast(
-          `'${master.title}'의 ${occStartDate} 회차가 ${nextDate} 개별 일정으로 분리 이동되었습니다.`,
+          lt(
+            `'${master.title}'의 ${occStartDate} 회차가 ${nextDate} 개별 일정으로 분리 이동되었습니다.`,
+            `Detached occurrence ${occStartDate} of '${master.title}' to ${nextDate}.`,
+            `'${master.title}' の ${occStartDate} 回を ${nextDate} の個別予定として分離移動しました。`
+          ),
           () => {
             undoStepRef.current();
           }
@@ -697,7 +747,7 @@ export function useCalendarEvents({
       const target = master;
       const oldStartTime = target.startTime;
       const oldEndTime = target.endTime;
-      const oldTiming = projectEventToViewerTimeZone(target, effectiveViewerZone);
+      const oldTiming = projectEventToViewerTimeZone(target, effectiveViewerZone, lang);
       const sourceZone = resolveEventTimeZone(target, effectiveViewerZone);
 
       let nextDate = targetDate;
@@ -753,8 +803,12 @@ export function useCalendarEvents({
       recordEventsTransition(
         {
           kind: 'move',
-          label: `'${target.title}' 일시 이동`,
-          detail: describeEventFieldChanges(target, updatedTarget),
+          label: lt(
+            `'${target.title}' 일시 이동`,
+            `Rescheduled '${target.title}'`,
+            `'${target.title}' の日時を移動`
+          ),
+          detail: describeEventFieldChanges(target, updatedTarget, lang),
           targetEventId: target.id,
           targetEventTitle: target.title,
           focusDate: oldTiming.localDate,
@@ -769,14 +823,22 @@ export function useCalendarEvents({
           : '';
       const msg =
         oldStartTime !== nextStartTime || oldEndTime !== nextEndTime
-          ? `'${target.title}' 일정이 ${nextDate} ${nextStartTime}~${nextEndTime}${zoneSuffix}로 이동되었습니다.`
-          : `'${target.title}' 일정이 ${targetDate}로 이동되었습니다.`;
+          ? lt(
+              `'${target.title}' 일정이 ${nextDate} ${nextStartTime}~${nextEndTime}${zoneSuffix}로 이동되었습니다.`,
+              `Moved '${target.title}' to ${nextDate} ${nextStartTime}~${nextEndTime}${zoneSuffix}.`,
+              `'${target.title}' を ${nextDate} ${nextStartTime}~${nextEndTime}${zoneSuffix} に移動しました。`
+            )
+          : lt(
+              `'${target.title}' 일정이 ${targetDate}로 이동되었습니다.`,
+              `Moved '${target.title}' to ${targetDate}.`,
+              `'${target.title}' を ${targetDate} に移動しました。`
+            );
 
       showToast(msg, () => {
         undoStepRef.current();
       });
     },
-    [effectiveViewerZone, jumpToDate, recordEventsTransition, showToast]
+    [effectiveViewerZone, jumpToDate, lang, lt, recordEventsTransition, showToast]
   );
 
   const handleDeleteEvent = useCallback(
@@ -787,7 +849,11 @@ export function useCalendarEvents({
       if (!target) return;
       if (target.externalSync?.readOnly) {
         showToast(
-          '읽기 전용 외부 마스킹 일정입니다. 동기화 허브(S)에서 캘린더 구독을 해제하거나 모드를 변경해 주세요.'
+          lt(
+            '읽기 전용 외부 마스킹 일정입니다. 동기화 허브(S)에서 캘린더 구독을 해제하거나 모드를 변경해 주세요.',
+            'Read-only external masked event. Unsubscribe or change mode in Sync Hub (S).',
+            '読み取り専用の外部マスク予定です。同期ハブ(S)で購読解除またはモード変更を行ってください。'
+          )
         );
         return;
       }
@@ -815,8 +881,12 @@ export function useCalendarEvents({
         recordEventsTransition(
           {
             kind: 'delete',
-            label: `'${target.title}' 회차 제외`,
-            detail: `${occDate} 회차 삭제`,
+            label: lt(
+              `'${target.title}' 회차 제외`,
+              `Excluded occurrence of '${target.title}'`,
+              `'${target.title}' の特定回を除外`
+            ),
+            detail: lt(`${occDate} 회차 삭제`, `Removed ${occDate}`, `${occDate} 回を削除`),
             targetEventId: masterId,
             targetEventTitle: target.title,
             focusDate: occDate,
@@ -825,9 +895,16 @@ export function useCalendarEvents({
           nextEvents
         );
 
-        showToast(`'${target.title}'의 ${occDate} 회차가 제외되었습니다.`, () => {
-          undoStepRef.current();
-        });
+        showToast(
+          lt(
+            `'${target.title}'의 ${occDate} 회차가 제외되었습니다.`,
+            `Removed occurrence ${occDate} of '${target.title}'.`,
+            `'${target.title}' の ${occDate} 回を除外しました。`
+          ),
+          () => {
+            undoStepRef.current();
+          }
+        );
         return;
       }
 
@@ -843,9 +920,13 @@ export function useCalendarEvents({
       recordEventsTransition(
         {
           kind: 'delete',
-          label: `'${target.title}' 일정 삭제`,
+          label: lt(
+            `'${target.title}' 일정 삭제`,
+            `Deleted '${target.title}'`,
+            `'${target.title}' を削除`
+          ),
           detail: `${target.date.slice(5)} ${
-            target.isAllDay ? '종일' : `${target.startTime}~${target.endTime}`
+            target.isAllDay ? lt('종일', 'All Day', '終日') : `${target.startTime}~${target.endTime}`
           }`,
           targetEventId: masterId,
           targetEventTitle: target.title,
@@ -856,13 +937,23 @@ export function useCalendarEvents({
       );
 
       showToast(
-        `'${target.title}'${target.recurrence ? ' 전체 반복 일정이' : ' 일정이'} 삭제되었습니다.`,
+        target.recurrence
+          ? lt(
+              `'${target.title}' 전체 반복 일정이 삭제되었습니다.`,
+              `Deleted recurring series '${target.title}'.`,
+              `'${target.title}' のすべての繰り返し予定を削除しました。`
+            )
+          : lt(
+              `'${target.title}' 일정이 삭제되었습니다.`,
+              `Deleted event '${target.title}'.`,
+              `'${target.title}' の予定を削除しました。`
+            ),
         () => {
           undoStepRef.current();
         }
       );
     },
-    [onBeforeDeleteEvent, recordEventsTransition, selectedEvent, showToast]
+    [lt, onBeforeDeleteEvent, recordEventsTransition, selectedEvent, showToast]
   );
 
   const handleToggleComplete = useCallback(
@@ -919,8 +1010,14 @@ export function useCalendarEvents({
         recordEventsTransition(
           {
             kind: 'complete',
-            label: `'${master.title}' 완료 상태 변경`,
-            detail: `${occDate.slice(5)} ${nextCompleted ? '완료 처리' : '미완료 전환'}`,
+            label: lt(
+              `'${master.title}' 완료 상태 변경`,
+              `Updated completion of '${master.title}'`,
+              `'${master.title}' の完了状態を変更`
+            ),
+            detail: `${occDate.slice(5)} ${
+              nextCompleted ? lt('완료 처리', 'Completed', '完了') : lt('미완료 전환', 'Reopened', '未完了')
+            }`,
             targetEventId: masterId,
             targetEventTitle: master.title,
             focusDate: occDate,
@@ -946,8 +1043,14 @@ export function useCalendarEvents({
       recordEventsTransition(
         {
           kind: 'complete',
-          label: `'${master.title}' 완료 상태 변경`,
-          detail: nextDone ? '완료 처리' : '미완료로 전환',
+          label: lt(
+            `'${master.title}' 완료 상태 변경`,
+            `Updated completion of '${master.title}'`,
+            `'${master.title}' の完了状態を変更`
+          ),
+          detail: nextDone
+            ? lt('완료 처리', 'Marked completed', '完了処理')
+            : lt('미완료로 전환', 'Marked incomplete', '未完了に変更'),
           targetEventId: masterId,
           targetEventTitle: master.title,
           focusDate: master.date,
@@ -956,7 +1059,7 @@ export function useCalendarEvents({
         nextEvents
       );
     },
-    [recordEventsTransition, selectedEvent]
+    [lt, recordEventsTransition, selectedEvent]
   );
 
   const handleToggleChecklistItem = useCallback(
@@ -988,8 +1091,14 @@ export function useCalendarEvents({
       recordEventsTransition(
         {
           kind: 'checklist',
-          label: `'${target.title}' 체크리스트 변경`,
-          detail: `'${toggledItem.text}' ${!toggledItem.done ? '완료' : '미완료'}`,
+          label: lt(
+            `'${target.title}' 체크리스트 변경`,
+            `Updated checklist on '${target.title}'`,
+            `'${target.title}' のチェックリストを変更`
+          ),
+          detail: `'${toggledItem.text}' ${
+            !toggledItem.done ? lt('완료', 'Done', '完了') : lt('미완료', 'Pending', '未完了')
+          }`,
           targetEventId: masterId,
           targetEventTitle: target.title,
           focusDate: target.date,
@@ -998,7 +1107,7 @@ export function useCalendarEvents({
         nextEvents
       );
     },
-    [recordEventsTransition]
+    [lt, recordEventsTransition]
   );
 
   const handleAddChecklistItem = useCallback(
@@ -1032,8 +1141,12 @@ export function useCalendarEvents({
       recordEventsTransition(
         {
           kind: 'checklist',
-          label: `'${target.title}' 체크리스트 추가`,
-          detail: `항목 '${trimmed}'`,
+          label: lt(
+            `'${target.title}' 체크리스트 추가`,
+            `Added checklist item on '${target.title}'`,
+            `'${target.title}' にチェックリストを追加`
+          ),
+          detail: lt(`항목 '${trimmed}'`, `Item '${trimmed}'`, `項目 '${trimmed}'`),
           targetEventId: masterId,
           targetEventTitle: target.title,
           focusDate: target.date,
@@ -1042,7 +1155,7 @@ export function useCalendarEvents({
         nextEvents
       );
     },
-    [recordEventsTransition]
+    [lt, recordEventsTransition]
   );
 
   const handleUpdateChecklistItemText = useCallback(
@@ -1074,8 +1187,12 @@ export function useCalendarEvents({
       recordEventsTransition(
         {
           kind: 'checklist',
-          label: `'${target.title}' 체크리스트 수정`,
-          detail: `항목 '${trimmed}'`,
+          label: lt(
+            `'${target.title}' 체크리스트 수정`,
+            `Edited checklist item on '${target.title}'`,
+            `'${target.title}' のチェックリストを編集`
+          ),
+          detail: lt(`항목 '${trimmed}'`, `Item '${trimmed}'`, `項目 '${trimmed}'`),
           targetEventId: masterId,
           targetEventTitle: target.title,
           focusDate: target.date,
@@ -1084,7 +1201,7 @@ export function useCalendarEvents({
         nextEvents
       );
     },
-    [recordEventsTransition]
+    [lt, recordEventsTransition]
   );
 
   const handleDeleteChecklistItem = useCallback(
@@ -1113,8 +1230,16 @@ export function useCalendarEvents({
       recordEventsTransition(
         {
           kind: 'checklist',
-          label: `'${target.title}' 체크리스트 삭제`,
-          detail: `항목 '${removedItem.text}' 제거`,
+          label: lt(
+            `'${target.title}' 체크리스트 삭제`,
+            `Removed checklist item on '${target.title}'`,
+            `'${target.title}' のチェックリストを削除`
+          ),
+          detail: lt(
+            `항목 '${removedItem.text}' 제거`,
+            `Removed '${removedItem.text}'`,
+            `項目 '${removedItem.text}' を削除`
+          ),
           targetEventId: masterId,
           targetEventTitle: target.title,
           focusDate: target.date,
@@ -1123,7 +1248,7 @@ export function useCalendarEvents({
         nextEvents
       );
     },
-    [recordEventsTransition]
+    [lt, recordEventsTransition]
   );
 
   const handleApplyAgentResponse = useCallback(
@@ -1135,7 +1260,14 @@ export function useCalendarEvents({
         if (res.targetDate) {
           jumpToDate(res.targetDate);
         }
-        showToast(`${res.targetDate || selectedDate} 스케줄 브리핑을 불러왔습니다.`);
+        const dateLabel = res.targetDate || selectedDate;
+        showToast(
+          lt(
+            `${dateLabel} 스케줄 브리핑을 불러왔습니다.`,
+            `Loaded schedule briefing for ${dateLabel}.`,
+            `${dateLabel} のスケジュールブリーフィングを読み込みました。`
+          )
+        );
         return [];
       }
 
@@ -1258,35 +1390,51 @@ export function useCalendarEvents({
         eventsRef.current = workingEvents;
         setEvents(workingEvents);
 
-        let historyLabel = 'AI 일정 변경';
+        let historyLabel = lt('AI 일정 변경', 'AI Schedule Update', 'AIスケジュール更新');
         let historyDetail: string | undefined;
         let singleTargetId: string | undefined;
         let singleTargetTitle: string | undefined;
 
         if (newlyCreated.length === 1 && patchMap.size === 0 && deleteMasterSet.size === 0) {
-          historyLabel = `'${newlyCreated[0].title}' AI 등록`;
+          historyLabel = lt(
+            `'${newlyCreated[0].title}' AI 등록`,
+            `AI created '${newlyCreated[0].title}'`,
+            `'${newlyCreated[0].title}' AI登録`
+          );
           historyDetail = `${newlyCreated[0].date.slice(5)} ${
             newlyCreated[0].isAllDay
-              ? '종일'
+              ? lt('종일', 'All Day', '終日')
               : `${newlyCreated[0].startTime}~${newlyCreated[0].endTime}`
           }`;
           singleTargetId = newlyCreated[0].id;
           singleTargetTitle = newlyCreated[0].title;
         } else if (newlyCreated.length > 1) {
-          historyLabel = `AI 일정 일괄 등록 (${newlyCreated.length}건)`;
+          historyLabel = lt(
+            `AI 일정 일괄 등록 (${newlyCreated.length}건)`,
+            `AI batch created ${newlyCreated.length} events`,
+            `AI予定一括登録 (${newlyCreated.length}件)`
+          );
           historyDetail = newlyCreated[0].title;
         } else if (patchMap.size === 1 && deleteMasterSet.size === 0) {
           const [onlyId] = Array.from(patchMap.keys());
           const beforeEv = prevEventsSnapshot.find((e) => e.id === onlyId);
           const afterEv = workingEvents.find((e) => e.id === onlyId);
           if (beforeEv && afterEv) {
-            historyLabel = `'${afterEv.title}' AI 수정`;
-            historyDetail = describeEventFieldChanges(beforeEv, afterEv);
+            historyLabel = lt(
+              `'${afterEv.title}' AI 수정`,
+              `AI updated '${afterEv.title}'`,
+              `'${afterEv.title}' AI更新`
+            );
+            historyDetail = describeEventFieldChanges(beforeEv, afterEv, lang);
             singleTargetId = onlyId;
             singleTargetTitle = afterEv.title;
           }
         } else if (patchMap.size > 1) {
-          historyLabel = `AI 일정 일괄 수정 (${patchMap.size}건)`;
+          historyLabel = lt(
+            `AI 일정 일괄 수정 (${patchMap.size}건)`,
+            `AI batch updated ${patchMap.size} events`,
+            `AI予定一括更新 (${patchMap.size}件)`
+          );
           historyDetail = updatePatches[0]?.diffSummary;
         } else if (deleteMasterSet.size > 0) {
           const deletedTitles = prevEventsSnapshot
@@ -1294,8 +1442,16 @@ export function useCalendarEvents({
             .map((e) => e.title);
           historyLabel =
             deletedTitles.length === 1
-              ? `'${deletedTitles[0]}' AI 삭제`
-              : `AI 일정 삭제 (${deleteMasterSet.size}건)`;
+              ? lt(
+                  `'${deletedTitles[0]}' AI 삭제`,
+                  `AI deleted '${deletedTitles[0]}'`,
+                  `'${deletedTitles[0]}' AI削除`
+                )
+              : lt(
+                  `AI 일정 삭제 (${deleteMasterSet.size}건)`,
+                  `AI deleted ${deleteMasterSet.size} events`,
+                  `AI予定削除 (${deleteMasterSet.size}件)`
+                );
         }
 
         recordEventsTransition(
@@ -1312,7 +1468,11 @@ export function useCalendarEvents({
         );
       }
 
-      const toastText = res.replyText?.trim() || (didMutate ? '캘린더에 반영되었습니다.' : '');
+      const toastText =
+        res.replyText?.trim() ||
+        (didMutate
+          ? lt('캘린더에 반영되었습니다.', 'Applied to calendar.', 'カレンダーに反映しました。')
+          : '');
       if (toastText) {
         showToast(
           toastText,
@@ -1328,6 +1488,8 @@ export function useCalendarEvents({
     [
       effectiveViewerZone,
       jumpToDate,
+      lang,
+      lt,
       onBeforeDeleteEvent,
       primaryProjectId,
       recordEventsTransition,
@@ -1348,6 +1510,8 @@ export function useCalendarEvents({
       const inferredTz =
         inferTimeZoneFromLocation(`${exactVenueName} ${cleanAddr || ''}`) || undefined;
 
+      const noInfo = lt('정보 없음', 'N/A', '情報なし');
+      const noneText = lt('없음', 'None', 'なし');
       const newEvent: CalendarEventItem = {
         id: `venue-evt-${Date.now()}`,
         title: exactVenueName,
@@ -1361,15 +1525,27 @@ export function useCalendarEvents({
         location: exactVenueName,
         locationAddress: cleanAddr,
         ...normalizeCoordinates(venue.lat, venue.lng),
-        content: `${venue.reason}\n\n- 수용인원: ${venue.capacityInfo}\n- 가격대: ${venue.priceRange || '정보 없음'}\n- 대표메뉴: ${venue.recommendedDishes || '없음'}\n- 연락처: ${venue.contact || '없음'}`,
+        content: lt(
+          `${venue.reason}\n\n- 수용인원: ${venue.capacityInfo}\n- 가격대: ${venue.priceRange || noInfo}\n- 대표메뉴: ${venue.recommendedDishes || noneText}\n- 연락처: ${venue.contact || noneText}`,
+          `${venue.reason}\n\n- Capacity: ${venue.capacityInfo}\n- Price Range: ${venue.priceRange || noInfo}\n- Highlights: ${venue.recommendedDishes || noneText}\n- Contact: ${venue.contact || noneText}`,
+          `${venue.reason}\n\n- 収容人数: ${venue.capacityInfo}\n- 価格帯: ${venue.priceRange || noInfo}\n- おすすめ: ${venue.recommendedDishes || noneText}\n- 連絡先: ${venue.contact || noneText}`
+        ),
         isCompleted: false,
         checklist: [
           {
             id: `vchk-${Date.now()}-1`,
-            text: `${exactVenueName} 예약 확인 (${venue.capacityInfo})`,
+            text: lt(
+              `${exactVenueName} 예약 확인 (${venue.capacityInfo})`,
+              `Confirm reservation at ${exactVenueName} (${venue.capacityInfo})`,
+              `${exactVenueName} の予約確認 (${venue.capacityInfo})`
+            ),
             done: false,
           },
-          { id: `vchk-${Date.now()}-2`, text: '참석자 인원 재확인', done: false },
+          {
+            id: `vchk-${Date.now()}-2`,
+            text: lt('참석자 인원 재확인', 'Reconfirm attendee headcount', '参加人数を再確認'),
+            done: false,
+          },
         ],
       };
 
@@ -1378,13 +1554,17 @@ export function useCalendarEvents({
       setEvents(nextEvents);
       setSelectedEvent(newEvent);
 
-      const localJumpDate = projectEventToViewerTimeZone(newEvent, effectiveViewerZone).localDate;
+      const localJumpDate = projectEventToViewerTimeZone(newEvent, effectiveViewerZone, lang).localDate;
       jumpToDate(localJumpDate);
 
       recordEventsTransition(
         {
           kind: 'create',
-          label: `'${exactVenueName}' 장소 일정 등록`,
+          label: lt(
+            `'${exactVenueName}' 장소 일정 등록`,
+            `Scheduled '${exactVenueName}'`,
+            `'${exactVenueName}' の場所予定を登録`
+          ),
           detail: `${localJumpDate.slice(5)} 12:00~13:30`,
           targetEventId: newEvent.id,
           targetEventTitle: exactVenueName,
@@ -1394,12 +1574,19 @@ export function useCalendarEvents({
         nextEvents
       );
 
-      showToast(`'${exactVenueName}' 일정이 ${localJumpDate} 캘린더에 등록되었습니다.`, () => {
-        undoStepRef.current();
-      });
+      showToast(
+        lt(
+          `'${exactVenueName}' 일정이 ${localJumpDate} 캘린더에 등록되었습니다.`,
+          `Scheduled '${exactVenueName}' on ${localJumpDate}.`,
+          `'${exactVenueName}' の予定を ${localJumpDate} に登録しました。`
+        ),
+        () => {
+          undoStepRef.current();
+        }
+      );
       return newEvent;
     },
-    [effectiveViewerZone, jumpToDate, primaryProjectId, recordEventsTransition, selectedDate, showToast]
+    [effectiveViewerZone, jumpToDate, lang, lt, primaryProjectId, recordEventsTransition, selectedDate, showToast]
   );
 
   const handleCreateEventFromGroundedSuggestion = useCallback(
@@ -1438,12 +1625,20 @@ export function useCalendarEvents({
             ? [
                 {
                   id: `gchk-${Date.now()}-1`,
-                  text: '행사장 대관 및 주요 참석자 일정 확정',
+                  text: lt(
+                    '행사장 대관 및 주요 참석자 일정 확정',
+                    'Confirm venue booking and key attendees',
+                    '会場予約と主要参加者の日程を確定'
+                  ),
                   done: false,
                 },
                 {
                   id: `gchk-${Date.now()}-2`,
-                  text: '초청장 발송 및 세부 진행 식순 점검',
+                  text: lt(
+                    '초청장 발송 및 세부 진행 식순 점검',
+                    'Send invitations and finalize run of show',
+                    '招待状の送付および進行プログラムを確認'
+                  ),
                   done: false,
                 },
               ]
@@ -1459,8 +1654,14 @@ export function useCalendarEvents({
       recordEventsTransition(
         {
           kind: 'create',
-          label: `'${suggestion.title}' 추천 일정 등록`,
-          detail: `${suggestion.date.slice(5)} ${newEvent.isAllDay ? '종일' : `${newEvent.startTime}~${newEvent.endTime}`}`,
+          label: lt(
+            `'${suggestion.title}' 추천 일정 등록`,
+            `Added '${suggestion.title}'`,
+            `'${suggestion.title}' おすすめ予定を登録`
+          ),
+          detail: `${suggestion.date.slice(5)} ${
+            newEvent.isAllDay ? lt('종일', 'All Day', '終日') : `${newEvent.startTime}~${newEvent.endTime}`
+          }`,
           targetEventId: newEvent.id,
           targetEventTitle: suggestion.title,
           focusDate: suggestion.date,
@@ -1469,13 +1670,20 @@ export function useCalendarEvents({
         nextEvents
       );
 
-      showToast(`'${suggestion.title}' 일정이 ${suggestion.date} 캘린더에 반영되었습니다.`, () => {
-        undoStepRef.current();
-      });
+      showToast(
+        lt(
+          `'${suggestion.title}' 일정이 ${suggestion.date} 캘린더에 반영되었습니다.`,
+          `Added '${suggestion.title}' to ${suggestion.date}.`,
+          `'${suggestion.title}' を ${suggestion.date} のカレンダーに反映しました。`
+        ),
+        () => {
+          undoStepRef.current();
+        }
+      );
 
       return newEvent;
     },
-    [jumpToDate, primaryProjectId, recordEventsTransition, showToast]
+    [jumpToDate, lt, primaryProjectId, recordEventsTransition, showToast]
   );
 
   const handleUpdateTimeSlot = useCallback(
@@ -1486,12 +1694,16 @@ export function useCalendarEvents({
       if (!target) return;
       if (target.externalSync?.readOnly) {
         showToast(
-          '읽기 전용 외부 일정입니다. 동기화 허브(S)에서 양방향 하이브리드로 전환하면 시간을 수정할 수 있습니다.'
+          lt(
+            '읽기 전용 외부 일정입니다. 동기화 허브(S)에서 양방향 하이브리드로 전환하면 시간을 수정할 수 있습니다.',
+            'Read-only external event. Switch to Bidirectional Hybrid in Sync Hub (S) to edit time.',
+            '読み取り専用の外部予定です。同期ハブ(S)で双方向ハイブリッドに切り替えると時間を編集できます。'
+          )
         );
         return;
       }
 
-      const timing = projectEventToViewerTimeZone(target, effectiveViewerZone);
+      const timing = projectEventToViewerTimeZone(target, effectiveViewerZone, lang);
       const converted = convertLocalSlotToEventZone(
         timing.localDate,
         localStartTime,
@@ -1525,8 +1737,12 @@ export function useCalendarEvents({
       recordEventsTransition(
         {
           kind: 'move',
-          label: `'${target.title}' 시간 변경`,
-          detail: describeEventFieldChanges(target, updated),
+          label: lt(
+            `'${target.title}' 시간 변경`,
+            `Rescheduled '${target.title}' time`,
+            `'${target.title}' の時間を変更`
+          ),
+          detail: describeEventFieldChanges(target, updated, lang),
           targetEventId: masterId,
           targetEventTitle: target.title,
           focusDate: timing.localDate,
@@ -1537,13 +1753,17 @@ export function useCalendarEvents({
 
       const codeSuffix = !timing.isSameZone ? ` ${timing.sourceMeta.shortCode}` : '';
       showToast(
-        `일정 시간이 ${converted.startTime} ~ ${converted.endTime}${codeSuffix}로 변경되었습니다.`,
+        lt(
+          `일정 시간이 ${converted.startTime} ~ ${converted.endTime}${codeSuffix}로 변경되었습니다.`,
+          `Updated time to ${converted.startTime} ~ ${converted.endTime}${codeSuffix}.`,
+          `予定時刻を ${converted.startTime} ~ ${converted.endTime}${codeSuffix} に変更しました。`
+        ),
         () => {
           undoStepRef.current();
         }
       );
     },
-    [effectiveViewerZone, recordEventsTransition, showToast]
+    [effectiveViewerZone, lang, lt, recordEventsTransition, showToast]
   );
 
   const handleUpdateEventTimeZone = useCallback(
@@ -1567,11 +1787,16 @@ export function useCalendarEvents({
       );
 
       const meta = getTimeZoneMeta(validTz || effectiveViewerZone);
+      const cityLabel = getLocalizedTimeZoneCity(meta, lang);
       recordEventsTransition(
         {
           kind: 'update',
-          label: `'${target.title}' 시간대 변경`,
-          detail: `${meta.cityKo} (${meta.shortCode})`,
+          label: lt(
+            `'${target.title}' 시간대 변경`,
+            `Updated time zone for '${target.title}'`,
+            `'${target.title}' のタイムゾーンを変更`
+          ),
+          detail: `${cityLabel} (${meta.shortCode})`,
           targetEventId: masterId,
           targetEventTitle: target.title,
           focusDate: target.date,
@@ -1580,11 +1805,18 @@ export function useCalendarEvents({
         nextEvents
       );
 
-      showToast(`일정 기준 시간대가 ${meta.shortCode} (${meta.cityKo})로 설정되었습니다.`, () => {
-        undoStepRef.current();
-      });
+      showToast(
+        lt(
+          `일정 기준 시간대가 ${meta.shortCode} (${cityLabel})로 설정되었습니다.`,
+          `Event time zone set to ${meta.shortCode} (${cityLabel}).`,
+          `基準タイムゾーンを ${meta.shortCode} (${cityLabel}) に設定しました。`
+        ),
+        () => {
+          undoStepRef.current();
+        }
+      );
     },
-    [effectiveViewerZone, recordEventsTransition, showToast]
+    [effectiveViewerZone, lang, lt, recordEventsTransition, showToast]
   );
 
   const handleUpdateEventProject = useCallback(
@@ -1607,8 +1839,14 @@ export function useCalendarEvents({
       recordEventsTransition(
         {
           kind: 'update',
-          label: `'${target.title}' 소속 프로젝트 변경`,
-          detail: projectId ? '프로젝트 연결' : '프로젝트 연결 해제',
+          label: lt(
+            `'${target.title}' 소속 프로젝트 변경`,
+            `Updated project for '${target.title}'`,
+            `'${target.title}' のプロジェクトを変更`
+          ),
+          detail: projectId
+            ? lt('프로젝트 연결', 'Project linked', 'プロジェクト連携')
+            : lt('프로젝트 연결 해제', 'Project unlinked', 'プロジェクト解除'),
           targetEventId: masterId,
           targetEventTitle: target.title,
           focusDate: target.date,
@@ -1617,11 +1855,18 @@ export function useCalendarEvents({
         nextEvents
       );
 
-      showToast('일정의 소속 프로젝트가 업데이트되었습니다.', () => {
-        undoStepRef.current();
-      });
+      showToast(
+        lt(
+          '일정의 소속 프로젝트가 업데이트되었습니다.',
+          'Updated event project.',
+          '予定のプロジェクトを更新しました。'
+        ),
+        () => {
+          undoStepRef.current();
+        }
+      );
     },
-    [recordEventsTransition, showToast]
+    [lt, recordEventsTransition, showToast]
   );
 
   const handleUpdateEventLocation = useCallback(
@@ -1682,8 +1927,12 @@ export function useCalendarEvents({
       recordEventsTransition(
         {
           kind: 'update',
-          label: `'${target.title}' 장소 수정`,
-          detail: describeEventFieldChanges(target, updated),
+          label: lt(
+            `'${target.title}' 장소 수정`,
+            `Updated location for '${target.title}'`,
+            `'${target.title}' の場所を変更`
+          ),
+          detail: describeEventFieldChanges(target, updated, lang),
           targetEventId: masterId,
           targetEventTitle: target.title,
           focusDate: target.date,
@@ -1694,20 +1943,28 @@ export function useCalendarEvents({
 
       showToast(
         location || locationAddress || (locationLat !== undefined && locationLng !== undefined)
-          ? '일정 장소 · 상세 주소 · 위경도 정보가 업데이트되었습니다.'
-          : '일정 장소 정보가 비워졌습니다.',
+          ? lt(
+              '일정 장소 · 상세 주소 · 위경도 정보가 업데이트되었습니다.',
+              'Updated venue, address, and map coordinates.',
+              '場所・住所・座標情報を更新しました。'
+            )
+          : lt(
+              '일정 장소 정보가 비워졌습니다.',
+              'Cleared event location.',
+              '予定の場所情報を削除しました。'
+            ),
         () => {
           undoStepRef.current();
         }
       );
     },
-    [recordEventsTransition, showToast]
+    [lang, lt, recordEventsTransition, showToast]
   );
 
   const handleCreateManualEvent = useCallback(
     (draft: ManualEventDraft): CalendarEventItem => {
       const prevSnapshot = eventsRef.current;
-      const cleanTitle = draft.title.trim() || '새 일정';
+      const cleanTitle = draft.title.trim() || lt('새 일정', 'New Event', '新しい予定');
       const { location, locationAddress } = normalizePlaceAndAddress(
         draft.location,
         draft.locationAddress
@@ -1779,15 +2036,19 @@ export function useCalendarEvents({
       setEvents(nextEvents);
       setSelectedEvent(newEvent);
 
-      const localJumpDate = projectEventToViewerTimeZone(newEvent, effectiveViewerZone).localDate;
+      const localJumpDate = projectEventToViewerTimeZone(newEvent, effectiveViewerZone, lang).localDate;
       jumpToDate(localJumpDate);
 
       recordEventsTransition(
         {
           kind: 'create',
-          label: `'${cleanTitle}' 새 일정 등록`,
+          label: lt(
+            `'${cleanTitle}' 새 일정 등록`,
+            `Created '${cleanTitle}'`,
+            `'${cleanTitle}' 新規登録`
+          ),
           detail: `${newEvent.date.slice(5)} ${
-            newEvent.isAllDay ? '종일' : `${newEvent.startTime}~${newEvent.endTime}`
+            newEvent.isAllDay ? lt('종일', 'All Day', '終日') : `${newEvent.startTime}~${newEvent.endTime}`
           }`,
           targetEventId: newEvent.id,
           targetEventTitle: cleanTitle,
@@ -1797,13 +2058,20 @@ export function useCalendarEvents({
         nextEvents
       );
 
-      showToast(`'${cleanTitle}' 일정이 등록되었습니다.`, () => {
-        undoStepRef.current();
-      });
+      showToast(
+        lt(
+          `'${cleanTitle}' 일정이 등록되었습니다.`,
+          `Created event '${cleanTitle}'.`,
+          `'${cleanTitle}' の予定を登録しました。`
+        ),
+        () => {
+          undoStepRef.current();
+        }
+      );
 
       return newEvent;
     },
-    [effectiveViewerZone, jumpToDate, recordEventsTransition, showToast]
+    [effectiveViewerZone, jumpToDate, lang, lt, recordEventsTransition, showToast]
   );
 
   const handleUpdateEventFields = useCallback(
@@ -1814,7 +2082,11 @@ export function useCalendarEvents({
       if (!target) return;
       if (target.externalSync?.readOnly) {
         showToast(
-          '읽기 전용 외부 일정입니다. 동기화 허브(S)에서 양방향 하이브리드로 전환하면 편집할 수 있습니다.'
+          lt(
+            '읽기 전용 외부 일정입니다. 동기화 허브(S)에서 양방향 하이브리드로 전환하면 편집할 수 있습니다.',
+            'Read-only external event. Switch to Bidirectional Hybrid in Sync Hub (S) to edit.',
+            '読み取り専用の外部予定です。同期ハブ(S)で双方向ハイブリッドに切り替えると編集できます。'
+          )
         );
         return;
       }
@@ -1901,15 +2173,19 @@ export function useCalendarEvents({
       });
 
       if (sanitizedUpdates.date && sanitizedUpdates.date !== target.date) {
-        const localJump = projectEventToViewerTimeZone(merged, effectiveViewerZone).localDate;
+        const localJump = projectEventToViewerTimeZone(merged, effectiveViewerZone, lang).localDate;
         jumpToDate(localJump);
       }
 
       recordEventsTransition(
         {
           kind: 'update',
-          label: `'${merged.title}' 일정 수정`,
-          detail: describeEventFieldChanges(target, merged),
+          label: lt(
+            `'${merged.title}' 일정 수정`,
+            `Updated '${merged.title}'`,
+            `'${merged.title}' を更新`
+          ),
+          detail: describeEventFieldChanges(target, merged, lang),
           targetEventId: masterId,
           targetEventTitle: merged.title,
           focusDate: merged.date,
@@ -1924,7 +2200,7 @@ export function useCalendarEvents({
         });
       }
     },
-    [effectiveViewerZone, jumpToDate, recordEventsTransition, showToast]
+    [effectiveViewerZone, jumpToDate, lang, lt, recordEventsTransition, showToast]
   );
 
   const handleImportEvents = useCallback(
@@ -1940,14 +2216,19 @@ export function useCalendarEvents({
       setSelectedEvent(importedEvents[0]);
       const firstLocalDate = projectEventToViewerTimeZone(
         importedEvents[0],
-        effectiveViewerZone
+        effectiveViewerZone,
+        lang
       ).localDate;
       jumpToDate(firstLocalDate);
 
       recordEventsTransition(
         {
           kind: 'import',
-          label: `일정 가져오기 (${importedEvents.length}건)`,
+          label: lt(
+            `일정 가져오기 (${importedEvents.length}건)`,
+            `Imported ${importedEvents.length} events`,
+            `予定を取り込み (${importedEvents.length}件)`
+          ),
           detail: importedEvents[0].title,
           focusDate: firstLocalDate,
         },
@@ -1959,7 +2240,7 @@ export function useCalendarEvents({
         undoStepRef.current();
       });
     },
-    [effectiveViewerZone, jumpToDate, recordEventsTransition, showToast]
+    [effectiveViewerZone, jumpToDate, lang, lt, recordEventsTransition, showToast]
   );
 
   const handlePatchEventsLocations = useCallback(
@@ -2035,14 +2316,22 @@ export function useCalendarEvents({
       recordEventsTransition(
         {
           kind: 'update',
-          label: '삭제된 프로젝트 연결 해제',
-          detail: '일정 프로젝트 참조 초기화',
+          label: lt(
+            '삭제된 프로젝트 연결 해제',
+            'Unlinked deleted project',
+            '削除されたプロジェクトの連携を解除'
+          ),
+          detail: lt(
+            '일정 프로젝트 참조 초기화',
+            'Reset event project reference',
+            '予定のプロジェクト参照を初期化'
+          ),
         },
         prevSnapshot,
         nextEvents
       );
     },
-    [recordEventsTransition]
+    [lt, recordEventsTransition]
   );
 
   const handleAutoRebalanceSchedule = useCallback(
@@ -2061,6 +2350,7 @@ export function useCalendarEvents({
         scopeDate,
         projectIds: activeProjectFilterIds,
         includeOverdue: true,
+        locale: lang,
       });
 
       if (result.patches.length === 0) {
@@ -2106,7 +2396,8 @@ export function useCalendarEvents({
         const p = patchMap.get(firstPatched.id)!;
         const projected = projectEventToViewerTimeZone(
           { ...firstPatched, ...p.after },
-          effectiveViewerZone
+          effectiveViewerZone,
+          lang
         );
         resolvedJumpDate = projected.localDate;
         jumpToDate(projected.localDate);
@@ -2115,8 +2406,18 @@ export function useCalendarEvents({
       recordEventsTransition(
         {
           kind: 'rebalance',
-          label: `공정 자동 재배치 (${result.patches.length}건)`,
-          detail: firstPatched ? `'${firstPatched.title}' 외 일정 슬롯 조정` : undefined,
+          label: lt(
+            `공정 자동 재배치 (${result.patches.length}건)`,
+            `Auto-rebalanced (${result.patches.length})`,
+            `工程の自動再配置 (${result.patches.length}件)`
+          ),
+          detail: firstPatched
+            ? lt(
+                `'${firstPatched.title}' 외 일정 슬롯 조정`,
+                `Adjusted '${firstPatched.title}' and others`,
+                `'${firstPatched.title}' などの時間枠を調整`
+              )
+            : undefined,
           focusDate: resolvedJumpDate,
         },
         prevSnapshot,
@@ -2132,6 +2433,8 @@ export function useCalendarEvents({
     [
       effectiveViewerZone,
       jumpToDate,
+      lang,
+      lt,
       recordEventsTransition,
       selectedProjectId,
       selectedProjectIds,

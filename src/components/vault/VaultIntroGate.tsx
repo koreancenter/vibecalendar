@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowUpRight,
   Check,
   ChevronUp,
@@ -61,6 +62,21 @@ const RELATED_SITE_LINKS: FooterDirectoryItem[] = [
   { label: '인도네시아 기업 연수', href: 'https://retreat.indonesiacenter.net' },
 ];
 
+const WORKSPACE_PILLARS = [
+  {
+    title: '자연어 일정 입력',
+    description: '한 문장으로 날짜·시간·장소·체크리스트까지 즉시 구조화합니다.',
+  },
+  {
+    title: '글로벌 듀얼 타임존',
+    description: '도시별 시차 비교와 프로젝트별 일정 필터링을 한 화면에서 통제합니다.',
+  },
+  {
+    title: '제로 서버 로컬 보안',
+    description: 'Web Crypto AES-256-GCM 암호화 · 생체 인증 · 오프라인 PWA를 지원합니다.',
+  },
+] as const;
+
 export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
   mode,
   vaultPinLength,
@@ -79,6 +95,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
   const [firstPin, setFirstPin] = useState<string>('');
   const [stagedConfirmedPin, setStagedConfirmedPin] = useState<string>('');
   const [digits, setDigits] = useState<string>('');
+  const [mobilePinExpanded, setMobilePinExpanded] = useState<boolean>(false);
 
   const [hasConsented, setHasConsented] = useState<boolean>(initialHasConsented);
   const [consentHighlight, setConsentHighlight] = useState<boolean>(false);
@@ -115,12 +132,14 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
       setStagedConfirmedPin('');
       setDigits('');
       setStatusMessage(null);
+      setMobilePinExpanded(true);
     } else {
       setSetupStep('enter');
       setFirstPin('');
       setStagedConfirmedPin('');
       setDigits('');
       setStatusMessage(null);
+      setMobilePinExpanded(false);
     }
   }, [mode, vaultPinLength]);
 
@@ -488,229 +507,104 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
   const canUseBiometricOnGate =
     mode === 'locked' && isBiometricEnabled && Boolean(onUnlockVaultWithBiometrics);
 
+  const showKeypadOnMobile = mode === 'locked' || mobilePinExpanded || isResetConfirmOpen;
+
   return (
-    <div className="min-h-screen lg:h-screen w-screen overflow-x-hidden lg:overflow-hidden bg-[#0b0d12] text-neutral-200 font-sans antialiased grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] lg:grid-rows-[auto_1fr_auto] select-none">
-      {/* 1. 컴팩트 브랜드 헤더 (모바일 1번 / 데스크톱 좌측 상단) */}
-      <header className="order-1 lg:order-none lg:col-start-1 lg:row-start-1 px-6 sm:px-12 lg:px-16 xl:px-20 pt-5 pb-4 lg:pt-9 lg:pb-3 flex items-center justify-between">
-        <span className="text-[14px] font-semibold text-white tracking-tight whitespace-nowrap">
-          바이브 행사
-        </span>
+    <div className="min-h-screen lg:h-screen w-full max-w-full overflow-x-clip lg:overflow-hidden bg-[#0b0d12] text-neutral-200 font-sans antialiased grid grid-cols-1 lg:grid-cols-[1.32fr_1fr] lg:grid-rows-[auto_1fr_auto] select-none pb-[env(safe-area-inset-bottom)]">
+      {/* 1. 브랜드 헤더 (모바일 1번 / 데스크톱 좌측 상단) */}
+      <header className="min-w-0 order-1 lg:order-none lg:col-start-1 lg:row-start-1 px-5 sm:px-10 lg:px-14 xl:px-20 pt-5 pb-3 lg:pt-8 lg:pb-2 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="text-[15px] font-semibold text-white tracking-tight whitespace-nowrap">
+            바이브 캘린더
+          </span>
+          <span className="text-[11px] font-mono text-neutral-500 hidden sm:inline whitespace-nowrap">
+            Vibe Calendar
+          </span>
+        </div>
         <span className="text-xs text-neutral-500 hidden sm:inline whitespace-nowrap">
-          Local-First Event Command Workspace
+          Local-First Calendar Workspace
         </span>
       </header>
 
-      {/* 3. 에디토리얼 선언 (모바일 3번 / 데스크톱 좌측 중단) */}
-      <section className="order-3 lg:order-none lg:col-start-1 lg:row-start-2 px-6 sm:px-12 lg:px-16 xl:px-20 pt-7 pb-8 lg:pt-10 xl:pt-14 lg:pb-6 flex flex-col justify-start">
-        <div className="max-w-xl space-y-4 lg:space-y-5">
-          <p className="text-xs font-medium text-neutral-400 tracking-tight">
-            프라이빗 행사 공정 아키텍처
-          </p>
+      {/* 2. 에디토리얼 가치 제안 (모바일 온보딩 시 2번 첫 화면 노출 / 잠금·키패드 확장 시 3번) */}
+      <section
+        className={`min-w-0 ${
+          showKeypadOnMobile ? 'order-3' : 'order-2'
+        } lg:order-none lg:col-start-1 lg:row-start-2 px-5 sm:px-10 lg:px-14 xl:px-20 pt-2 pb-4 lg:py-6 flex flex-col justify-center`}
+      >
+        <div className="max-w-xl space-y-5 lg:space-y-7">
+          <div className="space-y-3 lg:space-y-4">
+            <p className="text-[11.5px] font-medium text-neutral-400 tracking-wide">
+              프라이빗 로컬 아키텍처
+            </p>
 
-          <h1 className="text-[clamp(1.75rem,3.1vw,2.85rem)] font-semibold text-white tracking-tight leading-[1.2] [text-wrap:balance]">
-            복잡한 행사 준비 공정을 고요하게 통제하는 로컬 볼트.
-          </h1>
+            <h1 className="text-[clamp(1.65rem,3vw,2.75rem)] font-semibold text-white tracking-tight leading-[1.22] break-keep [text-wrap:balance]">
+              복잡한 일정과 프로젝트를 고요하게 통제하는 로컬 볼트.
+            </h1>
 
-          <p className="text-[14px] sm:text-[15px] text-neutral-400 leading-[1.68] max-w-[46ch]">
-            아이디나 중앙 서버 가입 없이 모든 일정, 프로젝트, 체크리스트를 사용자의 기기 내부에
-            보관합니다. 고급 AES-256-GCM 볼트 암호화와 기기 생체 인증으로 보호하거나, 잠금 없이 즉시
-            둘러보실 수 있습니다.
-          </p>
+            <p className="text-[13.5px] sm:text-[15px] text-neutral-400 leading-[1.68] max-w-[46ch] break-keep">
+              아이디나 중앙 서버 가입 없이 모든 일정, 프로젝트, 체크리스트를 사용자의 기기 내부에만
+              보관합니다. AES-256-GCM 볼트 암호화와 생체 인증으로 보호하거나, 잠금 없이 즉시
+              둘러보실 수 있습니다.
+            </p>
+          </div>
 
-          {/* 무테(Unboxed) 신뢰 사양 메타데이터 */}
-          <div className="pt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-neutral-500">
-            <span>계정 불필요</span>
-            <span aria-hidden="true">·</span>
-            <span className="tabular-nums">AES-256-GCM 로컬 암호화</span>
-            <span aria-hidden="true">·</span>
-            <span>WebAuthn 생체 인증</span>
-            <span aria-hidden="true">·</span>
-            <span>클라우드 및 온디바이스 AI</span>
+          {/* 데스크톱 좌측 하단 균형을 맞추는 절제된 3단 핵심 역량 요약 (모바일에서는 첫 화면 아래 자연 노출) */}
+          <div
+            className={`${
+              showKeypadOnMobile ? 'grid' : 'hidden lg:grid'
+            } grid-cols-1 sm:grid-cols-3 gap-4 pt-5 border-t border-white/[0.06]`}
+          >
+            {WORKSPACE_PILLARS.map((pillar) => (
+              <div key={pillar.title} className="space-y-1">
+                <h2 className="text-[12.5px] font-semibold text-neutral-100 tracking-tight break-keep">
+                  {pillar.title}
+                </h2>
+                <p className="text-[11.5px] text-neutral-500 leading-relaxed break-keep">
+                  {pillar.description}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* 4. 하단 제작자 서명(Colophon) · 법적 고지 · 바로가기 리스트 박스 (모바일 4번 최하단 / 데스크톱 좌측 하단) */}
-      <footer className="order-4 lg:order-none lg:col-start-1 lg:row-start-3 px-6 sm:px-12 lg:px-16 xl:px-20 pb-8 pt-2 lg:pb-9 lg:pt-2 text-xs text-neutral-500">
-        <div className="pt-4 border-t border-white/[0.05] space-y-2.5">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-neutral-400">
-            <span>{CREATOR_ENTITY.fullTitle}</span>
-            <span aria-hidden="true" className="text-neutral-600">
-              ·
-            </span>
-            <span>{CREATOR_ENTITY.jurisdiction}</span>
-            <span aria-hidden="true" className="text-neutral-600">
-              ·
-            </span>
-            <button
-              type="button"
-              onClick={handleCopyCreatorEmail}
-              className="inline-flex items-center gap-1 text-neutral-400 hover:text-white transition-colors duration-150 cursor-pointer whitespace-nowrap"
-              title="클릭하여 제작자 이메일 복사"
-            >
-              <span>{CREATOR_ENTITY.email}</span>
-              {copiedCreatorEmail ? (
-                <Check className="w-3 h-3 text-emerald-400" />
-              ) : (
-                <Copy className="w-3 h-3 text-neutral-600" />
-              )}
-            </button>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <button
-                type="button"
-                onClick={() => openLegalDrawer('disclaimer')}
-                className="text-neutral-500 hover:text-neutral-200 underline-offset-4 hover:underline transition-colors duration-150 cursor-pointer whitespace-nowrap"
+      {/* 모바일 온보딩 초기 뷰 전용: CTA 아래 보조 역량 요약 (모바일 4번) */}
+      {!showKeypadOnMobile && (
+        <section className="min-w-0 order-4 lg:hidden px-5 sm:px-10 pt-2 pb-6">
+          <div className="border-t border-white/[0.06] pt-5 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            {WORKSPACE_PILLARS.map((pillar) => (
+              <div
+                key={`m-${pillar.title}`}
+                className="flex flex-col gap-0.5 pb-3 border-b border-white/[0.04] last:border-b-0 last:pb-0 sm:border-b-0 sm:pb-0"
               >
-                AI 보안·과금 면책고지
-              </button>
-              <span aria-hidden="true" className="text-neutral-700">
-                ·
-              </span>
-              <button
-                type="button"
-                onClick={() => openLegalDrawer('privacy')}
-                className="text-neutral-500 hover:text-neutral-200 underline-offset-4 hover:underline transition-colors duration-150 cursor-pointer whitespace-nowrap"
-              >
-                개인정보처리방침
-              </button>
-              <span aria-hidden="true" className="text-neutral-700">
-                ·
-              </span>
-              <button
-                type="button"
-                onClick={() => openLegalDrawer('opensource')}
-                className="text-neutral-500 hover:text-neutral-200 underline-offset-4 hover:underline transition-colors duration-150 cursor-pointer whitespace-nowrap"
-              >
-                오픈소스 저작권 고지
-              </button>
-              <span aria-hidden="true" className="text-neutral-700">
-                ·
-              </span>
-              <button
-                type="button"
-                onClick={() => openLegalDrawer('colophon')}
-                className="text-neutral-500 hover:text-neutral-200 underline-offset-4 hover:underline transition-colors duration-150 cursor-pointer whitespace-nowrap"
-              >
-                제작 노트
-              </button>
-            </div>
-
-            {/* 바로가기 리스트 박스 (고구마 유니버스 · 관련 사이트) */}
-            <div ref={siteMenuRef} className="flex items-center gap-2 shrink-0">
-              {/* 고구마 유니버스 */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setOpenSiteMenu((prev) => (prev === 'universe' ? null : 'universe'))
-                  }
-                  aria-haspopup="menu"
-                  aria-expanded={openSiteMenu === 'universe'}
-                  className={`h-7 px-2.5 rounded-md border text-[11.5px] inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
-                    openSiteMenu === 'universe'
-                      ? 'bg-white/[0.08] border-white/[0.18] text-white'
-                      : 'bg-white/[0.02] border-white/[0.07] hover:border-white/[0.15] text-neutral-400 hover:text-neutral-200'
-                  }`}
-                >
-                  <span>고구마 유니버스</span>
-                  <ChevronUp
-                    className={`w-3 h-3 text-neutral-500 transition-transform duration-150 shrink-0 ${
-                      openSiteMenu === 'universe' ? 'rotate-180 text-neutral-300' : ''
-                    }`}
-                  />
-                </button>
-
-                {openSiteMenu === 'universe' && (
-                  <div
-                    role="menu"
-                    aria-label="고구마 유니버스 바로가기"
-                    className="absolute bottom-full mb-2 left-0 xl:left-auto xl:right-0 min-w-[200px] py-1.5 rounded-xl bg-[#12151d]/98 border border-white/[0.10] shadow-[0_14px_32px_rgba(0,0,0,0.65)] backdrop-blur-xl z-30"
-                  >
-                    {GOGUMA_UNIVERSE_LINKS.map((item) => (
-                      <a
-                        key={item.label}
-                        role="menuitem"
-                        href={item.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => setOpenSiteMenu(null)}
-                        aria-label={`${item.label} 이동`}
-                        className="group flex items-center justify-between gap-4 px-3 py-1.5 text-[12px] text-neutral-300 hover:text-white hover:bg-white/[0.05] transition-colors duration-150 whitespace-nowrap"
-                      >
-                        <span>{item.label}</span>
-                        <ArrowUpRight className="w-3 h-3 text-neutral-500 group-hover:text-neutral-200 transition-colors shrink-0" />
-                      </a>
-                    ))}
-                  </div>
-                )}
+                <span className="text-xs font-semibold text-neutral-200 break-keep">
+                  {pillar.title}
+                </span>
+                <span className="text-[11.5px] text-neutral-500 leading-relaxed break-keep">
+                  {pillar.description}
+                </span>
               </div>
-
-              {/* 관련 사이트 */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setOpenSiteMenu((prev) => (prev === 'related' ? null : 'related'))
-                  }
-                  aria-haspopup="menu"
-                  aria-expanded={openSiteMenu === 'related'}
-                  className={`h-7 px-2.5 rounded-md border text-[11.5px] inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
-                    openSiteMenu === 'related'
-                      ? 'bg-white/[0.08] border-white/[0.18] text-white'
-                      : 'bg-white/[0.02] border-white/[0.07] hover:border-white/[0.15] text-neutral-400 hover:text-neutral-200'
-                  }`}
-                >
-                  <span>관련 사이트</span>
-                  <ChevronUp
-                    className={`w-3 h-3 text-neutral-500 transition-transform duration-150 shrink-0 ${
-                      openSiteMenu === 'related' ? 'rotate-180 text-neutral-300' : ''
-                    }`}
-                  />
-                </button>
-
-                {openSiteMenu === 'related' && (
-                  <div
-                    role="menu"
-                    aria-label="관련 사이트 바로가기"
-                    className="absolute bottom-full mb-2 left-[-96px] sm:left-0 xl:left-auto xl:right-0 min-w-[248px] max-h-[60vh] overflow-y-auto py-1.5 rounded-xl bg-[#12151d]/98 border border-white/[0.10] shadow-[0_14px_32px_rgba(0,0,0,0.65)] backdrop-blur-xl z-30"
-                  >
-                    {RELATED_SITE_LINKS.map((item) => (
-                      <a
-                        key={item.label}
-                        role="menuitem"
-                        href={item.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => setOpenSiteMenu(null)}
-                        aria-label={`${item.label} 이동`}
-                        className="group flex items-center justify-between gap-4 px-3 py-1.5 text-[12px] text-neutral-300 hover:text-white hover:bg-white/[0.05] transition-colors duration-150 whitespace-nowrap"
-                      >
-                        <span>{item.label}</span>
-                        <ArrowUpRight className="w-3 h-3 text-neutral-500 group-hover:text-neutral-200 transition-colors shrink-0" />
-                      </a>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
+            ))}
           </div>
-        </div>
-      </footer>
+        </section>
+      )}
 
-      {/* 2. 핵심 볼트 설정 / 잠금 해제 모듈 (모바일 2번 헤더 바로 아래 / 데스크톱 우측 42% 수직 중앙) */}
-      <section className="order-2 lg:order-none lg:col-start-2 lg:row-start-1 lg:row-span-3 bg-[#10131a] border-y lg:border-y-0 lg:border-l border-white/[0.05] flex flex-col items-center justify-center px-6 sm:px-10 py-6 sm:py-8 lg:py-6">
-        <div className="w-full max-w-[368px]">
+      {/* 3. 핵심 볼트 모듈 (모바일: 온보딩 첫 화면 3번 / 잠금·키패드 확장 시 2번 | 데스크톱 우측 42% 수직 중앙 글래스 카드) */}
+      <section
+        className={`min-w-0 ${
+          showKeypadOnMobile ? 'order-2' : 'order-3'
+        } lg:order-none lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:bg-[#0f1219] lg:border-l border-white/[0.05] flex flex-col items-center justify-center px-5 sm:px-10 py-3 sm:py-5 lg:py-8`}
+      >
+        <div className="w-full max-w-[392px]">
           {isResetConfirmOpen ? (
             /* 로컬 볼트 초기화 확인 패널 */
-            <div className="relative rounded-2xl bg-[#141720] p-6 luxury-glass-border space-y-5">
+            <div className="relative rounded-2xl bg-gradient-to-b from-[#171b26]/95 via-[#12151f]/95 to-[#0e1018]/98 p-6 luxury-glass-border shadow-[0_24px_56px_-14px_rgba(0,0,0,0.75)] space-y-5">
               <div className="space-y-2">
-                <h2 className="text-base font-semibold text-white tracking-tight">
+                <h2 className="text-base font-semibold text-white tracking-tight break-keep">
                   로컬 암호화 볼트 초기화
                 </h2>
-                <p className="text-[13px] text-neutral-400 leading-relaxed">
+                <p className="text-[13px] text-neutral-400 leading-relaxed break-keep">
                   이 워크스페이스는 중앙 서버에 PIN이나 복구 키를 보관하지 않는 순수 로컬
                   AES-256-GCM 암호화 구조입니다. 초기화를 실행하면 현재 브라우저에 암호화되어 저장된
                   일정, 프로젝트 및 등록된 생체 인증 연결이 모두 영구 삭제됩니다.
@@ -721,7 +615,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsResetConfirmOpen(false)}
-                  className="flex-1 h-10 rounded-xl border border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.06] text-xs font-medium text-neutral-300 transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                  className="flex-1 h-11 rounded-xl border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07] text-xs font-medium text-neutral-300 transition-colors duration-150 cursor-pointer whitespace-nowrap"
                 >
                   취소
                 </button>
@@ -734,29 +628,97 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                     onFactoryResetVault();
                     showGateToast('로컬 볼트가 초기화되었습니다.');
                   }}
-                  className="flex-1 h-10 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-xs font-semibold text-white transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                  className="flex-1 h-11 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-xs font-semibold text-white transition-colors duration-150 cursor-pointer whitespace-nowrap"
                 >
                   영구 초기화 실행
                 </button>
               </div>
             </div>
           ) : (
-            <div className="space-y-3.5">
-              {/* Primary Flow: Create Encrypted Vault / Unlock Vault */}
-              <div className="space-y-3">
+            <div className="luxury-glass-border relative rounded-2xl bg-gradient-to-b from-[#171b26]/95 via-[#12151f]/95 to-[#0d1017]/98 backdrop-blur-xl p-5 sm:p-6 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.78),inset_0_1px_0_0_rgba(255,255,255,0.05)] space-y-4 overflow-hidden">
+              {/* 모바일 초기 뷰 전용: 한 화면 안에 들어오는 컴팩트 시작 선택지 */}
+              {mode === 'onboarding' && !mobilePinExpanded && (
+                <div className="lg:hidden space-y-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Lock className="w-4 h-4 text-neutral-300 shrink-0" strokeWidth={1.75} />
+                      <h2 className="text-[15px] font-semibold text-white tracking-tight">
+                        로컬 워크스페이스 시작
+                      </h2>
+                    </div>
+                    <span className="text-[11px] font-mono text-neutral-500 tabular-nums">
+                      AES-256-GCM
+                    </span>
+                  </div>
+
+                  <p className="text-xs text-neutral-400 leading-relaxed break-keep">
+                    PIN 잠금으로 기기 데이터를 암호화하거나, 잠금 없이 바로 캘린더를 둘러볼 수 있습니다.
+                  </p>
+
+                  {statusMessage && (
+                    <p className="text-xs text-amber-300/95 leading-snug break-keep">
+                      {statusMessage}
+                    </p>
+                  )}
+
+                  <div className="space-y-2.5 pt-0.5">
+                    <button
+                      type="button"
+                      disabled={isBusy || isBioVerifying}
+                      onClick={handleBrowseWithoutLockClick}
+                      className="w-full h-11 rounded-xl bg-white text-[#0b0d12] hover:bg-neutral-200 disabled:opacity-50 text-[13px] font-semibold transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                    >
+                      잠금 없이 바로 시작
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={isBusy || isBioVerifying}
+                      onClick={() => {
+                        setStatusMessage(null);
+                        setMobilePinExpanded(true);
+                      }}
+                      className="w-full h-11 rounded-xl border border-white/[0.12] bg-white/[0.04] hover:bg-white/[0.08] text-[13px] font-medium text-neutral-100 flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                    >
+                      <Lock className="w-3.5 h-3.5 text-neutral-300 shrink-0" strokeWidth={1.75} />
+                      <span>PIN 암호화 볼트 설정</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* 데스크톱 전체 & 모바일(잠금 모드 또는 PIN 설정 확장 시) 키패드 영역 */}
+              <div
+                className={`${
+                  mode === 'onboarding' && !mobilePinExpanded ? 'hidden lg:block' : 'block'
+                } space-y-3.5`}
+              >
                 {/* 챔버 헤더 & 자릿수 선택 */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <Lock className="w-4 h-4 text-neutral-400 shrink-0" strokeWidth={1.75} />
-                      <h2 className="text-[15px] font-semibold text-white tracking-tight">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      {mode === 'onboarding' && mobilePinExpanded && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            resetSetupFlow();
+                            setMobilePinExpanded(false);
+                          }}
+                          aria-label="이전 선택으로 돌아가기"
+                          className="lg:hidden h-7 w-7 -ml-1 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
+                        >
+                          <ArrowLeft className="w-4 h-4" />
+                        </button>
+                      )}
+                      <Lock className="w-4 h-4 text-neutral-300 shrink-0" strokeWidth={1.75} />
+                      <h2 className="text-[15px] font-semibold text-white tracking-tight truncate">
                         {mode === 'locked' ? '볼트 잠금 해제' : 'AES-256-GCM 볼트 설정'}
                       </h2>
                     </div>
 
                     {mode === 'onboarding' ? (
                       <div
-                        className="flex items-center gap-1 p-0.5 rounded-lg bg-white/[0.04] border border-white/[0.06]"
+                        className="flex items-center gap-1 p-0.5 rounded-lg bg-white/[0.04] border border-white/[0.07] shrink-0"
                         role="group"
                         aria-label="PIN 자릿수 선택"
                       >
@@ -769,7 +731,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                               onClick={() => resetSetupFlow(len)}
                               className={`px-2.5 py-1 rounded-md text-xs tabular-nums transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
                                 active
-                                  ? 'bg-white/[0.12] text-white font-medium'
+                                  ? 'bg-white/[0.14] text-white font-medium'
                                   : 'text-neutral-500 hover:text-neutral-300'
                               }`}
                             >
@@ -779,7 +741,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                         })}
                       </div>
                     ) : (
-                      <span className="text-xs text-neutral-500 tabular-nums whitespace-nowrap">
+                      <span className="text-xs text-neutral-500 tabular-nums whitespace-nowrap shrink-0">
                         {canUseBiometricOnGate
                           ? `${pinLength}자리 PIN · 생체 인증`
                           : `${pinLength}자리 PIN`}
@@ -788,7 +750,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                   </div>
 
                   <div className="flex items-center justify-between gap-2 min-h-[20px]">
-                    <p className="text-xs text-neutral-400">
+                    <p className="text-xs text-neutral-400 break-keep">
                       {mode === 'locked' &&
                         (canUseBiometricOnGate
                           ? '생체 인증 또는 PIN 번호로 볼트를 잠금 해제해 주세요.'
@@ -818,7 +780,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
 
                 {/* PIN 슬롯 디스플레이 */}
                 <div
-                  className={`relative h-12 sm:h-13 rounded-2xl bg-[#151822] luxury-glass-border flex items-center justify-center gap-4 px-6 ${
+                  className={`relative h-12 rounded-xl bg-[#0d1017] border border-white/[0.08] shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)] flex items-center justify-center gap-4 px-6 ${
                     isErrorShake ? 'vault-shake' : ''
                   }`}
                   aria-live="polite"
@@ -845,9 +807,9 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                       보안 대기 중 · {lockoutRemaining}초 후 다시 시도할 수 있습니다.
                     </p>
                   ) : statusMessage ? (
-                    <p className="text-xs text-amber-300/95">{statusMessage}</p>
+                    <p className="text-xs text-amber-300/95 break-keep">{statusMessage}</p>
                   ) : (
-                    <p className="text-[11.5px] text-neutral-500">
+                    <p className="text-[11px] text-neutral-500">
                       {canUseBiometricOnGate
                         ? '숫자 키보드 직접 입력 또는 Enter로 생체 인증 실행'
                         : '숫자 키보드 직접 입력 지원 (0–9, Backspace)'}
@@ -855,7 +817,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                   )}
                 </div>
 
-                {/* 무테(Unboxed) 촉각 숫자 키패드 (데스크톱 슬림 높이) */}
+                {/* 촉각 숫자 키패드 (모바일 최소 48px 터치 타겟, 데스크톱 42px) */}
                 <div
                   className="grid grid-cols-3 gap-1.5"
                   role="group"
@@ -867,7 +829,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                       type="button"
                       disabled={isBusy || isBioVerifying || lockoutRemaining > 0}
                       onClick={() => handleAppendDigit(num)}
-                      className="h-11 lg:h-10 rounded-xl text-[17px] font-medium text-neutral-200 hover:text-white hover:bg-white/[0.05] active:bg-white/[0.09] disabled:opacity-35 transition-colors duration-150 tabular-nums cursor-pointer"
+                      className="h-12 lg:h-[42px] rounded-xl border border-white/[0.045] bg-white/[0.025] hover:bg-white/[0.07] hover:border-white/[0.11] active:bg-white/[0.12] text-[17px] font-medium text-neutral-100 hover:text-white disabled:opacity-35 transition-colors duration-150 tabular-nums cursor-pointer"
                     >
                       {num}
                     </button>
@@ -880,7 +842,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                       onClick={handleBiometricUnlock}
                       aria-label="생체 인증 실행"
                       title="Face ID · Touch ID · 지문 인증"
-                      className="h-11 lg:h-10 rounded-xl flex items-center justify-center text-neutral-300 hover:text-white hover:bg-white/[0.05] active:bg-white/[0.09] disabled:opacity-35 transition-colors duration-150 cursor-pointer"
+                      className="h-12 lg:h-[42px] rounded-xl border border-white/[0.045] bg-white/[0.02] hover:bg-white/[0.07] hover:border-white/[0.11] active:bg-white/[0.12] flex items-center justify-center text-neutral-300 hover:text-white disabled:opacity-35 transition-colors duration-150 cursor-pointer"
                     >
                       {isBioVerifying ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -898,7 +860,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                         setDigits('');
                         setStatusMessage(null);
                       }}
-                      className="h-11 lg:h-10 rounded-xl text-xs font-normal text-neutral-500 hover:text-neutral-200 hover:bg-white/[0.04] disabled:opacity-25 transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                      className="h-12 lg:h-[42px] rounded-xl border border-transparent hover:border-white/[0.06] text-xs font-normal text-neutral-500 hover:text-neutral-200 hover:bg-white/[0.04] disabled:opacity-25 transition-colors duration-150 cursor-pointer whitespace-nowrap"
                     >
                       지우기
                     </button>
@@ -908,7 +870,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                     type="button"
                     disabled={isBusy || isBioVerifying || lockoutRemaining > 0}
                     onClick={() => handleAppendDigit('0')}
-                    className="h-11 lg:h-10 rounded-xl text-[17px] font-medium text-neutral-200 hover:text-white hover:bg-white/[0.05] active:bg-white/[0.09] disabled:opacity-35 transition-colors duration-150 tabular-nums cursor-pointer"
+                    className="h-12 lg:h-[42px] rounded-xl border border-white/[0.045] bg-white/[0.025] hover:bg-white/[0.07] hover:border-white/[0.11] active:bg-white/[0.12] text-[17px] font-medium text-neutral-100 hover:text-white disabled:opacity-35 transition-colors duration-150 tabular-nums cursor-pointer"
                   >
                     0
                   </button>
@@ -923,7 +885,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                     }
                     onClick={handleBackspace}
                     aria-label="한 자리 지우기"
-                    className="h-11 lg:h-10 rounded-xl flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.05] active:bg-white/[0.09] disabled:opacity-25 transition-colors duration-150 cursor-pointer"
+                    className="h-12 lg:h-[42px] rounded-xl border border-transparent hover:border-white/[0.06] flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.05] active:bg-white/[0.1] disabled:opacity-25 transition-colors duration-150 cursor-pointer"
                   >
                     <Delete className="w-4 h-4" strokeWidth={1.7} />
                   </button>
@@ -935,7 +897,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                     type="button"
                     disabled={isBusy || isBioVerifying || lockoutRemaining > 0}
                     onClick={handleBiometricUnlock}
-                    className="w-full h-10 rounded-xl border border-white/[0.11] bg-white/[0.035] hover:bg-white/[0.075] disabled:opacity-40 flex items-center justify-center gap-2 text-[13px] font-medium text-white transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                    className="w-full h-11 lg:h-10 rounded-xl border border-white/[0.12] bg-white/[0.04] hover:bg-white/[0.08] disabled:opacity-40 flex items-center justify-center gap-2 text-[13px] font-medium text-white transition-colors duration-150 cursor-pointer whitespace-nowrap"
                   >
                     {isBioVerifying ? (
                       <Loader2 className="w-4 h-4 animate-spin text-neutral-300 shrink-0" />
@@ -945,75 +907,77 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                     <span>생체 인증으로 빠른 잠금 해제</span>
                   </button>
                 )}
-
-                {/* AI API Key 보안·과금 제작자 면책 체크박스 (Primary Create Vault 흐름에 포함) */}
-                {mode === 'onboarding' || !initialHasConsented ? (
-                  <div
-                    className={`rounded-xl border p-3 transition-colors duration-150 ${
-                      consentHighlight
-                        ? 'border-amber-400/55 bg-amber-500/[0.05]'
-                        : 'border-white/[0.08] bg-white/[0.015]'
-                    }`}
-                  >
-                    <label className="flex items-start gap-3 cursor-pointer">
-                      <span className="relative flex items-center justify-center mt-0.5 shrink-0">
-                        <input
-                          ref={consentCheckboxRef}
-                          type="checkbox"
-                          checked={hasConsented}
-                          onChange={(e) => handleToggleConsent(e.target.checked)}
-                          className="peer sr-only"
-                        />
-                        <span className="w-4 h-4 rounded border border-white/30 bg-[#0d0f15] peer-checked:bg-white peer-checked:border-white peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 transition-colors duration-150 flex items-center justify-center">
-                          {hasConsented && (
-                            <Check className="w-3 h-3 text-[#0d0f15]" strokeWidth={2.6} />
-                          )}
-                        </span>
-                      </span>
-
-                      <span className="text-xs leading-relaxed text-neutral-300">
-                        <span className="font-semibold text-white">
-                          [필수] AI API Key 보안 및 과금 책임 면책 동의
-                        </span>
-                        <span className="block mt-1 text-[11.5px] text-neutral-400">
-                          AI API Key의 보관·보안 관리 및 API 호출로 발생하는 클라우드 과금 책임은
-                          전적으로 사용자 본인에게 있으며, 제작자({CREATOR_ENTITY.teamName})는 이에
-                          대한 법적·금전적 책임을 부담하지 않음에 동의합니다.{' '}
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              openLegalDrawer('disclaimer');
-                            }}
-                            className="text-neutral-200 hover:text-white underline underline-offset-4 cursor-pointer whitespace-nowrap"
-                          >
-                            전문 보기
-                          </button>
-                        </span>
-                      </span>
-                    </label>
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-between gap-2 px-1 pt-0.5 text-[11.5px] text-neutral-500">
-                    <span className="inline-flex items-center gap-1.5">
-                      <ShieldCheck className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
-                      <span>AI API 보안·과금 면책 동의됨</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => openLegalDrawer('disclaimer')}
-                      className="text-neutral-400 hover:text-neutral-200 underline underline-offset-4 transition-colors duration-150 cursor-pointer whitespace-nowrap"
-                    >
-                      조항 보기
-                    </button>
-                  </div>
-                )}
               </div>
 
-              {/* Secondary Flow: 또는 구분선 + 잠금 없이 둘러 보기 / PIN 초기화 */}
+              {/* 컴팩트 면책 동의 (모바일·데스크톱 공용 1~2줄 압축 레이아웃) */}
+              {mode === 'onboarding' || !initialHasConsented ? (
+                <div
+                  className={`rounded-xl border px-3 py-2.5 transition-colors duration-150 ${
+                    consentHighlight
+                      ? 'border-amber-400/55 bg-amber-500/[0.06]'
+                      : 'border-white/[0.08] bg-white/[0.02]'
+                  }`}
+                >
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <span className="relative flex items-center justify-center mt-0.5 shrink-0">
+                      <input
+                        ref={consentCheckboxRef}
+                        type="checkbox"
+                        checked={hasConsented}
+                        onChange={(e) => handleToggleConsent(e.target.checked)}
+                        className="peer sr-only"
+                      />
+                      <span className="w-4 h-4 rounded border border-white/30 bg-[#0d0f15] peer-checked:bg-white peer-checked:border-white peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 transition-colors duration-150 flex items-center justify-center">
+                        {hasConsented && (
+                          <Check className="w-3 h-3 text-[#0d0f15]" strokeWidth={2.6} />
+                        )}
+                      </span>
+                    </span>
+
+                    <span className="text-[11.5px] leading-snug text-neutral-300 break-keep">
+                      <span className="font-semibold text-white block">
+                        [필수] AI API Key 보안 및 과금 책임 면책 동의
+                      </span>
+                      <span className="block mt-1 text-[11px] text-neutral-400 leading-relaxed">
+                        API Key 관리 및 과금 책임은 사용자 본인에게 있으며 제작자({CREATOR_ENTITY.teamName}) 면책에 동의합니다.{' '}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            openLegalDrawer('disclaimer');
+                          }}
+                          className="text-neutral-200 hover:text-white underline underline-offset-4 cursor-pointer whitespace-nowrap"
+                        >
+                          전문 보기
+                        </button>
+                      </span>
+                    </span>
+                  </label>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between gap-2 px-1 pt-0.5 text-[11.5px] text-neutral-500">
+                  <span className="inline-flex items-center gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+                    <span>AI API 보안·과금 면책 동의됨</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => openLegalDrawer('disclaimer')}
+                    className="text-neutral-400 hover:text-neutral-200 underline underline-offset-4 transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                  >
+                    조항 보기
+                  </button>
+                </div>
+              )}
+
+              {/* 데스크톱 & 모바일 키패드 확장 상태의 보조 액션: 잠금 없이 둘러 보기 / PIN 초기화 */}
               {mode === 'onboarding' ? (
-                <div className="space-y-3">
+                <div
+                  className={`${
+                    !mobilePinExpanded ? 'hidden lg:block' : 'block'
+                  } space-y-2.5 pt-0.5`}
+                >
                   <div className="relative flex items-center" aria-hidden="true">
                     <div className="flex-1 border-t border-white/[0.07]" />
                     <span className="px-3 text-[11px] font-medium text-neutral-500 whitespace-nowrap">
@@ -1026,7 +990,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                     type="button"
                     disabled={isBusy || isBioVerifying}
                     onClick={handleBrowseWithoutLockClick}
-                    className="w-full h-10 rounded-xl border border-white/[0.09] bg-white/[0.02] hover:bg-white/[0.06] text-[13px] font-medium text-neutral-300 hover:text-white transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                    className="w-full h-10 rounded-xl border border-white/[0.09] bg-white/[0.025] hover:bg-white/[0.06] text-[13px] font-medium text-neutral-200 hover:text-white transition-colors duration-150 cursor-pointer whitespace-nowrap"
                   >
                     잠금 없이 둘러 보기
                   </button>
@@ -1046,6 +1010,185 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
           )}
         </div>
       </section>
+
+      {/* 4. 하단 제작자 서명(Colophon) · 법적 고지 · 바로가기 리스트 박스 (모바일 최하단 5번 / 데스크톱 좌측 하단) */}
+      <footer className="min-w-0 order-5 lg:order-none lg:col-start-1 lg:row-start-3 px-5 sm:px-10 lg:px-14 xl:px-20 pb-8 pt-2 lg:pb-8 lg:pt-2 text-xs text-neutral-500">
+        <div className="pt-5 sm:pt-4 border-t border-white/[0.06] space-y-4 sm:space-y-3">
+          {/* 제작자 서명 */}
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-y-1 sm:gap-x-2 text-[11.5px] leading-relaxed">
+            <span className="text-neutral-300 sm:text-neutral-400 font-medium sm:font-normal">
+              {CREATOR_ENTITY.fullTitle}
+            </span>
+            <span aria-hidden="true" className="hidden sm:inline text-neutral-600">
+              ·
+            </span>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:inline-flex sm:justify-start sm:gap-x-2 text-neutral-500 sm:text-neutral-400">
+              <span>{CREATOR_ENTITY.jurisdiction}</span>
+              <span aria-hidden="true" className="hidden sm:inline text-neutral-600">
+                ·
+              </span>
+              <button
+                type="button"
+                onClick={handleCopyCreatorEmail}
+                className="inline-flex items-center gap-1.5 text-neutral-400 hover:text-white transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                title="클릭하여 제작자 이메일 복사"
+              >
+                <span>{CREATOR_ENTITY.email}</span>
+                {copiedCreatorEmail ? (
+                  <Check className="w-3 h-3 text-emerald-400" />
+                ) : (
+                  <Copy className="w-3 h-3 text-neutral-500" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* 법적 고지 및 바로가기 */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-3">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:flex sm:flex-wrap sm:items-center sm:gap-x-2.5 sm:gap-y-1 text-[11.5px]">
+              <button
+                type="button"
+                onClick={() => openLegalDrawer('disclaimer')}
+                className="text-left sm:text-center text-neutral-500 hover:text-neutral-200 underline-offset-4 hover:underline transition-colors duration-150 cursor-pointer whitespace-nowrap"
+              >
+                AI 보안·과금 면책고지
+              </button>
+              <span aria-hidden="true" className="hidden sm:inline text-neutral-700">
+                ·
+              </span>
+              <button
+                type="button"
+                onClick={() => openLegalDrawer('privacy')}
+                className="text-left sm:text-center text-neutral-500 hover:text-neutral-200 underline-offset-4 hover:underline transition-colors duration-150 cursor-pointer whitespace-nowrap"
+              >
+                개인정보처리방침
+              </button>
+              <span aria-hidden="true" className="hidden sm:inline text-neutral-700">
+                ·
+              </span>
+              <button
+                type="button"
+                onClick={() => openLegalDrawer('opensource')}
+                className="text-left sm:text-center text-neutral-500 hover:text-neutral-200 underline-offset-4 hover:underline transition-colors duration-150 cursor-pointer whitespace-nowrap"
+              >
+                오픈소스 저작권 고지
+              </button>
+              <span aria-hidden="true" className="hidden sm:inline text-neutral-700">
+                ·
+              </span>
+              <button
+                type="button"
+                onClick={() => openLegalDrawer('colophon')}
+                className="text-left sm:text-center text-neutral-500 hover:text-neutral-200 underline-offset-4 hover:underline transition-colors duration-150 cursor-pointer whitespace-nowrap"
+              >
+                제작 노트
+              </button>
+            </div>
+
+            {/* 바로가기 리스트 박스 (고구마 유니버스 · 관련 사이트) */}
+            <div
+              ref={siteMenuRef}
+              className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:items-center shrink-0"
+            >
+              {/* 고구마 유니버스 */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setOpenSiteMenu((prev) => (prev === 'universe' ? null : 'universe'))
+                  }
+                  aria-haspopup="menu"
+                  aria-expanded={openSiteMenu === 'universe'}
+                  className={`w-full sm:w-auto h-9 sm:h-7 px-3 sm:px-2.5 rounded-lg sm:rounded-md border text-[11.5px] inline-flex items-center justify-between sm:justify-start gap-1.5 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
+                    openSiteMenu === 'universe'
+                      ? 'bg-white/[0.08] border-white/[0.18] text-white'
+                      : 'bg-white/[0.025] border-white/[0.08] hover:border-white/[0.15] text-neutral-300 sm:text-neutral-400 hover:text-white'
+                  }`}
+                >
+                  <span>고구마 유니버스</span>
+                  <ChevronUp
+                    className={`w-3 h-3 text-neutral-500 transition-transform duration-150 shrink-0 ${
+                      openSiteMenu === 'universe' ? 'rotate-180 text-neutral-300' : ''
+                    }`}
+                  />
+                </button>
+
+                {openSiteMenu === 'universe' && (
+                  <div
+                    role="menu"
+                    aria-label="고구마 유니버스 바로가기"
+                    className="absolute bottom-full mb-2 left-0 xl:left-auto xl:right-0 min-w-[200px] max-w-[calc(100vw-2.5rem)] py-1.5 rounded-xl bg-[#12151d]/98 border border-white/[0.10] shadow-[0_14px_32px_rgba(0,0,0,0.65)] backdrop-blur-xl z-30"
+                  >
+                    {GOGUMA_UNIVERSE_LINKS.map((item) => (
+                      <a
+                        key={item.label}
+                        role="menuitem"
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setOpenSiteMenu(null)}
+                        aria-label={`${item.label} 이동`}
+                        className="group flex items-center justify-between gap-4 px-3 py-1.5 text-[12px] text-neutral-300 hover:text-white hover:bg-white/[0.05] transition-colors duration-150 whitespace-nowrap"
+                      >
+                        <span>{item.label}</span>
+                        <ArrowUpRight className="w-3 h-3 text-neutral-500 group-hover:text-neutral-200 transition-colors shrink-0" />
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* 관련 사이트 */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setOpenSiteMenu((prev) => (prev === 'related' ? null : 'related'))
+                  }
+                  aria-haspopup="menu"
+                  aria-expanded={openSiteMenu === 'related'}
+                  className={`w-full sm:w-auto h-9 sm:h-7 px-3 sm:px-2.5 rounded-lg sm:rounded-md border text-[11.5px] inline-flex items-center justify-between sm:justify-start gap-1.5 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
+                    openSiteMenu === 'related'
+                      ? 'bg-white/[0.08] border-white/[0.18] text-white'
+                      : 'bg-white/[0.025] border-white/[0.08] hover:border-white/[0.15] text-neutral-300 sm:text-neutral-400 hover:text-white'
+                  }`}
+                >
+                  <span>관련 사이트</span>
+                  <ChevronUp
+                    className={`w-3 h-3 text-neutral-500 transition-transform duration-150 shrink-0 ${
+                      openSiteMenu === 'related' ? 'rotate-180 text-neutral-300' : ''
+                    }`}
+                  />
+                </button>
+
+                {openSiteMenu === 'related' && (
+                  <div
+                    role="menu"
+                    aria-label="관련 사이트 바로가기"
+                    className="absolute bottom-full mb-2 right-0 min-w-[240px] max-w-[calc(100vw-2.5rem)] max-h-[60vh] overflow-y-auto py-1.5 rounded-xl bg-[#12151d]/98 border border-white/[0.10] shadow-[0_14px_32px_rgba(0,0,0,0.65)] backdrop-blur-xl z-30"
+                  >
+                    {RELATED_SITE_LINKS.map((item) => (
+                      <a
+                        key={item.label}
+                        role="menuitem"
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setOpenSiteMenu(null)}
+                        aria-label={`${item.label} 이동`}
+                        className="group flex items-center justify-between gap-4 px-3 py-1.5 text-[12px] text-neutral-300 hover:text-white hover:bg-white/[0.05] transition-colors duration-150 whitespace-nowrap"
+                      >
+                        <span>{item.label}</span>
+                        <ArrowUpRight className="w-3 h-3 text-neutral-500 group-hover:text-neutral-200 transition-colors shrink-0" />
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </footer>
 
       {/* 법적 고지 및 제작 노트 슬라이드오버 시트 */}
       <React.Suspense fallback={null}>

@@ -33,6 +33,7 @@ export interface SmartScheduleRebalanceOptions {
   scopeDate?: string;
   projectIds?: string[];
   includeOverdue?: boolean;
+  locale?: string;
 }
 
 export interface SmartScheduleRebalanceResult {
@@ -117,7 +118,11 @@ export function computeSmartScheduleRebalance(
     scopeDate,
     projectIds,
     includeOverdue = true,
+    locale = 'ko',
   } = options;
+  const lowerLocale = locale.toLowerCase();
+  const isEn = lowerLocale.startsWith('en');
+  const isJa = lowerLocale.startsWith('ja');
 
   const projectFilterSet =
     projectIds && projectIds.length > 0 ? new Set(projectIds) : null;
@@ -326,7 +331,7 @@ export function computeSmartScheduleRebalance(
           startTime: ev.startTime,
           endTime: ev.endTime,
         },
-        localSummary: `${targetDate} 종일`,
+        localSummary: `${targetDate} ${isEn ? 'All Day' : isJa ? '終日' : '종일'}`,
         reason: 'overdue',
       });
       movedOverdueCount += 1;
@@ -383,12 +388,36 @@ export function computeSmartScheduleRebalance(
     }
   }
 
-  let summaryMessage = '조정이 필요한 시간 충돌이나 미완료 지연 공정이 없습니다.';
+  let summaryMessage = isEn
+    ? 'No scheduling conflicts or overdue tasks to rebalance.'
+    : isJa
+    ? '再配置が必要な時間の重複や未完了の遅延工程はありません。'
+    : '조정이 필요한 시간 충돌이나 미완료 지연 공정이 없습니다.';
   if (patches.length > 0) {
     const parts: string[] = [];
-    if (movedConflictCount > 0) parts.push(`시간 충돌 ${movedConflictCount}건`);
-    if (movedOverdueCount > 0) parts.push(`지연 공정 ${movedOverdueCount}건`);
-    summaryMessage = `${parts.join(' · ')}을 빈 업무 슬롯으로 자동 재배치했습니다.`;
+    if (movedConflictCount > 0) {
+      parts.push(
+        isEn
+          ? `${movedConflictCount} conflict(s)`
+          : isJa
+          ? `時間重複 ${movedConflictCount}件`
+          : `시간 충돌 ${movedConflictCount}건`
+      );
+    }
+    if (movedOverdueCount > 0) {
+      parts.push(
+        isEn
+          ? `${movedOverdueCount} overdue task(s)`
+          : isJa
+          ? `遅延工程 ${movedOverdueCount}件`
+          : `지연 공정 ${movedOverdueCount}건`
+      );
+    }
+    summaryMessage = isEn
+      ? `Auto-rebalanced ${parts.join(' and ')} into open work slots.`
+      : isJa
+      ? `${parts.join('・')}を空きスロットに自動再配置しました。`
+      : `${parts.join(' · ')}을 빈 업무 슬롯으로 자동 재배치했습니다.`;
   }
 
   return {

@@ -87,19 +87,34 @@ export function getEventDateSpan(
 }
 
 /**
- * YYYY-MM-DD에 해당하는 한국어 요일 약어('일'~'토') 반환
+ * YYYY-MM-DD에 해당하는 로케일 요일 약어 반환
  */
-export function getDayOfWeekShort(dateStr: string): string {
+export function getDayOfWeekShort(dateStr: string, locale: string = 'ko'): string {
   const dt = parseLocalDate(dateStr);
-  return WEEKDAYS_SHORT[dt.getDay()] || '';
+  const langTag = locale.startsWith('en') ? 'en-US' : locale.startsWith('ja') ? 'ja-JP' : 'ko-KR';
+  if (langTag === 'ko-KR') {
+    return WEEKDAYS_SHORT[dt.getDay()] || '';
+  }
+  return new Intl.DateTimeFormat(langTag, { weekday: 'short' }).format(dt);
 }
 
 /**
- * YYYY-MM-DD를 "2026-10-22 (목)" 또는 "2026-10-22 (목요일)"로 포맷
+ * YYYY-MM-DD를 로케일 요일 포함 문자열로 포맷
  */
-export function formatKoreanDateWithDay(dateStr: string, fullDay = false): string {
+export function formatKoreanDateWithDay(
+  dateStr: string,
+  fullDay = false,
+  locale: string = 'ko'
+): string {
   const dt = parseLocalDate(dateStr);
-  const label = fullDay ? WEEKDAYS_FULL[dt.getDay()] : WEEKDAYS_SHORT[dt.getDay()];
+  const langTag = locale.startsWith('en') ? 'en-US' : locale.startsWith('ja') ? 'ja-JP' : 'ko-KR';
+  if (langTag === 'ko-KR') {
+    const label = fullDay ? WEEKDAYS_FULL[dt.getDay()] : WEEKDAYS_SHORT[dt.getDay()];
+    return `${dateStr} (${label})`;
+  }
+  const label = new Intl.DateTimeFormat(langTag, {
+    weekday: fullDay ? 'long' : 'short',
+  }).format(dt);
   return `${dateStr} (${label})`;
 }
 
@@ -228,10 +243,14 @@ export function getWeekDays(dateStr: string, locale: string = 'ko'): WeekDayItem
 }
 
 /**
- * 주간 표시 텍스트 생성 (예: "10월 18일 ~ 10월 24일")
+ * 주간 표시 텍스트 생성 (예: "10월 18일 ~ 10월 24일", "Oct 18 ~ Oct 24")
  */
-export function getWeekRangeLabel(dateStr: string): string {
-  const week = getWeekDays(dateStr);
+export function getWeekRangeLabel(dateStr: string, locale: string = 'ko'): string {
+  const lower = locale.toLowerCase();
+  if (lower.startsWith('en') || lower.startsWith('ja')) {
+    return getLocalizedWeekRangeLabel(dateStr, locale);
+  }
+  const week = getWeekDays(dateStr, locale);
   const start = week[0];
   const end = week[6];
   return `${start.monthNumber}월 ${start.dayNumber}일 ~ ${end.monthNumber}월 ${end.dayNumber}일`;
@@ -262,7 +281,7 @@ export function formatLocalizedDate(
  * 로케일 기반 주간 범위 문자열 포맷팅
  */
 export function getLocalizedWeekRangeLabel(dateStr: string, locale: string = 'ko'): string {
-  const week = getWeekDays(dateStr);
+  const week = getWeekDays(dateStr, locale);
   const start = parseLocalDate(week[0].date);
   const end = parseLocalDate(week[6].date);
   const langTag = locale.startsWith('en') ? 'en-US' : locale.startsWith('ja') ? 'ja-JP' : 'ko-KR';

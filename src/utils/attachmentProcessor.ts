@@ -1,4 +1,5 @@
 import { PromptAttachmentItem, PromptAttachmentKind } from '../types';
+import { pickLocaleText } from '../i18n/useLocaleText';
 
 export const MAX_ATTACHMENTS = 5;
 const MAX_INLINE_FILE_BYTES = 8 * 1024 * 1024; // 8MB (PDF / Audio)
@@ -38,7 +39,16 @@ function readFileAsDataUrl(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ''));
-    reader.onerror = () => reject(new Error('파일을 읽는 중 오류가 발생했습니다.'));
+    reader.onerror = () =>
+      reject(
+        new Error(
+          pickLocaleText(
+            '파일을 읽는 중 오류가 발생했습니다.',
+            'Failed to read file.',
+            'ファイルの読み込み中にエラーが発生しました。'
+          )
+        )
+      );
     reader.readAsDataURL(file);
   });
 }
@@ -47,7 +57,16 @@ function readFileAsText(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ''));
-    reader.onerror = () => reject(new Error('텍스트 파일을 읽는 중 오류가 발생했습니다.'));
+    reader.onerror = () =>
+      reject(
+        new Error(
+          pickLocaleText(
+            '텍스트 파일을 읽는 중 오류가 발생했습니다.',
+            'Failed to read text file.',
+            'テキストファイルの読み込み中にエラーが発生しました。'
+          )
+        )
+      );
     reader.readAsText(file, 'utf-8');
   });
 }
@@ -57,7 +76,13 @@ async function optimizeImageBlob(
   source: PromptAttachmentItem['source']
 ): Promise<PromptAttachmentItem> {
   if (file.size > MAX_RAW_IMAGE_BYTES) {
-    throw new Error(`'${file.name}' 이미지 용량이 너무 큽니다 (최대 20MB).`);
+    throw new Error(
+      pickLocaleText(
+        `'${file.name}' 이미지 용량이 너무 큽니다 (최대 20MB).`,
+        `'${file.name}' exceeds the 20MB image size limit.`,
+        `「${file.name}」の画像サイズが上限（20MB）を超えています。`
+      )
+    );
   }
 
   const rawDataUrl = await readFileAsDataUrl(file);
@@ -67,7 +92,7 @@ async function optimizeImageBlob(
     const base64Data = rawDataUrl.split(',')[1] || '';
     return {
       id: makeAttachmentId('img'),
-      name: file.name || '이미지.gif',
+      name: file.name || pickLocaleText('이미지.gif', 'image.gif', '画像.gif'),
       mimeType: 'image/gif',
       sizeBytes: file.size,
       kind: 'image',
@@ -101,7 +126,15 @@ async function optimizeImageBlob(
       canvas.height = h;
       const ctx = canvas.getContext('2d');
       if (!ctx) {
-        reject(new Error('이미지 최적화 컨텍스트를 생성할 수 없습니다.'));
+        reject(
+          new Error(
+            pickLocaleText(
+              '이미지 최적화 컨텍스트를 생성할 수 없습니다.',
+              'Unable to create image optimization context.',
+              '画像最適化コンテキストを作成できませんでした。'
+            )
+          )
+        );
         return;
       }
 
@@ -125,7 +158,7 @@ async function optimizeImageBlob(
       const timeTag = new Date().toTimeString().slice(0, 5).replace(':', '');
       const cleanName =
         !file.name || file.name === 'image.png' || file.name === 'blob'
-          ? `클립보드_캡처_${timeTag}.${keepPng ? 'png' : 'jpg'}`
+          ? `${pickLocaleText('클립보드_캡처', 'clipboard_capture', 'クリップボード画像')}_${timeTag}.${keepPng ? 'png' : 'jpg'}`
           : file.name;
 
       resolve({
@@ -137,11 +170,24 @@ async function optimizeImageBlob(
         transferMode: 'inline',
         base64Data,
         previewUrl: optimizedDataUrl,
-        metaLabel: `${source === 'paste' ? '캡처 이미지' : '이미지'} · ${formatFileSize(approxBytes)}`,
+        metaLabel: `${
+          source === 'paste'
+            ? pickLocaleText('캡처 이미지', 'Pasted Image', '貼り付け画像')
+            : pickLocaleText('이미지', 'Image', '画像')
+        } · ${formatFileSize(approxBytes)}`,
         source,
       });
     };
-    img.onerror = () => reject(new Error(`'${file.name}' 이미지를 디코딩할 수 없습니다.`));
+    img.onerror = () =>
+      reject(
+        new Error(
+          pickLocaleText(
+            `'${file.name}' 이미지를 디코딩할 수 없습니다.`,
+            `Unable to decode image '${file.name}'.`,
+            `画像「${file.name}」をデコードできません。`
+          )
+        )
+      );
     img.src = rawDataUrl;
   });
 }
@@ -173,7 +219,13 @@ async function extractDocxText(file: File): Promise<string> {
     }
   }
   if (eocdOffset < 0) {
-    throw new Error('유효한 DOCX 문서 구조가 아닙니다.');
+    throw new Error(
+      pickLocaleText(
+        '유효한 DOCX 문서 구조가 아닙니다.',
+        'Invalid DOCX file structure.',
+        '有効なDOCXドキュメント構造ではありません。'
+      )
+    );
   }
 
   const totalEntries = view.getUint16(eocdOffset + 10, true);
@@ -209,7 +261,13 @@ async function extractDocxText(file: File): Promise<string> {
         const decompressedBuf = await new Response(stream).arrayBuffer();
         xmlText = decoder.decode(decompressedBuf);
       } else {
-        throw new Error('현재 브라우저에서 DOCX 압축 해제를 지원하지 않습니다. PDF 또는 TXT로 첨부해 주세요.');
+        throw new Error(
+          pickLocaleText(
+            '현재 브라우저에서 DOCX 압축 해제를 지원하지 않습니다. PDF 또는 TXT로 첨부해 주세요.',
+            'DOCX decompression is not supported in this browser. Please attach PDF or TXT.',
+            'このブラウザはDOCXの解凍に対応していません。PDFまたはTXTを添付してください。'
+          )
+        );
       }
 
       const formatted = xmlText
@@ -226,7 +284,13 @@ async function extractDocxText(file: File): Promise<string> {
     }
   }
 
-  throw new Error('DOCX 문서에서 텍스트 본문을 찾을 수 없습니다.');
+  throw new Error(
+    pickLocaleText(
+      'DOCX 문서에서 텍스트 본문을 찾을 수 없습니다.',
+      'No text content found in the DOCX document.',
+      'DOCXドキュメントからテキスト本文が見つかりません。'
+    )
+  );
 }
 
 function normalizeAudioMimeType(mime: string, ext: string): string {
@@ -263,7 +327,13 @@ export async function processSingleFile(
   // 2. PDF 문서 (Gemini 멀티모달 직접 분석)
   if (mime === 'application/pdf' || ext === 'pdf') {
     if (file.size > MAX_INLINE_FILE_BYTES) {
-      throw new Error(`'${file.name}' 용량이 8MB 제한을 초과했습니다.`);
+      throw new Error(
+        pickLocaleText(
+          `'${file.name}' 용량이 8MB 제한을 초과했습니다.`,
+          `'${file.name}' exceeds the 8MB size limit.`,
+          `「${file.name}」のファイルサイズが8MBの上限を超えています。`
+        )
+      );
     }
     const dataUrl = await readFileAsDataUrl(file);
     const base64Data = dataUrl.split(',')[1] || '';
@@ -286,7 +356,13 @@ export async function processSingleFile(
     ['mp3', 'wav', 'm4a', 'webm', 'ogg'].includes(ext)
   ) {
     if (file.size > MAX_INLINE_FILE_BYTES) {
-      throw new Error(`'${file.name}' 오디오 용량이 8MB 제한을 초과했습니다.`);
+      throw new Error(
+        pickLocaleText(
+          `'${file.name}' 오디오 용량이 8MB 제한을 초과했습니다.`,
+          `'${file.name}' audio exceeds the 8MB limit.`,
+          `「${file.name}」の音声サイズが8MBの上限を超えています。`
+        )
+      );
     }
     const normalizedMime = normalizeAudioMimeType(mime, ext);
     const dataUrl = await readFileAsDataUrl(file);
@@ -300,7 +376,7 @@ export async function processSingleFile(
       transferMode: 'inline',
       base64Data,
       previewUrl: dataUrl,
-      metaLabel: `오디오 · ${formatFileSize(file.size)}`,
+      metaLabel: `${pickLocaleText('오디오', 'Audio', '音声')} · ${formatFileSize(file.size)}`,
       source,
     };
   }
@@ -311,11 +387,23 @@ export async function processSingleFile(
     mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
   ) {
     if (file.size > MAX_INLINE_FILE_BYTES) {
-      throw new Error(`'${file.name}' 문서 용량이 너무 큽니다.`);
+      throw new Error(
+        pickLocaleText(
+          `'${file.name}' 문서 용량이 너무 큽니다.`,
+          `'${file.name}' document is too large.`,
+          `「${file.name}」のファイルサイズが大きすぎます。`
+        )
+      );
     }
     const extracted = await extractDocxText(file);
     if (!extracted) {
-      throw new Error(`'${file.name}' 문서에 추출 가능한 텍스트가 없습니다.`);
+      throw new Error(
+        pickLocaleText(
+          `'${file.name}' 문서에 추출 가능한 텍스트가 없습니다.`,
+          `No extractable text found in '${file.name}'.`,
+          `「${file.name}」に抽出可能なテキストがありません。`
+        )
+      );
     }
     const sliced = extracted.slice(0, MAX_EXTRACTED_TEXT_CHARS);
     return {
@@ -326,7 +414,7 @@ export async function processSingleFile(
       kind: 'document',
       transferMode: 'text',
       textContent: sliced,
-      metaLabel: `DOCX · ${sliced.length.toLocaleString()}자`,
+      metaLabel: `DOCX · ${sliced.length.toLocaleString()}${pickLocaleText('자', ' chars', '文字')}`,
       source,
     };
   }
@@ -334,7 +422,13 @@ export async function processSingleFile(
   // 5. ICS 캘린더 파일
   if (ext === 'ics' || mime === 'text/calendar') {
     if (file.size > MAX_TEXT_FILE_BYTES) {
-      throw new Error(`'${file.name}' 파일이 너무 큽니다 (최대 2MB).`);
+      throw new Error(
+        pickLocaleText(
+          `'${file.name}' 파일이 너무 큽니다 (최대 2MB).`,
+          `'${file.name}' exceeds the 2MB limit.`,
+          `「${file.name}」が上限（2MB）を超えています。`
+        )
+      );
     }
     const rawText = await readFileAsText(file);
     const eventCount = (rawText.match(/BEGIN:VEVENT/gi) || []).length;
@@ -349,7 +443,7 @@ export async function processSingleFile(
       textContent: sliced,
       metaLabel:
         eventCount > 0
-          ? `ICS · ${eventCount}건 일정 · ${formatFileSize(file.size)}`
+          ? `ICS · ${eventCount}${pickLocaleText('건 일정', ' events', '件の予定')} · ${formatFileSize(file.size)}`
           : `ICS · ${formatFileSize(file.size)}`,
       source,
     };
@@ -364,7 +458,13 @@ export async function processSingleFile(
     (mime === 'application/vnd.ms-excel' && ext === 'csv')
   ) {
     if (file.size > MAX_TEXT_FILE_BYTES) {
-      throw new Error(`'${file.name}' 표 파일이 너무 큽니다 (최대 2MB).`);
+      throw new Error(
+        pickLocaleText(
+          `'${file.name}' 표 파일이 너무 큽니다 (최대 2MB).`,
+          `'${file.name}' table file exceeds the 2MB limit.`,
+          `「${file.name}」の表ファイルが上限（2MB）を超えています。`
+        )
+      );
     }
     const rawText = await readFileAsText(file);
     const rows = rawText
@@ -379,7 +479,7 @@ export async function processSingleFile(
       kind: 'spreadsheet',
       transferMode: 'text',
       textContent: sliced,
-      metaLabel: `${ext.toUpperCase() || 'CSV'} · ${rows}행 · ${formatFileSize(file.size)}`,
+      metaLabel: `${ext.toUpperCase() || 'CSV'} · ${rows}${pickLocaleText('행', ' rows', '行')} · ${formatFileSize(file.size)}`,
       source,
     };
   }
@@ -405,7 +505,13 @@ export async function processSingleFile(
     mime === 'application/xml'
   ) {
     if (file.size > MAX_TEXT_FILE_BYTES) {
-      throw new Error(`'${file.name}' 문서가 너무 큽니다 (최대 2MB).`);
+      throw new Error(
+        pickLocaleText(
+          `'${file.name}' 문서가 너무 큽니다 (최대 2MB).`,
+          `'${file.name}' exceeds the 2MB limit.`,
+          `「${file.name}」が上限（2MB）を超えています。`
+        )
+      );
     }
     const rawText = await readFileAsText(file);
     const sliced = rawText.slice(0, MAX_EXTRACTED_TEXT_CHARS);
@@ -424,7 +530,11 @@ export async function processSingleFile(
   }
 
   throw new Error(
-    `'${file.name}' 형식은 지원되지 않습니다. (지원: 이미지, PDF, DOCX, CSV, ICS, TXT, MD, JSON, 오디오)`
+    pickLocaleText(
+      `'${file.name}' 형식은 지원되지 않습니다. (지원: 이미지, PDF, DOCX, CSV, ICS, TXT, MD, JSON, 오디오)`,
+      `'${file.name}' format is unsupported. (Supported: Image, PDF, DOCX, CSV, ICS, TXT, MD, JSON, Audio)`,
+      `「${file.name}」の形式は非対応です。（対応: 画像、PDF、DOCX、CSV、ICS、TXT、MD、JSON、音声）`
+    )
   );
 }
 
@@ -441,13 +551,25 @@ export async function processFilesForAttachment(
   if (availableSlots === 0) {
     return {
       added: [],
-      errors: [`첨부 파일은 한 번에 최대 ${MAX_ATTACHMENTS}개까지 등록할 수 있습니다.`],
+      errors: [
+        pickLocaleText(
+          `첨부 파일은 한 번에 최대 ${MAX_ATTACHMENTS}개까지 등록할 수 있습니다.`,
+          `You can attach up to ${MAX_ATTACHMENTS} files at once.`,
+          `一度に最大${MAX_ATTACHMENTS}件までファイルを添付できます。`
+        ),
+      ],
     };
   }
 
   const targetFiles = list.slice(0, availableSlots);
   if (list.length > availableSlots) {
-    errors.push(`최대 ${MAX_ATTACHMENTS}개 제한으로 앞선 ${availableSlots}개 파일만 첨부되었습니다.`);
+    errors.push(
+      pickLocaleText(
+        `최대 ${MAX_ATTACHMENTS}개 제한으로 앞선 ${availableSlots}개 파일만 첨부되었습니다.`,
+        `Only the first ${availableSlots} file(s) were attached due to the ${MAX_ATTACHMENTS}-file limit.`,
+        `最大${MAX_ATTACHMENTS}件の上限により、最初の${availableSlots}件のみ添付されました。`
+      )
+    );
   }
 
   for (const file of targetFiles) {
@@ -455,7 +577,15 @@ export async function processFilesForAttachment(
       const item = await processSingleFile(file, source);
       added.push(item);
     } catch (err) {
-      errors.push(err instanceof Error ? err.message : `'${file.name}' 처리 실패`);
+      errors.push(
+        err instanceof Error
+          ? err.message
+          : pickLocaleText(
+              `'${file.name}' 처리 실패`,
+              `Failed to process '${file.name}'`,
+              `「${file.name}」の処理に失敗しました`
+            )
+      );
     }
   }
 
@@ -478,13 +608,13 @@ export function classifySmartPastedText(rawText: string): PromptAttachmentItem |
     const eventCount = (trimmed.match(/BEGIN:VEVENT/gi) || []).length;
     return {
       id: makeAttachmentId('paste-ics'),
-      name: '붙여넣은_일정.ics',
+      name: pickLocaleText('붙여넣은_일정.ics', 'pasted_events.ics', '貼り付け予定.ics'),
       mimeType: 'text/calendar',
       sizeBytes: byteSize,
       kind: 'calendar',
       transferMode: 'text',
       textContent: sliced,
-      metaLabel: `클립보드 ICS · ${eventCount}건 일정`,
+      metaLabel: `${pickLocaleText('클립보드 ICS', 'Clipboard ICS', 'クリップボードICS')} · ${eventCount}${pickLocaleText('건 일정', ' events', '件')}`,
       source: 'paste',
     };
   }
@@ -495,13 +625,13 @@ export function classifySmartPastedText(rawText: string): PromptAttachmentItem |
   if (nonEmptyLines.length >= 2 && tabLines.length >= 2) {
     return {
       id: makeAttachmentId('paste-tsv'),
-      name: '붙여넣은_표_데이터.tsv',
+      name: pickLocaleText('붙여넣은_표_데이터.tsv', 'pasted_table.tsv', '貼り付け表データ.tsv'),
       mimeType: 'text/tab-separated-values',
       sizeBytes: byteSize,
       kind: 'spreadsheet',
       transferMode: 'text',
       textContent: sliced,
-      metaLabel: `클립보드 표 · ${nonEmptyLines.length}행`,
+      metaLabel: `${pickLocaleText('클립보드 표', 'Clipboard Table', 'クリップボード表')} · ${nonEmptyLines.length}${pickLocaleText('행', ' rows', '行')}`,
       source: 'paste',
     };
   }
@@ -510,13 +640,13 @@ export function classifySmartPastedText(rawText: string): PromptAttachmentItem |
   if (trimmed.length >= 550 || nonEmptyLines.length >= 12) {
     return {
       id: makeAttachmentId('paste-txt'),
-      name: '붙여넣은_문서_내용.txt',
+      name: pickLocaleText('붙여넣은_문서_내용.txt', 'pasted_text.txt', '貼り付けテキスト.txt'),
       mimeType: 'text/plain',
       sizeBytes: byteSize,
       kind: 'clipboard',
       transferMode: 'text',
       textContent: sliced,
-      metaLabel: `클립보드 텍스트 · ${trimmed.length.toLocaleString()}자`,
+      metaLabel: `${pickLocaleText('클립보드 텍스트', 'Clipboard Text', 'クリップボード文字')} · ${trimmed.length.toLocaleString()}${pickLocaleText('자', ' chars', '文字')}`,
       source: 'paste',
     };
   }
@@ -536,25 +666,26 @@ export function createManualSnippetAttachment(
 
   let kind: PromptAttachmentKind = 'clipboard';
   let ext = '.txt';
-  let metaPrefix = '텍스트 스니펫';
+  let metaPrefix = pickLocaleText('텍스트 스니펫', 'Text Snippet', 'テキストスニペット');
 
   if (isIcs) {
     kind = 'calendar';
     ext = '.ics';
-    metaPrefix = 'ICS 데이터';
+    metaPrefix = pickLocaleText('ICS 데이터', 'ICS Data', 'ICSデータ');
   } else if (isTabular) {
     kind = 'spreadsheet';
     ext = '.tsv';
-    metaPrefix = `표 데이터 · ${nonEmptyLines.length}행`;
+    metaPrefix = `${pickLocaleText('표 데이터', 'Table Data', '表データ')} · ${nonEmptyLines.length}${pickLocaleText('행', ' rows', '行')}`;
   } else {
-    metaPrefix = `문서 스니펫 · ${cleanContent.length.toLocaleString()}자`;
+    metaPrefix = `${pickLocaleText('문서 스니펫', 'Text Snippet', '文書スニペット')} · ${cleanContent.length.toLocaleString()}${pickLocaleText('자', ' chars', '文字')}`;
   }
 
+  const defaultName = pickLocaleText('직접_붙여넣기', 'manual_snippet', '直接貼り付け');
   const cleanTitle = title.trim()
     ? title.trim().includes('.')
       ? title.trim()
       : `${title.trim()}${ext}`
-    : `직접_붙여넣기${ext}`;
+    : `${defaultName}${ext}`;
 
   return {
     id: makeAttachmentId('snip'),
@@ -584,6 +715,12 @@ export async function readSystemClipboard(
     return { type: 'permission-blocked' };
   }
 
+  const maxLimitError = pickLocaleText(
+    `첨부 파일은 최대 ${MAX_ATTACHMENTS}개까지 가능합니다.`,
+    `Maximum ${MAX_ATTACHMENTS} attachments allowed.`,
+    `添付ファイルは最大${MAX_ATTACHMENTS}件までです。`
+  );
+
   // 1. navigator.clipboard.read()로 이미지/리치 미디어 우선 확인
   if (typeof navigator.clipboard.read === 'function') {
     try {
@@ -598,7 +735,13 @@ export async function readSystemClipboard(
         if (imageType) {
           const blob = await item.getType(imageType);
           const ext = imageType.split('/')[1] || 'png';
-          imageFiles.push(new File([blob], `클립보드_캡처.${ext}`, { type: imageType }));
+          imageFiles.push(
+            new File(
+              [blob],
+              `${pickLocaleText('클립보드_캡처', 'clipboard_capture', 'クリップボード画像')}.${ext}`,
+              { type: imageType }
+            )
+          );
         }
         if (item.types.includes('text/plain')) {
           const textBlob = await item.getType('text/plain');
@@ -614,7 +757,7 @@ export async function readSystemClipboard(
             return {
               type: 'attachments',
               items: [],
-              errors: [`첨부 파일은 최대 ${MAX_ATTACHMENTS}개까지 가능합니다.`],
+              errors: [maxLimitError],
             };
           }
           return { type: 'attachments', items: [smartTextItem], errors: [] };
@@ -637,7 +780,7 @@ export async function readSystemClipboard(
             return {
               type: 'attachments',
               items: [],
-              errors: [`첨부 파일은 최대 ${MAX_ATTACHMENTS}개까지 가능합니다.`],
+              errors: [maxLimitError],
             };
           }
           return { type: 'attachments', items: [smartItem], errors: [] };
@@ -663,7 +806,7 @@ export async function readSystemClipboard(
           return {
             type: 'attachments',
             items: [],
-            errors: [`첨부 파일은 최대 ${MAX_ATTACHMENTS}개까지 가능합니다.`],
+            errors: [maxLimitError],
           };
         }
         return { type: 'attachments', items: [smartItem], errors: [] };

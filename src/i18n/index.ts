@@ -1,17 +1,21 @@
+import { useSyncExternalStore } from 'react';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import LanguageDetector from 'i18next-browser-languagedetector';
 import { ko } from './locales/ko';
 import { en } from './locales/en';
 import { ja } from './locales/ja';
 
 export const SUPPORTED_LANGUAGES = [
-  { code: 'ko', label: '한국어', shortLabel: 'KO' },
-  { code: 'en', label: 'English', shortLabel: 'EN' },
-  { code: 'ja', label: '日本語', shortLabel: 'JA' },
+  { code: 'ko', label: '한국어', shortLabel: 'KO', bcp47: 'ko-KR' },
+  { code: 'en', label: 'English', shortLabel: 'EN', bcp47: 'en-US' },
+  { code: 'ja', label: '日本語', shortLabel: 'JA', bcp47: 'ja-JP' },
 ] as const;
 
 export type SupportedLanguageCode = (typeof SUPPORTED_LANGUAGES)[number]['code'];
+export type LocalePreferenceMode = 'auto' | SupportedLanguageCode;
+
+export const LOCALE_MODE_STORAGE_KEY = 'vibe_user_locale_mode';
+export const LEGACY_LOCALE_STORAGE_KEY = 'vibe_user_locale';
 
 export const defaultNS = 'common';
 export const resources = {
@@ -20,31 +24,222 @@ export const resources = {
   ja,
 } as const;
 
-i18n
-  .use(LanguageDetector)
-  .use(initReactI18next)
-  .init({
-    resources,
-    fallbackLng: 'ko',
-    defaultNS: 'common',
-    ns: ['common', 'calendar', 'vault', 'agent'],
-    detection: {
-      order: ['localStorage', 'navigator', 'htmlTag'],
-      caches: ['localStorage'],
-      lookupLocalStorage: 'vibe_user_locale',
-    },
-    interpolation: {
-      escapeValue: false,
-    },
-  });
+export function normalizeSupportedLanguageTag(
+  tag?: string | null
+): SupportedLanguageCode | null {
+  if (!tag) return null;
+  const lower = tag.trim().toLowerCase();
+  if (!lower) return null;
+  if (lower.startsWith('ko')) return 'ko';
+  if (lower.startsWith('ja')) return 'ja';
+  if (lower.startsWith('en')) return 'en';
+  return null;
+}
 
-const syncHtmlLang = (lng?: string) => {
+/**
+ * OS 및 브라우저 기본 언어 우선순위 목록(navigator.languages -> navigator.language -> Intl)을
+ * 분석해 앱 지원 로케일('ko' | 'en' | 'ja')을 자동 산출합니다.
+ * 미지원 언어권 OS/브라우저의 경우 국제 표준인 'en'으로 폴백합니다.
+ */
+export function detectSystemLanguage(): SupportedLanguageCode {
+  if (typeof navigator === 'undefined') {
+    return 'ko';
+  }
+
+  const candidates: string[] = [];
+  if (Array.isArray(navigator.languages)) {
+    for (const lang of navigator.languages) {
+      if (typeof lang === 'string' && lang.trim()) {
+        candidates.push(lang);
+      }
+    }
+  }
+  if (typeof navigator.language === 'string' && navigator.language.trim()) {
+    candidates.push(navigator.language);
+  }
+  try {
+    const intlLocale = Intl.DateTimeFormat().resolvedOptions().locale;
+    if (intlLocale) {
+      candidates.push(intlLocale);
+    }
+  } catch {
+    // ignore Intl fallback errors
+  }
+
+  for (const candidate of candidates) {
+    const normalized = normalizeSupportedLanguageTag(candidate);
+    if (normalized) return normalized;
+  }
+
+  return candidates.length > 0 ? 'en' : 'ko';
+}
+
+export function getBcp47Tag(locale?: string | null): string {
+  const lang = normalizeSupportedLanguageTag(locale || i18n.language) || 'ko';
+  if (lang === 'en') return 'en-US';
+  if (lang === 'ja') return 'ja-JP';
+  return 'ko-KR';
+}
+
+function readStoredLocaleMode(): LocalePreferenceMode {
+  if (typeof window === 'undefined') return 'auto';
+  try {
+    const raw = window.localStorage.getItem(LOCALE_MODE_STORAGE_KEY);
+    if (raw === 'auto' || raw === 'ko' || raw === 'en' || raw === 'ja') {
+      return raw;
+    }
+  } catch {
+    // ignore storage access issues
+  }
+  return 'auto';
+}
+
+let currentLocaleMode: LocalePreferenceMode = readStoredLocaleMode();
+const modeListeners = new Set<() => void>();
+
+function notifyModeListeners() {
+  modeListeners.forEach((listener) => listener());
+}
+
+export function getLocalePreferenceMode(): LocalePreferenceMode {
+  return currentLocaleMode;
+}
+
+export function resolveEffectiveLanguage(
+  mode: LocalePreferenceMode = currentLocaleMode
+): SupportedLanguageCode {
+  return mode === 'auto' ? detectSystemLanguage() : mode;
+}
+
+export function setLocalePreferenceMode(mode: LocalePreferenceMode): void {
+  currentLocaleMode = mode;
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(LOCALE_MODE_STORAGE_KEY, mode);
+      if (mode === 'auto') {
+        window.localStorage.removeItem(LEGACY_LOCALE_STORAGE_KEY);
+      } else {
+        window.localStorage.setItem(LEGACY_LOCALE_STORAGE_KEY, mode);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+  const targetLang = resolveEffectiveLanguage(mode);
+  if (normalizeSupportedLanguageTag(i18n.language) !== targetLang) {
+    void i18n.changeLanguage(targetLang);
+  } else {
+    syncDocumentMetadata(targetLang);
+  }
+  notifyModeListeners();
+}
+
+export function subscribeLocaleMode(listener: () => void): () => void {
+  modeListeners.add(listener);
+  return () => {
+    modeListeners.delete(listener);
+  };
+}
+
+const syncDocumentMetadata = (lng?: string) => {
   if (typeof document === 'undefined') return;
-  const normalized = (lng || 'ko').split('-')[0];
+  const normalized = normalizeSupportedLanguageTag(lng) || 'ko';
   document.documentElement.lang = normalized;
+
+  const localizedTitle =
+    normalized === 'en'
+      ? 'Vibe Calendar'
+      : normalized === 'ja'
+      ? 'バイブカレンダー Vibe Calendar'
+      : '바이브 캘린더 Vibe Calendar';
+  document.title = localizedTitle;
+
+  const descEl = document.querySelector('meta[name="description"]');
+  if (descEl) {
+    descEl.setAttribute(
+      'content',
+      normalized === 'en'
+        ? 'High-density event operations & schedule workspace'
+        : normalized === 'ja'
+        ? '高密度イベント工程・スケジュール管理ワークスペース'
+        : 'VS Code 스타일 고밀도 행사 준비 공정 캘린더 워크스페이스'
+    );
+  }
 };
 
-syncHtmlLang(i18n.language);
-i18n.on('languageChanged', syncHtmlLang);
+const initialLanguage = resolveEffectiveLanguage(currentLocaleMode);
+
+void i18n.use(initReactI18next).init({
+  resources,
+  lng: initialLanguage,
+  supportedLngs: ['ko', 'en', 'ja'],
+  load: 'languageOnly',
+  fallbackLng: {
+    en: ['en'],
+    ja: ['ja', 'en'],
+    default: ['ko'],
+  },
+  defaultNS: 'common',
+  ns: ['common', 'calendar', 'vault', 'agent'],
+  interpolation: {
+    escapeValue: false,
+  },
+});
+
+syncDocumentMetadata(i18n.language || initialLanguage);
+i18n.on('languageChanged', (nextLng) => {
+  syncDocumentMetadata(nextLng);
+  notifyModeListeners();
+});
+
+function syncSystemLanguageIfAuto() {
+  if (currentLocaleMode !== 'auto') return;
+  const nextSysLang = detectSystemLanguage();
+  const currentNorm = normalizeSupportedLanguageTag(i18n.language);
+  if (currentNorm !== nextSysLang) {
+    void i18n.changeLanguage(nextSysLang);
+  } else {
+    notifyModeListeners();
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('languagechange', syncSystemLanguageIfAuto);
+  window.addEventListener('storage', (e) => {
+    if (e.key === LOCALE_MODE_STORAGE_KEY) {
+      currentLocaleMode = readStoredLocaleMode();
+      const nextLang = resolveEffectiveLanguage(currentLocaleMode);
+      if (normalizeSupportedLanguageTag(i18n.language) !== nextLang) {
+        void i18n.changeLanguage(nextLang);
+      } else {
+        notifyModeListeners();
+      }
+    }
+  });
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      syncSystemLanguageIfAuto();
+    }
+  });
+}
+
+export function useLocaleMode() {
+  const mode = useSyncExternalStore(
+    subscribeLocaleMode,
+    getLocalePreferenceMode,
+    () => 'auto' as LocalePreferenceMode
+  );
+  const activeLang = normalizeSupportedLanguageTag(i18n.language) || resolveEffectiveLanguage(mode);
+  const systemLang = detectSystemLanguage();
+  return {
+    mode,
+    activeLang,
+    systemLang,
+    setMode: setLocalePreferenceMode,
+  };
+}
 
 export default i18n;

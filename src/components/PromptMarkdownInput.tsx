@@ -30,6 +30,7 @@ import { DEFAULT_AI_MODEL_SELECTION } from '../services/agentApi';
 import { WebLlmLoadProgress } from '../services/webllmProvider';
 import { AttachmentKindIcon } from './chat/AttachmentPreviewModal';
 import { ModelSelectorPopover } from './chat/ModelSelectorPopover';
+import { useLocaleText } from '../i18n/useLocaleText';
 
 export interface PromptMarkdownInputRef {
   focus: () => void;
@@ -67,7 +68,7 @@ interface PromptMarkdownInputProps {
 export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMarkdownInputProps>(
   (
     {
-      placeholder = '일정을 등록하거나 장소를 추천받아 보세요...',
+      placeholder,
       disabled = false,
       loading = false,
       onSend,
@@ -91,6 +92,14 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
     },
     ref
   ) => {
+    const { lt } = useLocaleText();
+    const resolvedPlaceholder =
+      placeholder ||
+      lt(
+        '일정을 등록하거나 장소를 추천받아 보세요...',
+        'Schedule events or ask for venue recommendations...',
+        '予定の登録や会場の提案を依頼してみてください...'
+      );
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const universalInputRef = useRef<HTMLInputElement>(null);
     const menuContainerRef = useRef<HTMLDivElement>(null);
@@ -172,8 +181,16 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
           onAddAttachments(added);
           const summary =
             added.length === 1
-              ? `'${added[0].name}' 파일이 첨부되었습니다.`
-              : `${added.length}개 파일이 첨부되었습니다.`;
+              ? lt(
+                  `'${added[0].name}' 파일이 첨부되었습니다.`,
+                  `Attached '${added[0].name}'.`,
+                  `「${added[0].name}」を添付しました。`
+                )
+              : lt(
+                  `${added.length}개 파일이 첨부되었습니다.`,
+                  `Attached ${added.length} files.`,
+                  `${added.length}件のファイルを添付しました。`
+                );
           showToast?.(summary);
           requestAnimationFrame(() => textareaRef.current?.focus());
         }
@@ -213,7 +230,13 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
           if (attachments.length < MAX_ATTACHMENTS) {
             e.preventDefault();
             onAddAttachments([smartCandidate]);
-            showToast?.('클립보드 표 데이터가 첨부되었습니다.');
+            showToast?.(
+              lt(
+                '클립보드 표 데이터가 첨부되었습니다.',
+                'Attached spreadsheet data from clipboard.',
+                'クリップボードの表データを添付しました。'
+              )
+            );
             return;
           }
         }
@@ -247,8 +270,16 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
           onAddAttachments([smartTextAttachment]);
           showToast?.(
             smartTextAttachment.kind === 'calendar'
-              ? '클립보드 ICS 일정 데이터가 첨부되었습니다.'
-              : '클립보드 텍스트가 문서 컨텍스트로 첨부되었습니다.'
+              ? lt(
+                  '클립보드 ICS 일정 데이터가 첨부되었습니다.',
+                  'Attached ICS calendar data from clipboard.',
+                  'クリップボードのICS予定データを添付しました。'
+                )
+              : lt(
+                  '클립보드 텍스트가 문서 컨텍스트로 첨부되었습니다.',
+                  'Attached clipboard text as document context.',
+                  'クリップボードのテキストを文書コンテキストとして添付しました。'
+                )
           );
         }
       }
@@ -264,8 +295,16 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
           onAddAttachments(res.items);
           showToast?.(
             res.items[0].kind === 'image'
-              ? '클립보드 이미지가 첨부되었습니다.'
-              : `'${res.items[0].name}' 데이터가 첨부되었습니다.`
+              ? lt(
+                  '클립보드 이미지가 첨부되었습니다.',
+                  'Attached image from clipboard.',
+                  'クリップボードの画像を添付しました。'
+                )
+              : lt(
+                  `'${res.items[0].name}' 데이터가 첨부되었습니다.`,
+                  `Attached '${res.items[0].name}'.`,
+                  `「${res.items[0].name}」データを添付しました。`
+                )
           );
           textareaRef.current?.focus();
         }
@@ -280,7 +319,13 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
           ? `${externalText}${externalText.endsWith('\n') || externalText.endsWith(' ') ? '' : ' '}${res.text}`
           : res.text;
         onTextChange?.(nextText);
-        showToast?.('클립보드 텍스트를 붙여넣었습니다.');
+        showToast?.(
+          lt(
+            '클립보드 텍스트를 붙여넣었습니다.',
+            'Pasted text from clipboard.',
+            'クリップボードのテキストを貼り付けました。'
+          )
+        );
         requestAnimationFrame(() => {
           adjustHeight();
           textareaRef.current?.focus();
@@ -289,7 +334,13 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
       }
 
       if (res.type === 'empty') {
-        showToast?.('클립보드가 비어 있습니다.');
+        showToast?.(
+          lt(
+            '클립보드가 비어 있습니다.',
+            'Clipboard is empty.',
+            'クリップボードが空です。'
+          )
+        );
         textareaRef.current?.focus();
         return;
       }
@@ -298,7 +349,13 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
         onOpenSnippetModal();
       } else {
         textareaRef.current?.focus();
-        showToast?.('입력창에서 Ctrl+V (Mac: ⌘V)를 눌러 붙여넣으세요.');
+        showToast?.(
+          lt(
+            '입력창에서 Ctrl+V (Mac: ⌘V)를 눌러 붙여넣으세요.',
+            'Press Ctrl+V (⌘V on Mac) in the input field to paste.',
+            '入力欄でCtrl+V（Macは⌘V）を押して貼り付けてください。'
+          )
+        );
       }
     };
 
@@ -322,7 +379,7 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
                     onPreviewAttachment?.(item);
                   }
                 }}
-                title="클릭하여 미리보기"
+                title={lt('클릭하여 미리보기', 'Click to preview', 'クリックしてプレビュー')}
                 className="group relative flex items-center gap-2 p-1.5 pr-2 rounded-xl bg-white/[0.035] hover:bg-white/[0.07] border border-white/[0.07] transition-colors cursor-pointer shrink-0 max-w-[220px]"
               >
                 {item.kind === 'image' && item.previewUrl ? (
@@ -356,7 +413,11 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
                         onExpandAttachmentToText(item);
                       }}
                       className="p-1 rounded-md text-neutral-500 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                      title="입력창 본문으로 펼치기"
+                      title={lt(
+                        '입력창 본문으로 펼치기',
+                        'Expand into prompt input',
+                        '入力欄に展開'
+                      )}
                     >
                       <ArrowDownToLine className="w-3 h-3" />
                     </button>
@@ -370,7 +431,7 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
                         onRemoveAttachment(item.id);
                       }}
                       className="p-1 rounded-md text-neutral-500 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                      title="첨부 제거"
+                      title={lt('첨부 제거', 'Remove attachment', '添付を削除')}
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -387,7 +448,7 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
           rows={1}
           value={externalText}
           disabled={disabled}
-          placeholder={placeholder}
+          placeholder={resolvedPlaceholder}
           onChange={(e) => {
             onTextChange?.(e.target.value);
             adjustHeight();
@@ -400,7 +461,7 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
           onCompositionEnd={() => {
             isComposingRef.current = false;
           }}
-          aria-label={placeholder}
+          aria-label={resolvedPlaceholder}
           className="w-full bg-transparent text-[13px] text-white placeholder-neutral-400 border-0 no-focus-outline px-1 pt-0.5 pb-1.5 resize-none leading-relaxed min-h-[42px] max-h-[168px] overflow-y-auto whitespace-pre-wrap break-words disabled:opacity-50"
         />
 
@@ -420,7 +481,7 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
         />
 
         {/* 3. 미니멀 하단 액션 바 (무테 Ghost + 메뉴 · AI 모델 선택기 · 전송 버튼) */}
-        <div className="flex items-center justify-between pt-1 gap-2">
+        <div className="max-md:relative flex items-center justify-between pt-1 gap-2">
           <div className="flex items-center gap-1 min-w-0 flex-1">
             <div className="relative" ref={menuContainerRef}>
               <button
@@ -434,7 +495,7 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
                     ? 'bg-rose-500/15 text-rose-300'
                     : 'text-neutral-300 hover:text-white hover:bg-white/[0.05]'
                 }`}
-                title="입력 및 첨부 메뉴"
+                title={lt('입력 및 첨부 메뉴', 'Input & Attachment Menu', '入力・添付メニュー')}
               >
                 {isProcessingFiles ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-neutral-300" />
@@ -449,7 +510,7 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
 
               {/* + 통합 메뉴 (모델 선택 모달과 동일한 프로스티드 글래스모피즘 & 투명 그라데이션 경계선) */}
               {isMenuOpen && (
-                <div className="luxury-glass-border absolute bottom-full left-0 mb-2.5 w-44 rounded-xl bg-gradient-to-b from-[#181c27]/76 via-[#11141d]/72 to-[#0c0e15]/80 backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.78),0_8px_20px_-4px_rgba(0,0,0,0.5),inset_0_1px_0_0_rgba(255,255,255,0.05)] p-1.5 z-30 space-y-0.5 overflow-hidden">
+                <div className="luxury-glass-border absolute bottom-full left-0 mb-2.5 w-48 rounded-xl bg-gradient-to-b from-[#181c27]/76 via-[#11141d]/72 to-[#0c0e15]/80 backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.78),0_8px_20px_-4px_rgba(0,0,0,0.5),inset_0_1px_0_0_rgba(255,255,255,0.05)] p-1.5 z-30 space-y-0.5 overflow-hidden">
                   <button
                     type="button"
                     onClick={() => {
@@ -460,7 +521,7 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
                   >
                     <Paperclip className="w-3.5 h-3.5 text-neutral-400/90 group-hover:text-white transition-colors shrink-0" />
                     <span className="text-xs font-medium text-neutral-200/95 group-hover:text-white transition-colors">
-                      파일 첨부
+                      {lt('파일 첨부', 'Attach File', 'ファイルを添付')}
                     </span>
                   </button>
 
@@ -471,7 +532,7 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
                   >
                     <ClipboardPaste className="w-3.5 h-3.5 text-neutral-400/90 group-hover:text-white transition-colors shrink-0" />
                     <span className="text-xs font-medium text-neutral-200/95 group-hover:text-white transition-colors">
-                      클립보드 붙여넣기
+                      {lt('클립보드 붙여넣기', 'Paste Clipboard', 'クリップボードから貼付')}
                     </span>
                   </button>
 
@@ -486,7 +547,7 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
                     >
                       <Camera className="w-3.5 h-3.5 text-neutral-400/90 group-hover:text-white transition-colors shrink-0" />
                       <span className="text-xs font-medium text-neutral-200/95 group-hover:text-white transition-colors">
-                        카메라 스캔
+                        {lt('카메라 스캔', 'Camera Scan', 'カメラスキャン')}
                       </span>
                     </button>
                   )}
@@ -516,7 +577,9 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
                             : 'text-neutral-200/95 group-hover:text-white'
                         }`}
                       >
-                        {isListening ? '음성 입력 중지' : '음성 입력'}
+                        {isListening
+                          ? lt('음성 입력 중지', 'Stop Voice Input', '音声入力を停止')
+                          : lt('음성 입력', 'Voice Input', '音声入力')}
                       </span>
                     </button>
                   )}
@@ -532,7 +595,11 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
                     >
                       <Globe className="w-3.5 h-3.5 text-neutral-400/90 group-hover:text-white transition-colors shrink-0" />
                       <span className="text-xs font-medium text-neutral-200/95 group-hover:text-white transition-colors">
-                        공휴일·업계 일정 탐색
+                        {lt(
+                          '공휴일·업계 일정 탐색',
+                          'Explore Holidays & Events',
+                          '祝日・業界予定を検索'
+                        )}
                       </span>
                     </button>
                   )}
@@ -562,7 +629,7 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
                 ? 'bg-white text-neutral-950 hover:bg-neutral-200 shadow-xs'
                 : 'bg-white/[0.07] text-neutral-400 cursor-not-allowed'
             }`}
-            title="전송 (Enter)"
+            title={lt('전송 (Enter)', 'Send (Enter)', '送信 (Enter)')}
           >
             {loading ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin text-neutral-300" />

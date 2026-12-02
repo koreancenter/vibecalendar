@@ -89,8 +89,69 @@ export function inferRecurrenceRuleFromPrompt(prompt?: string | null): Recurrenc
   };
 }
 
-export function formatRecurrenceShortLabel(rule?: RecurrenceRule | null): string {
+export function getLocalizedRecurrenceOptions(locale: string = 'ko'): RecurrenceSelectOption[] {
+  const lower = locale.toLowerCase();
+  if (lower.startsWith('en')) {
+    return [
+      { value: 'none', label: 'No Repeat' },
+      { value: 'daily', label: 'Daily' },
+      { value: 'weekly', label: 'Weekly' },
+      { value: 'biweekly', label: 'Bi-weekly (Every 2w)' },
+      { value: 'monthly', label: 'Monthly' },
+      { value: 'yearly', label: 'Yearly' },
+    ];
+  }
+  if (lower.startsWith('ja')) {
+    return [
+      { value: 'none', label: '繰り返しなし' },
+      { value: 'daily', label: '毎日' },
+      { value: 'weekly', label: '毎週' },
+      { value: 'biweekly', label: '隔週 (2週ごと)' },
+      { value: 'monthly', label: '毎月' },
+      { value: 'yearly', label: '毎年' },
+    ];
+  }
+  return RECURRENCE_OPTIONS;
+}
+
+export function formatRecurrenceShortLabel(
+  rule?: RecurrenceRule | null,
+  locale: string = 'ko'
+): string {
   if (!rule) return '';
+  const lower = locale.toLowerCase();
+  if (lower.startsWith('en')) {
+    switch (rule.frequency) {
+      case 'daily':
+        return 'Daily';
+      case 'weekly':
+        return 'Weekly';
+      case 'biweekly':
+        return 'Bi-weekly';
+      case 'monthly':
+        return 'Monthly';
+      case 'yearly':
+        return 'Yearly';
+      default:
+        return '';
+    }
+  }
+  if (lower.startsWith('ja')) {
+    switch (rule.frequency) {
+      case 'daily':
+        return '毎日';
+      case 'weekly':
+        return '毎週';
+      case 'biweekly':
+        return '隔週';
+      case 'monthly':
+        return '毎月';
+      case 'yearly':
+        return '毎年';
+      default:
+        return '';
+    }
+  }
   switch (rule.frequency) {
     case 'daily':
       return '매일';
@@ -107,9 +168,26 @@ export function formatRecurrenceShortLabel(rule?: RecurrenceRule | null): string
   }
 }
 
-export function formatRecurrenceLabel(rule?: RecurrenceRule | null): string {
-  if (!rule) return '반복 없음';
-  const base = `${formatRecurrenceShortLabel(rule)} 반복`;
+export function formatRecurrenceLabel(
+  rule?: RecurrenceRule | null,
+  locale: string = 'ko'
+): string {
+  const lower = locale.toLowerCase();
+  if (!rule) {
+    return lower.startsWith('en') ? 'No Repeat' : lower.startsWith('ja') ? '繰り返しなし' : '반복 없음';
+  }
+  const shortLabel = formatRecurrenceShortLabel(rule, locale);
+  if (lower.startsWith('en')) {
+    if (rule.until) return `${shortLabel} · Until ${rule.until}`;
+    if (rule.count) return `${shortLabel} · ${rule.count} times`;
+    return shortLabel;
+  }
+  if (lower.startsWith('ja')) {
+    if (rule.until) return `${shortLabel} · ${rule.until}まで`;
+    if (rule.count) return `${shortLabel} · 全${rule.count}回`;
+    return shortLabel;
+  }
+  const base = `${shortLabel} 반복`;
   if (rule.until) {
     return `${base} · ${rule.until}까지`;
   }

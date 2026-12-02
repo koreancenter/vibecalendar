@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
+import { getBcp47Tag } from '../i18n';
+import { useLocaleText } from '../i18n/useLocaleText';
 import {
   Loader2,
   Volume2,
@@ -7,6 +8,7 @@ import {
   RotateCcw,
   Calendar,
   Upload,
+  X,
 } from 'lucide-react';
 import {
   AgentCommandResponse,
@@ -89,6 +91,7 @@ interface AiChatSidebarProps {
   selectedProjectIds?: string[];
   externalPromptRequest?: { id: number; prompt: string; autoSend?: boolean } | null;
   onConsumeExternalPrompt?: () => void;
+  onCloseMobile?: () => void;
 }
 
 export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
@@ -109,8 +112,9 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
   selectedProjectIds = [],
   externalPromptRequest = null,
   onConsumeExternalPrompt,
+  onCloseMobile,
 }) => {
-  const { t, i18n } = useTranslation();
+  const { t, lang, lt } = useLocaleText();
   const effectiveViewerZone =
     viewerTimeZone && isValidTimeZone(viewerTimeZone)
       ? viewerTimeZone
@@ -304,13 +308,25 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
     if (!item.textContent) return;
     setPrompt((prev) => (prev.trim() ? `${prev}\n\n${item.textContent}` : item.textContent || ''));
     setAttachments((prev) => prev.filter((att) => att.id !== item.id));
-    showToast('첨부 본문을 프롬프트 입력창에 펼쳤습니다.');
+    showToast(
+      lt(
+        '첨부 본문을 프롬프트 입력창에 펼쳤습니다.',
+        'Expanded attachment content into prompt input.',
+        '添付内容をプロンプト入力欄に展開しました。'
+      )
+    );
     setTimeout(() => promptInputRef.current?.focus(), 60);
   };
 
   const handleCameraCapture = (photo: CapturedPhoto) => {
     if (attachments.length >= MAX_ATTACHMENTS) {
-      showToast(`첨부 파일은 최대 ${MAX_ATTACHMENTS}개까지 등록할 수 있습니다.`);
+      showToast(
+        lt(
+          `첨부 파일은 최대 ${MAX_ATTACHMENTS}개까지 등록할 수 있습니다.`,
+          `You can attach up to ${MAX_ATTACHMENTS} files.`,
+          `添付ファイルは最大${MAX_ATTACHMENTS}件まで登録できます。`
+        )
+      );
       return;
     }
     const approxBytes = Math.round((photo.base64.length * 3) / 4);
@@ -323,7 +339,7 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
       transferMode: 'inline',
       base64Data: photo.base64,
       previewUrl: photo.dataUrl,
-      metaLabel: `스캔 이미지 · ${formatFileSize(approxBytes)}`,
+      metaLabel: `${lt('스캔 이미지', 'Scanned Image', 'スキャン画像')} · ${formatFileSize(approxBytes)}`,
       source: 'camera',
     };
     handleAddAttachments([cameraItem]);
@@ -332,12 +348,24 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
 
   const handleAttachManualSnippet = (title: string, content: string) => {
     if (attachments.length >= MAX_ATTACHMENTS) {
-      showToast(`첨부 파일은 최대 ${MAX_ATTACHMENTS}개까지 등록할 수 있습니다.`);
+      showToast(
+        lt(
+          `첨부 파일은 최대 ${MAX_ATTACHMENTS}개까지 등록할 수 있습니다.`,
+          `You can attach up to ${MAX_ATTACHMENTS} files.`,
+          `添付ファイルは最大${MAX_ATTACHMENTS}件まで登録できます。`
+        )
+      );
       return;
     }
     const snippetItem = createManualSnippetAttachment(title, content);
     handleAddAttachments([snippetItem]);
-    showToast(`'${snippetItem.name}' 스니펫이 첨부되었습니다.`);
+    showToast(
+      lt(
+        `'${snippetItem.name}' 스니펫이 첨부되었습니다.`,
+        `Attached snippet '${snippetItem.name}'.`,
+        `スニペット「${snippetItem.name}」を添付しました。`
+      )
+    );
     setTimeout(() => promptInputRef.current?.focus(), 80);
   };
 
@@ -390,8 +418,16 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
       handleAddAttachments(added);
       showToast(
         added.length === 1
-          ? `'${added[0].name}' 파일이 첨부되었습니다.`
-          : `${added.length}개 파일이 첨부되었습니다.`
+          ? lt(
+              `'${added[0].name}' 파일이 첨부되었습니다.`,
+              `Attached '${added[0].name}'.`,
+              `「${added[0].name}」を添付しました。`
+            )
+          : lt(
+              `${added.length}개 파일이 첨부되었습니다.`,
+              `Attached ${added.length} files.`,
+              `${added.length}件のファイルを添付しました。`
+            )
       );
       setTimeout(() => promptInputRef.current?.focus(), 80);
     }
@@ -424,7 +460,10 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
       id: `msg-user-${Date.now()}`,
       role: 'user',
       content: text,
-      timestamp: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }),
+      timestamp: new Date().toLocaleTimeString(getBcp47Tag(lang), {
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
       attachments: messageAttachments.length > 0 ? messageAttachments : undefined,
       referencedEvent: lastReferencedEvent,
     };
@@ -470,7 +509,7 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
           currentYear,
           selectedDate,
           viewerTimeZone: effectiveViewerZone,
-          viewerLocale: i18n.language,
+          viewerLocale: lang,
           existingEvents,
           selectedEvent,
           chatHistory: historyPayload,
@@ -479,7 +518,11 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
           selectedProjectId,
           activeProjectName:
             selectedProjectIds.length >= 2
-              ? `비교 중 (${selectedProjectIds.length}개): ${selectedProjectIds
+              ? `${lt(
+                  `비교 중 (${selectedProjectIds.length}개)`,
+                  `Comparing (${selectedProjectIds.length})`,
+                  `比較中 (${selectedProjectIds.length}件)`
+                )}: ${selectedProjectIds
                   .map((id) => projects.find((p) => p.id === id)?.name)
                   .filter(Boolean)
                   .join(', ')}`
@@ -601,7 +644,10 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
         id: assistantMsgId,
         role: 'assistant',
         content: enhancedResponse.replyText || '',
-        timestamp: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }),
+        timestamp: new Date().toLocaleTimeString(getBcp47Tag(lang), {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
         response: enhancedResponse,
         referencedEvent: currentActiveEvent,
       };
@@ -777,13 +823,25 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
         }
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : '잠시 후 다시 시도해 주세요.';
+      const message =
+        err instanceof Error
+          ? err.message
+          : lt('잠시 후 다시 시도해 주세요.', 'Please try again shortly.', 'しばらくしてからもう一度お試しください。');
       const errorMsg: AgentMessage = {
         id: `msg-err-${Date.now()}`,
         role: 'assistant',
         content:
-          message === CLOUD_KEY_EXPIRED_MESSAGE ? message : `오류가 발생했습니다: ${message}`,
-        timestamp: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }),
+          message === CLOUD_KEY_EXPIRED_MESSAGE
+            ? lt(
+                CLOUD_KEY_EXPIRED_MESSAGE,
+                'Cloud API key is invalid or expired. Please enter a new key.',
+                'Cloud APIキーが無効または期限切れです。再入力してください。'
+              )
+            : `${lt('오류가 발생했습니다', 'An error occurred', 'エラーが発生しました')}: ${message}`,
+        timestamp: new Date().toLocaleTimeString(getBcp47Tag(lang), {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
       };
       setMessages((prev) => [...prev, errorMsg]);
     } finally {
@@ -830,7 +888,7 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
       : undefined;
 
   const activeDiscoverySubject = comparedProjectLabel
-    ? `${comparedProjectLabel} 비교 행사`
+    ? lt(`${comparedProjectLabel} 비교 행사`, `${comparedProjectLabel} Comparison`, `${comparedProjectLabel} 比較イベント`)
     : activeProject?.name || '';
 
   const handleTriggerDateDiscoveryFromComposer = () => {
@@ -843,8 +901,16 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
     }
 
     const draftPrompt = activeDiscoverySubject
-      ? `향후 3개월간 '${activeDiscoverySubject}' 기획 시 참고할 공휴일·업계 주요 일정과 최적 개최 후보일을 추천해 줘`
-      : '향후 3개월간 공휴일·업계 주요 일정과 겹치지 않는 신규 행사 개최 후보일을 추천해 줘';
+      ? lt(
+          `향후 3개월간 '${activeDiscoverySubject}' 기획 시 참고할 공휴일·업계 주요 일정과 최적 개최 후보일을 추천해 줘`,
+          `Recommend optimal event dates for '${activeDiscoverySubject}' over the next 3 months considering holidays and major industry events.`,
+          `今後3ヶ月間で「${activeDiscoverySubject}」企画時に参考にすべき祝日・業界主要予定と最適な開催候補日を提案してください。`
+        )
+      : lt(
+          '향후 3개월간 공휴일·업계 주요 일정과 겹치지 않는 신규 행사 개최 후보일을 추천해 줘',
+          'Recommend candidate event dates over the next 3 months that avoid public holidays and major industry events.',
+          '今後3ヶ月間で祝日や業界主要イベントと重ならない新規開催候補日を提案してください。'
+        );
 
     setPrompt(draftPrompt);
     setTimeout(() => promptInputRef.current?.focus(), 60);
@@ -855,14 +921,28 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
     setAttachments([]);
     setAddedGroundedIds(new Set());
     setMessages([]);
-    showToast('대화 기록 및 세션 문맥이 초기화되었습니다.');
+    showToast(
+      lt(
+        '대화 기록 및 세션 문맥이 초기화되었습니다.',
+        'Conversation history and session context cleared.',
+        '会話履歴とセッションコンテキストを初期化しました。'
+      )
+    );
   };
 
   const dynamicPlaceholder = isListening
-    ? '음성을 듣고 있습니다...'
+    ? lt('음성을 듣고 있습니다...', 'Listening...', '音声を聴き取っています...')
     : attachments.length > 0
-    ? '첨부된 자료에 대한 요청사항을 입력하세요...'
-    : '일정 등록, 장소 추천, 공휴일·업계 일정 탐색을 요청해 보세요...';
+    ? lt(
+        '첨부된 자료에 대한 요청사항을 입력하세요...',
+        'Describe what you need with the attached files...',
+        '添付資料に関する依頼内容を入力してください...'
+      )
+    : lt(
+        '일정 등록, 장소 추천, 공휴일·업계 일정 탐색을 요청해 보세요...',
+        'Ask to schedule events, find venues, or check holidays...',
+        '予定登録、会場提案、祝日・業界イベント検索を依頼してみてください...'
+      );
 
   return (
     <aside
@@ -870,7 +950,7 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={(e) => void handleDrop(e)}
-      className="relative w-full h-full flex flex-col bg-[#12141a] border-r border-white/[0.08] select-none shrink-0 z-10"
+      className="relative w-full h-full flex flex-col bg-[#12141a] border-r border-white/[0.12] md:border-white/[0.08] select-none shrink-0 z-10"
     >
       {/* 파일 드래그 앤 드롭 오버레이 */}
       {isDraggingFiles && (
@@ -880,9 +960,15 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
               <Upload className="w-5 h-5" />
             </div>
             <div className="space-y-1">
-              <p className="text-xs font-semibold text-white">파일을 놓아 컨시어지에 첨부</p>
+              <p className="text-xs font-semibold text-white">
+                {lt('파일을 놓아 컨시어지에 첨부', 'Drop files to attach', 'ファイルをドロップして添付')}
+              </p>
               <p className="text-[11px] text-neutral-400">
-                이미지 · PDF · 워드(DOCX) · 표(CSV/TSV) · 일정(ICS) · 문서 · 오디오
+                {lt(
+                  '이미지 · PDF · 워드(DOCX) · 표(CSV/TSV) · 일정(ICS) · 문서 · 오디오',
+                  'Images · PDF · DOCX · CSV/TSV · ICS · Docs · Audio',
+                  '画像・PDF・DOCX・CSV/TSV・ICS・文書・音声'
+                )}
               </p>
             </div>
           </div>
@@ -904,7 +990,11 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
                 ? 'text-neutral-100 hover:text-white hover:bg-white/[0.05]'
                 : 'text-neutral-400 hover:text-white hover:bg-white/[0.05]'
             }`}
-            title={isTtsEnabled ? '음성 안내 끄기' : '음성 안내 켜기'}
+            title={
+              isTtsEnabled
+                ? lt('음성 안내 끄기', 'Mute voice readout', '音声読み上げをオフ')
+                : lt('음성 안내 켜기', 'Enable voice readout', '音声読み上げをオン')
+            }
           >
             {isTtsEnabled ? (
               <Volume2 className="w-3.5 h-3.5" strokeWidth={1.65} />
@@ -917,10 +1007,22 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
             type="button"
             onClick={handleClearHistory}
             className="w-7 h-7 rounded-lg flex items-center justify-center text-neutral-300 hover:text-white hover:bg-white/[0.05] transition-colors duration-150 cursor-pointer shrink-0"
-            title="대화 세션 초기화"
+            title={lt('대화 세션 초기화', 'Reset conversation', '会話セッションを初期化')}
           >
             <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.65} />
           </button>
+
+          {onCloseMobile && (
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              aria-label={lt('캘린더로 돌아가기', 'Return to calendar', 'カレンダーに戻る')}
+              className="md:hidden ml-1 h-7 px-2 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.09] text-[11px] font-medium text-neutral-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <X className="w-3 h-3" strokeWidth={1.85} />
+              <span>{lt('캘린더', 'Calendar', 'カレンダー')}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -928,7 +1030,7 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
       {lastReferencedEvent && (
         <div className="h-8 px-4 bg-[#13161f] border-b border-white/[0.05] flex items-center justify-between text-[11px] shrink-0 gap-2">
           <div className="flex items-center gap-1.5 min-w-0 text-neutral-300">
-            <span className="text-neutral-400 shrink-0">참조</span>
+            <span className="text-neutral-400 shrink-0">{lt('참조', 'Ref', '参照')}</span>
             <span aria-hidden="true" className="text-neutral-500">·</span>
             <span
               className="text-neutral-100 truncate"
@@ -941,24 +1043,48 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
           <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
-              onClick={() => void handleSendMessage('방금 말한 그 일정 30분 뒤로 미뤄줘')}
+              onClick={() =>
+                void handleSendMessage(
+                  lt(
+                    '방금 말한 그 일정 30분 뒤로 미뤄줘',
+                    'Postpone that referenced event by 30 minutes',
+                    '参照中の予定を30分後ろにずらして'
+                  )
+                )
+              }
               className="text-[10px] px-1.5 py-0.5 rounded text-neutral-300 hover:text-white hover:bg-white/[0.07] transition-colors cursor-pointer tabular-nums whitespace-nowrap shrink-0"
             >
-              +30분
+              {lt('+30분', '+30m', '+30分')}
             </button>
             <button
               type="button"
-              onClick={() => void handleSendMessage('방금 말한 그 일정 1시간 뒤로 미뤄줘')}
+              onClick={() =>
+                void handleSendMessage(
+                  lt(
+                    '방금 말한 그 일정 1시간 뒤로 미뤄줘',
+                    'Postpone that referenced event by 1 hour',
+                    '参照中の予定を1時間後ろにずらして'
+                  )
+                )
+              }
               className="text-[10px] px-1.5 py-0.5 rounded text-neutral-300 hover:text-white hover:bg-white/[0.07] transition-colors cursor-pointer tabular-nums whitespace-nowrap shrink-0"
             >
-              +1시간
+              {lt('+1시간', '+1h', '+1時間')}
             </button>
             <button
               type="button"
-              onClick={() => void handleSendMessage('방금 말한 그 일정 삭제해줘')}
+              onClick={() =>
+                void handleSendMessage(
+                  lt(
+                    '방금 말한 그 일정 삭제해줘',
+                    'Delete that referenced event',
+                    '参照中の予定を削除して'
+                  )
+                )
+              }
               className="text-[10px] px-1.5 py-0.5 rounded text-neutral-300 hover:text-rose-300 hover:bg-rose-500/10 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              삭제
+              {t('common.delete', '삭제')}
             </button>
           </div>
         </div>
@@ -996,7 +1122,9 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
                   {isUser && msg.referencedEvent && (
                     <div className="flex items-center gap-1.5 text-[10px] text-neutral-300 mb-2 pb-1.5 border-b border-white/[0.07]">
                       <Calendar className="w-3 h-3 text-neutral-300 shrink-0" />
-                      <span className="truncate">참조 일정 · {msg.referencedEvent.title}</span>
+                      <span className="truncate">
+                        {lt('참조 일정', 'Ref Event', '参照予定')} · {msg.referencedEvent.title}
+                      </span>
                     </div>
                   )}
 
@@ -1005,7 +1133,7 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
                     <div className="mb-2.5 rounded-xl overflow-hidden border border-white/10 max-w-xs">
                       <img
                         src={msg.imageUrl}
-                        alt="첨부된 사진"
+                        alt={lt('첨부된 사진', 'Attached photo', '添付写真')}
                         referrerPolicy="no-referrer"
                         className="w-full max-h-56 object-cover"
                       />
@@ -1025,7 +1153,11 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
                           type="button"
                           onClick={() => setPreviewTarget(imgAtt)}
                           className="rounded-xl overflow-hidden border border-white/10 hover:border-white/25 transition-colors cursor-pointer text-left"
-                          title={`${imgAtt.name} 크게 보기`}
+                          title={lt(
+                            `${imgAtt.name} 크게 보기`,
+                            `View ${imgAtt.name} larger`,
+                            `${imgAtt.name} を拡大表示`
+                          )}
                         >
                           <img
                             src={imgAtt.previewUrl}
@@ -1047,7 +1179,11 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
                           type="button"
                           onClick={() => setPreviewTarget(att)}
                           className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-black/25 hover:bg-black/40 border border-white/[0.07] transition-colors cursor-pointer text-left"
-                          title="클릭하여 첨부 내용 보기"
+                          title={lt(
+                            '클릭하여 첨부 내용 보기',
+                            'Click to view attachment',
+                            'クリックして添付内容を表示'
+                          )}
                         >
                           <AttachmentKindIcon
                             kind={att.kind}
@@ -1097,20 +1233,44 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
               onClick={() =>
                 void handleSendMessage(
                   activeDiscoverySubject
-                    ? `향후 3개월간 '${activeDiscoverySubject}' 기획 시 참고할 공휴일·업계 주요 일정과 최적 개최 후보일을 추천해 줘`
-                    : '향후 3개월간 공휴일·업계 주요 일정과 겹치지 않는 행사 개최 후보일을 추천해 줘'
+                    ? lt(
+                        `향후 3개월간 '${activeDiscoverySubject}' 기획 시 참고할 공휴일·업계 주요 일정과 최적 개최 후보일을 추천해 줘`,
+                        `Recommend optimal event dates for '${activeDiscoverySubject}' over the next 3 months considering holidays and major industry events.`,
+                        `今後3ヶ月間で「${activeDiscoverySubject}」企画時に参考にすべき祝日・業界主要予定と最適な開催候補日を提案してください。`
+                      )
+                    : lt(
+                        '향후 3개월간 공휴일·업계 주요 일정과 겹치지 않는 행사 개최 후보일을 추천해 줘',
+                        'Recommend candidate event dates over the next 3 months avoiding holidays and major industry events.',
+                        '今後3ヶ月間で祝日や業界主要イベントと重ならない開催候補日を提案してください。'
+                      )
                 )
               }
               className="px-2.5 py-1 rounded-lg bg-[#161922] hover:bg-[#1c202c] border border-white/[0.08] hover:border-white/[0.16] text-[11px] text-neutral-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
             >
-              공휴일·업계 일정 피해서 개최일 추천
+              {lt(
+                '공휴일·업계 일정 피해서 개최일 추천',
+                'Recommend dates avoiding holidays & events',
+                '祝日・業界予定を避けて開催日を提案'
+              )}
             </button>
             <button
               type="button"
-              onClick={() => void handleSendMessage('오늘 일정 브리핑과 여유 시간대를 알려줘')}
+              onClick={() =>
+                void handleSendMessage(
+                  lt(
+                    '오늘 일정 브리핑과 여유 시간대를 알려줘',
+                    "Brief today's schedule and available free time slots.",
+                    '今日の予定のブリーフィングと空き時間帯を教えてください。'
+                  )
+                )
+              }
               className="px-2.5 py-1 rounded-lg bg-[#161922] hover:bg-[#1c202c] border border-white/[0.08] hover:border-white/[0.16] text-[11px] text-neutral-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
             >
-              오늘 일정 및 여유 시간 확인
+              {lt(
+                '오늘 일정 및 여유 시간 확인',
+                "Check today's schedule & free slots",
+                '今日の予定と空き時間を確認'
+              )}
             </button>
           </div>
         )}

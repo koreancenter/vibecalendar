@@ -1,7 +1,9 @@
 import { formatKoreanDateWithDay } from '../shared/dateUtils';
 import { formatCombinedLocation } from '../shared/locationUtils';
-import { getTimeZoneMeta } from '../shared/timeZoneUtils';
+import { getLocalizedTimeZoneCity, getTimeZoneMeta } from '../shared/timeZoneUtils';
 import { ShareCardTheme, SharedPassPayload } from './shareCodec';
+import { getActiveLocaleCode, pickLocaleText } from '../i18n/useLocaleText';
+import { formatLocalizedEventCategory } from './eventLocalization';
 
 interface Palette {
   bgOuter: string;
@@ -164,8 +166,12 @@ function drawPerforatedDivider(
  */
 export async function renderSharePassToBlob(
   payload: SharedPassPayload,
-  themeOverride?: ShareCardTheme
+  themeOverride?: ShareCardTheme,
+  locale?: string
 ): Promise<Blob> {
+  const activeLocale = getActiveLocaleCode(locale);
+  const L = (ko: string, en: string, ja?: string) => pickLocaleText(ko, en, ja, activeLocale);
+
   if (typeof document !== 'undefined' && 'fonts' in document) {
     try {
       await document.fonts.ready;
@@ -188,7 +194,13 @@ export async function renderSharePassToBlob(
   const measureCanvas = document.createElement('canvas');
   const mCtx = measureCanvas.getContext('2d');
   if (!mCtx) {
-    throw new Error('캔버스 컨텍스트를 초기화할 수 없습니다.');
+    throw new Error(
+      L(
+        '캔버스 컨텍스트를 초기화할 수 없습니다.',
+        'Unable to initialize canvas context.',
+        'キャンバスコンテキストを初期化できませんでした。'
+      )
+    );
   }
 
   // 높이 사전 계산
@@ -268,7 +280,13 @@ export async function renderSharePassToBlob(
 
   const ctx = canvas.getContext('2d');
   if (!ctx) {
-    throw new Error('캔버스 렌더링 컨텍스트를 생성할 수 없습니다.');
+    throw new Error(
+      L(
+        '캔버스 렌더링 컨텍스트를 생성할 수 없습니다.',
+        'Unable to create canvas rendering context.',
+        'キャンバス描画コンテキストを作成できませんでした。'
+      )
+    );
   }
 
   ctx.scale(scale, scale);
@@ -296,9 +314,10 @@ export async function renderSharePassToBlob(
     ctx.font = `500 12px ${SANS_STACK}`;
     ctx.fillStyle = palette.textMuted;
     ctx.textBaseline = 'top';
+    const localizedCategory = formatLocalizedEventCategory(ev.category, activeLocale);
     const kicker = ev.projectName
-      ? `${ev.projectName} · ${ev.category}`
-      : `일정 브리핑 패스 · ${ev.category}`;
+      ? `${ev.projectName} · ${localizedCategory}`
+      : `${L('일정 브리핑 패스', 'Event Briefing Pass', '予定ブリーフィングパス')} · ${localizedCategory}`;
     ctx.fillText(kicker, contentX, cursorY);
     cursorY += 26;
 
@@ -321,16 +340,16 @@ export async function renderSharePassToBlob(
 
     ctx.font = `500 11px ${SANS_STACK}`;
     ctx.fillStyle = palette.textMuted;
-    ctx.fillText('일자', contentX, cursorY);
-    ctx.fillText('시간 · 기준 시간대', col2X, cursorY);
+    ctx.fillText(L('일자', 'DATE', '日付'), contentX, cursorY);
+    ctx.fillText(L('시간 · 기준 시간대', 'TIME · TIME ZONE', '時刻・タイムゾーン'), col2X, cursorY);
     cursorY += 20;
 
     ctx.font = `600 18px ${MONO_STACK}`;
     ctx.fillStyle = palette.textPrimary;
-    ctx.fillText(formatKoreanDateWithDay(ev.date, false), contentX, cursorY);
+    ctx.fillText(formatKoreanDateWithDay(ev.date, false, activeLocale), contentX, cursorY);
 
     const timeDisplay = ev.isAllDay
-      ? '종일 일정'
+      ? L('종일 일정', 'All Day', '終日')
       : `${ev.startTime} – ${ev.endTime} ${tzMeta.shortCode}`;
     ctx.fillText(timeDisplay, col2X, cursorY);
     cursorY += 26;
@@ -338,10 +357,19 @@ export async function renderSharePassToBlob(
     ctx.font = `400 12px ${SANS_STACK}`;
     ctx.fillStyle = palette.textMuted;
     if (ev.endDate && ev.endDate !== ev.date) {
-      ctx.fillText(`종료일 ${ev.endDate}`, contentX, cursorY);
+      ctx.fillText(
+        L(`종료일 ${ev.endDate}`, `Ends ${ev.endDate}`, `終了日 ${ev.endDate}`),
+        contentX,
+        cursorY
+      );
     }
     if (!ev.isAllDay) {
-      ctx.fillText(`${tzMeta.cityKo} 현지 시각 기준`, col2X, cursorY);
+      const cityLabel = getLocalizedTimeZoneCity(tzMeta, activeLocale);
+      ctx.fillText(
+        L(`${cityLabel} 현지 시각 기준`, `${cityLabel} local time`, `${cityLabel} 現地時刻基準`),
+        col2X,
+        cursorY
+      );
     }
     cursorY += 32;
 
@@ -355,7 +383,7 @@ export async function renderSharePassToBlob(
 
       ctx.font = `500 11px ${SANS_STACK}`;
       ctx.fillStyle = palette.textMuted;
-      ctx.fillText('장소 · 상세 주소', contentX, cursorY);
+      ctx.fillText(L('장소 · 상세 주소', 'LOCATION · ADDRESS', '場所・詳細住所'), contentX, cursorY);
       cursorY += 20;
 
       if (ev.location) {
@@ -399,7 +427,7 @@ export async function renderSharePassToBlob(
 
       ctx.font = `500 11px ${SANS_STACK}`;
       ctx.fillStyle = palette.textMuted;
-      ctx.fillText('전달 사항', contentX + 14, cursorY + 11);
+      ctx.fillText(L('전달 사항', 'NOTE', '連絡事項'), contentX + 14, cursorY + 11);
 
       ctx.font = `500 14px ${SANS_STACK}`;
       ctx.fillStyle = palette.textPrimary;
@@ -415,7 +443,7 @@ export async function renderSharePassToBlob(
     if (ev.content) {
       ctx.font = `500 11px ${SANS_STACK}`;
       ctx.fillStyle = palette.textMuted;
-      ctx.fillText('상세 메모', contentX, cursorY);
+      ctx.fillText(L('상세 메모', 'NOTES', '詳細メモ'), contentX, cursorY);
       cursorY += 19;
 
       ctx.font = `400 13px ${SANS_STACK}`;
@@ -432,7 +460,15 @@ export async function renderSharePassToBlob(
     if (ev.checklist && ev.checklist.length > 0) {
       ctx.font = `500 11px ${SANS_STACK}`;
       ctx.fillStyle = palette.textMuted;
-      ctx.fillText(`체크리스트 · ${ev.checklist.length}건`, contentX, cursorY);
+      ctx.fillText(
+        L(
+          `체크리스트 · ${ev.checklist.length}건`,
+          `CHECKLIST · ${ev.checklist.length}`,
+          `チェックリスト · ${ev.checklist.length}件`
+        ),
+        contentX,
+        cursorY
+      );
       cursorY += 20;
 
       for (const item of ev.checklist.slice(0, 6)) {
@@ -453,7 +489,15 @@ export async function renderSharePassToBlob(
     if (ev.proposedSlots && ev.proposedSlots.length > 0) {
       ctx.font = `500 11px ${SANS_STACK}`;
       ctx.fillStyle = palette.textMuted;
-      ctx.fillText(`후보 시간 제안 · ${ev.proposedSlots.length}개 옵션`, contentX, cursorY);
+      ctx.fillText(
+        L(
+          `후보 시간 제안 · ${ev.proposedSlots.length}개 옵션`,
+          `PROPOSED TIMES · ${ev.proposedSlots.length} OPTIONS`,
+          `候補日時 · ${ev.proposedSlots.length}件`
+        ),
+        contentX,
+        cursorY
+      );
       cursorY += 20;
 
       ev.proposedSlots.slice(0, 4).forEach((slot, idx) => {
@@ -476,7 +520,7 @@ export async function renderSharePassToBlob(
     ctx.font = `500 12px ${SANS_STACK}`;
     ctx.fillStyle = palette.textMuted;
     ctx.textBaseline = 'top';
-    const metaParts = ['프로젝트 일정 브리핑'];
+    const metaParts = [L('프로젝트 일정 브리핑', 'Project Schedule Briefing', 'プロジェクト予定ブリーフィング')];
     if (pr.clientOrOrg) metaParts.push(pr.clientOrOrg);
     if (pr.code) metaParts.push(pr.code);
     ctx.fillText(metaParts.join(' · '), contentX, cursorY);
@@ -494,10 +538,19 @@ export async function renderSharePassToBlob(
     // 기간 및 건수 요약
     ctx.font = `500 12px ${MONO_STACK}`;
     ctx.fillStyle = palette.textSecondary;
+    const tbdText = L('미정', 'TBD', '未定');
     const periodStr =
       pr.startDate || pr.endDate
-        ? `${pr.startDate || '미정'} – ${pr.endDate || '미정'} · 총 ${pr.events.length}건`
-        : `등록 일정 총 ${pr.events.length}건`;
+        ? L(
+            `${pr.startDate || tbdText} – ${pr.endDate || tbdText} · 총 ${pr.events.length}건`,
+            `${pr.startDate || tbdText} – ${pr.endDate || tbdText} · ${pr.events.length} events`,
+            `${pr.startDate || tbdText} – ${pr.endDate || tbdText} · 全${pr.events.length}件`
+          )
+        : L(
+            `등록 일정 총 ${pr.events.length}건`,
+            `Total ${pr.events.length} scheduled events`,
+            `登録予定 全${pr.events.length}件`
+          );
     ctx.fillText(periodStr, contentX, cursorY + 2);
     cursorY += 26;
 
@@ -513,7 +566,7 @@ export async function renderSharePassToBlob(
 
       ctx.font = `500 11px ${SANS_STACK}`;
       ctx.fillStyle = palette.textMuted;
-      ctx.fillText('전달 사항', contentX + 14, cursorY + 10);
+      ctx.fillText(L('전달 사항', 'NOTE', '連絡事項'), contentX + 14, cursorY + 10);
 
       ctx.font = `500 14px ${SANS_STACK}`;
       ctx.fillStyle = palette.textPrimary;
@@ -531,7 +584,11 @@ export async function renderSharePassToBlob(
     if (pr.events.length === 0) {
       ctx.font = `400 14px ${SANS_STACK}`;
       ctx.fillStyle = palette.textMuted;
-      ctx.fillText('표시할 일정이 없습니다.', contentX, cursorY + 10);
+      ctx.fillText(
+        L('표시할 일정이 없습니다.', 'No events to display.', '表示する予定がありません。'),
+        contentX,
+        cursorY + 10
+      );
       cursorY += 44;
     } else {
       const visible = pr.events.slice(0, 8);
@@ -549,7 +606,9 @@ export async function renderSharePassToBlob(
         ctx.font = `500 12px ${MONO_STACK}`;
         ctx.fillStyle = palette.textSecondary;
         const shortDate = ev.date.slice(5).replace('-', '.');
-        const shortTime = ev.isAllDay ? '종일' : `${ev.startTime} ${tzMeta.shortCode}`;
+        const shortTime = ev.isAllDay
+          ? L('종일', 'All Day', '終日')
+          : `${ev.startTime} ${tzMeta.shortCode}`;
         ctx.fillText(`${shortDate}  ${shortTime}`, contentX, cursorY + 2);
 
         // 우측 일정명 + 장소
@@ -575,7 +634,11 @@ export async function renderSharePassToBlob(
         ctx.font = `500 12px ${SANS_STACK}`;
         ctx.fillStyle = palette.textMuted;
         ctx.fillText(
-          `외 ${pr.events.length - 8}건의 세부 일정은 전용 공유 링크에서 확인하실 수 있습니다.`,
+          L(
+            `외 ${pr.events.length - 8}건의 세부 일정은 전용 공유 링크에서 확인하실 수 있습니다.`,
+            `+${pr.events.length - 8} more events are available via the dedicated share link.`,
+            `他 ${pr.events.length - 8}件の予定は専用共有リンクからご確認いただけます。`
+          ),
           contentX,
           cursorY
         );
@@ -595,10 +658,18 @@ export async function renderSharePassToBlob(
   ctx.font = `500 11px ${SANS_STACK}`;
   ctx.fillStyle = palette.textMuted;
   ctx.textBaseline = 'top';
-  ctx.fillText('바이브 캘린더 · 브리핑 패스', contentX, footerY);
+  ctx.fillText(
+    L('바이브 캘린더 · 브리핑 패스', 'Vibe Calendar · Briefing Pass', 'バイブカレンダー · ブリーフィングパス'),
+    contentX,
+    footerY
+  );
 
   ctx.font = `400 11px ${MONO_STACK}`;
-  const issuedText = `발행 ${payload.issuedAt}`;
+  const issuedText = L(
+    `발행 ${payload.issuedAt}`,
+    `Issued ${payload.issuedAt}`,
+    `発行 ${payload.issuedAt}`
+  );
   const issuedW = ctx.measureText(issuedText).width;
   ctx.fillText(issuedText, contentX + contentW - issuedW, footerY);
 
@@ -606,7 +677,16 @@ export async function renderSharePassToBlob(
     canvas.toBlob(
       (blob) => {
         if (blob) resolve(blob);
-        else reject(new Error('이미지 생성에 실패했습니다.'));
+        else
+          reject(
+            new Error(
+              L(
+                '이미지 생성에 실패했습니다.',
+                'Failed to generate PNG image.',
+                'PNG 画像の生成に失敗しました。'
+              )
+            )
+          );
       },
       'image/png',
       1.0

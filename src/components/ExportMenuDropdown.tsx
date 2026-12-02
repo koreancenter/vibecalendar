@@ -194,7 +194,7 @@ export const ExportMenuDropdown: React.FC<ExportMenuDropdownProps> = ({
       return;
     }
 
-    const icsString = generateIcsContent(events, '바이브 행사 전체 일정');
+    const icsString = generateIcsContent(events, '바이브 캘린더 전체 일정');
     const todayStr = getTodayDateString();
     downloadIcsFile(`calendar-all-${todayStr}.ics`, icsString);
 

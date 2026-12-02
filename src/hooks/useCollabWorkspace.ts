@@ -20,6 +20,7 @@ import {
   generateCollabRoomKeyBase64Url,
   importCollabRoomKey,
 } from '../utils/collabCrypto';
+import { pickLocaleText } from '../i18n/useLocaleText';
 
 const STORAGE_COLLAB_PROFILE_KEY = 'vibe_collab_profile_v1';
 const STORAGE_COLLAB_ROOMS_KEY = 'vibe_collab_rooms_v1';
@@ -40,7 +41,7 @@ export function readOrCreateCollabProfile(): LocalCollabProfile {
   if (typeof window === 'undefined') {
     return {
       participantId: 'p_server',
-      displayName: '주최자',
+      displayName: pickLocaleText('주최자', 'Host', '主催者'),
       colorHex: '#818cf8',
     };
   }
@@ -68,7 +69,7 @@ export function readOrCreateCollabProfile(): LocalCollabProfile {
 
   const created: LocalCollabProfile = {
     participantId: randomId,
-    displayName: '참여자',
+    displayName: pickLocaleText('참여자', 'Participant', '参加者'),
     colorHex: pickDeterministicCollabColor(randomId),
   };
 
@@ -146,7 +147,7 @@ export function computeSmartProposalCandidateSlots(
       startTime: primaryStart,
       endTime: primaryEnd,
       timeZone: sourceTz,
-      label: '1순위 제안',
+      label: pickLocaleText('1순위 제안', '1st Choice', '第1候補'),
     },
   ];
 
@@ -204,7 +205,10 @@ export function computeSmartProposalCandidateSlots(
             startTime: inSource.startTime,
             endTime: inSource.endTime,
             timeZone: sourceTz,
-            label: dayOffset === 0 ? '당일 가용 대안' : `${dayOffset}일 후 대안`,
+            label:
+              dayOffset === 0
+                ? pickLocaleText('당일 가용 대안', 'Same-day Option', '当日空き候補')
+                : pickLocaleText(`${dayOffset}일 후 대안`, `+${dayOffset}d Option`, `${dayOffset}日後候補`),
           });
         }
       }
@@ -351,7 +355,14 @@ export function useCollabWorkspace(
 
         if (!res.ok) {
           const err = (await res.json().catch(() => ({}))) as { error?: string };
-          throw new Error(err.error || '시간대 조율 룸 생성에 실패했습니다.');
+          throw new Error(
+            err.error ||
+              pickLocaleText(
+                '시간대 조율 룸 생성에 실패했습니다.',
+                'Failed to create time proposal room.',
+                '日程調整ルームの作成に失敗しました。'
+              )
+          );
         }
 
         const data = (await res.json()) as CreateCollabRoomResponse;
@@ -441,7 +452,14 @@ export function useCollabWorkspace(
 
         if (!res.ok) {
           const err = (await res.json().catch(() => ({}))) as { error?: string };
-          throw new Error(err.error || '공동 런시트 룸 생성에 실패했습니다.');
+          throw new Error(
+            err.error ||
+              pickLocaleText(
+                '공동 런시트 룸 생성에 실패했습니다.',
+                'Failed to create shared runsheet room.',
+                '共同ランシートルームの作成に失敗しました。'
+              )
+          );
         }
 
         const data = (await res.json()) as CreateCollabRoomResponse;

@@ -31,6 +31,11 @@ import {
 } from '../../shared/timeZoneUtils';
 import { formatCombinedLocation } from '../../shared/locationUtils';
 import { formatRecurrenceLabel } from '../../shared/recurrenceUtils';
+import { useLocaleText } from '../../i18n/useLocaleText';
+import {
+  formatLocalizedEventCategory,
+  formatLocalizedEventTitle,
+} from '../../utils/eventLocalization';
 
 interface AgentResponseCardsProps {
   response: AgentCommandResponse;
@@ -57,6 +62,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
   onSendMessage,
   onUpdateTimeSlot,
 }) => {
+  const { t, lang, lt } = useLocaleText();
   const [isTraceExpanded, setIsTraceExpanded] = useState(false);
   const safeViewerZone =
     viewerTimeZone && isValidTimeZone(viewerTimeZone)
@@ -85,32 +91,39 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-indigo-300">
               <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-              <span>스케줄 브리핑</span>
+              <span>{lt('스케줄 브리핑', 'Schedule Briefing', 'スケジュール概要')}</span>
             </div>
             <span className="text-[10px] text-neutral-400 font-mono tabular-nums">
-              {resp.targetDate || selectedDate} · {resp.queriedEvents?.length || 0}건
+              {resp.targetDate || selectedDate} ·{' '}
+              {lt(
+                `${resp.queriedEvents?.length || 0}건`,
+                `${resp.queriedEvents?.length || 0}`,
+                `${resp.queriedEvents?.length || 0}件`
+              )}
             </span>
           </div>
 
           {resp.queriedEvents && resp.queriedEvents.length > 0 ? (
             <div className="space-y-1.5">
               {resp.queriedEvents.map((ev) => {
-                const timing = projectEventToViewerTimeZone(ev, safeViewerZone);
+                const timing = projectEventToViewerTimeZone(ev, safeViewerZone, lang);
                 return (
                   <div
                     key={ev.id}
                     className="bg-[#202430] p-2.5 rounded-lg border border-white/[0.06] hover:border-indigo-500/30 transition-colors"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-white truncate">{ev.title}</span>
+                      <span className="text-xs font-semibold text-white truncate">
+                        {formatLocalizedEventTitle(ev, { locale: lang })}
+                      </span>
                       <span className="text-[10px] text-neutral-400 shrink-0">
-                        {ev.category}
+                        {formatLocalizedEventCategory(ev.category, lang)}
                       </span>
                     </div>
                     <div className="flex items-center gap-2 text-[10px] text-neutral-400 mt-1">
                       <span className="flex items-center gap-1 text-indigo-300 font-mono tabular-nums shrink-0">
                         <Clock className="w-3 h-3 text-indigo-400" />
-                        {ev.isAllDay ? '종일' : timing.rangeLabel}
+                        {ev.isAllDay ? t('calendar.allDay', '종일') : timing.rangeLabel}
                       </span>
                     </div>
                     {(ev.location || ev.locationAddress) && (
@@ -134,7 +147,9 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
             </div>
           ) : (
             <div className="p-3 bg-[#202430]/60 rounded-lg text-center text-xs text-neutral-400">
-              <p className="text-neutral-300 font-medium">등록된 일정이 없습니다.</p>
+              <p className="text-neutral-300 font-medium">
+                {lt('등록된 일정이 없습니다.', 'No scheduled events.', '登録された予定はありません。')}
+              </p>
             </div>
           )}
 
@@ -142,7 +157,13 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
             <div className="pt-2 border-t border-white/[0.06] space-y-1.5">
               <div className="text-[10px] font-medium text-emerald-400 flex items-center gap-1">
                 <Clock className="w-3 h-3" />
-                <span>여유 시간대 (클릭 시 일정 등록):</span>
+                <span>
+                  {lt(
+                    '여유 시간대 (클릭 시 일정 등록):',
+                    'Free slots (click to schedule):',
+                    '空き時間帯（クリックして予定登録）:'
+                  )}
+                </span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {resp.freeTimeSlots.map((slot, sIdx) => (
@@ -151,7 +172,11 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
                     type="button"
                     onClick={() =>
                       onSendMessage(
-                        `${resp.targetDate || selectedDate} ${slot.startTime || '14:00'} 회의 등록해줘`
+                        lt(
+                          `${resp.targetDate || selectedDate} ${slot.startTime || '14:00'} 회의 등록해줘`,
+                          `Schedule a meeting on ${resp.targetDate || selectedDate} at ${slot.startTime || '14:00'}`,
+                          `${resp.targetDate || selectedDate} ${slot.startTime || '14:00'} に会議を登録して`
+                        )
                       )
                     }
                     className="px-2 py-1 rounded-md bg-emerald-950/40 border border-emerald-500/25 hover:border-emerald-400 text-[10px] text-emerald-200 transition-colors flex items-center gap-1 cursor-pointer tabular-nums"
@@ -176,12 +201,14 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
               <CheckCircle2 className="w-3.5 h-3.5 text-amber-400" />
               <span>
                 {updatedList.length === 1 && !Object.keys(updatedList[0].updates || {}).length
-                  ? '일정 문맥 식별'
-                  : '일정 수정 반영 완료'}
+                  ? lt('일정 문맥 식별', 'Event Identified', '予定コンテキストを特定')
+                  : lt('일정 수정 반영 완료', 'Event Updated', '予定の更新を反映しました')}
               </span>
             </div>
             <span className="text-[10px] text-amber-300/80 font-mono tabular-nums">
-              {updatedList.length > 1 ? `${updatedList.length}건 수정됨` : '수정됨'}
+              {updatedList.length > 1
+                ? lt(`${updatedList.length}건 수정됨`, `${updatedList.length} updated`, `${updatedList.length}件更新`)
+                : lt('수정됨', 'Updated', '更新済み')}
             </span>
           </div>
 
@@ -206,7 +233,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
                       {patch.updates.startTime
                         ? `${patch.updates.startTime} – ${patch.updates.endTime || ''}`
                         : !patch.updates.date
-                        ? '시간대 변경'
+                        ? lt('시간대 변경', 'Time zone changed', 'タイムゾーン変更')
                         : ''}
                       {patch.updates.timeZone
                         ? ` ${getTimeZoneMeta(patch.updates.timeZone).shortCode}`
@@ -217,7 +244,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
                 {patch.updates?.recurrence && (
                   <div className="flex items-center gap-1.5 text-[10.5px] text-neutral-300">
                     <Repeat className="w-3 h-3 text-neutral-400 shrink-0" />
-                    <span>{formatRecurrenceLabel(patch.updates.recurrence)}</span>
+                    <span>{formatRecurrenceLabel(patch.updates.recurrence, lang)}</span>
                   </div>
                 )}
                 {(patch.updates?.location || patch.updates?.locationAddress) && (
@@ -254,10 +281,12 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-300">
               <CheckCircle2 className="w-3.5 h-3.5 text-rose-400" />
-              <span>캘린더 일정 삭제 완료</span>
+              <span>{lt('캘린더 일정 삭제 완료', 'Calendar Event Deleted', 'カレンダーの予定を削除しました')}</span>
             </div>
             <span className="text-[10px] text-rose-300/80 font-mono tabular-nums">
-              {deletedIds.length > 1 ? `${deletedIds.length}건 삭제됨` : '삭제됨'}
+              {deletedIds.length > 1
+                ? lt(`${deletedIds.length}건 삭제됨`, `${deletedIds.length} deleted`, `${deletedIds.length}件削除`)
+                : lt('삭제됨', 'Deleted', '削除済み')}
             </span>
           </div>
         </div>
@@ -269,7 +298,11 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-neutral-200 flex items-center gap-1.5">
               <Store className="w-3.5 h-3.5 text-amber-400" />
-              추천 장소 · {resp.recommendedVenues.length}곳
+              {lt(
+                `추천 장소 · ${resp.recommendedVenues.length}곳`,
+                `Recommended Venues · ${resp.recommendedVenues.length}`,
+                `おすすめ会場 · ${resp.recommendedVenues.length}件`
+              )}
             </span>
             <span className="text-[10px] text-neutral-400 font-mono tabular-nums">
               {resp.targetDate || selectedDate}
@@ -309,7 +342,9 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
                         </div>
                       )}
                       {venue.priceRange && (
-                        <div className="text-[10px] text-neutral-400">가격대: {venue.priceRange}</div>
+                        <div className="text-[10px] text-neutral-400">
+                          {lt('가격대', 'Price range', '価格帯')}: {venue.priceRange}
+                        </div>
                       )}
                     </div>
                   )}
@@ -333,13 +368,17 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
                     {isAdded ? (
                       <>
                         <Check className="w-3.5 h-3.5" />
-                        <span>캘린더 등록 완료</span>
+                        <span>{lt('캘린더 등록 완료', 'Added to Calendar', 'カレンダーに登録済み')}</span>
                       </>
                     ) : (
                       <>
                         <Plus className="w-3.5 h-3.5" />
                         <span>
-                          {venue.targetDate || resp.targetDate || selectedDate} 캘린더에 등록
+                          {lt(
+                            `${venue.targetDate || resp.targetDate || selectedDate} 캘린더에 등록`,
+                            `Add to ${venue.targetDate || resp.targetDate || selectedDate}`,
+                            `${venue.targetDate || resp.targetDate || selectedDate} に登録`
+                          )}
                         </span>
                       </>
                     )}
@@ -358,11 +397,15 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-medium text-neutral-200">
               <Globe className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
-              <span>공휴일 · 업계 일정 탐색</span>
+              <span>{lt('공휴일 · 업계 일정 탐색', 'Holidays & Industry Events', '祝日・業界予定検索')}</span>
             </div>
             {resp.groundedSuggestions && resp.groundedSuggestions.length > 0 && (
               <span className="text-[10px] font-mono tabular-nums text-neutral-500">
-                {resp.groundedSuggestions.length}건
+                {lt(
+                  `${resp.groundedSuggestions.length}건`,
+                  `${resp.groundedSuggestions.length}`,
+                  `${resp.groundedSuggestions.length}件`
+                )}
               </span>
             )}
           </div>
@@ -373,10 +416,10 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
                 const isAdded = addedGroundedIds.has(item.id);
                 const kindLabel =
                   item.kind === 'holiday'
-                    ? '공휴일'
+                    ? lt('공휴일', 'Holiday', '祝日')
                     : item.kind === 'recommended_date'
-                    ? '추천 후보일'
-                    : '업계 행사';
+                    ? lt('추천 후보일', 'Recommended', '推奨候補日')
+                    : lt('업계 행사', 'Industry Event', '業界イベント');
 
                 return (
                   <div
@@ -393,7 +436,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
                           type="button"
                           onClick={() => onJumpToDate?.(item.date)}
                           className="font-mono tabular-nums text-neutral-100 hover:text-white hover:underline cursor-pointer shrink-0"
-                          title="해당 날짜로 달력 이동"
+                          title={lt('해당 날짜로 달력 이동', 'Jump to date', 'この日付へ移動')}
                         >
                           {item.endDate
                             ? `${item.date} – ${item.endDate.slice(5)}`
@@ -437,13 +480,15 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
                           {isAdded ? (
                             <>
                               <Check className="w-3 h-3" />
-                              <span>반영됨</span>
+                              <span>{lt('반영됨', 'Added', '反映済み')}</span>
                             </>
                           ) : (
                             <>
                               <Plus className="w-3 h-3" />
                               <span>
-                                {item.kind === 'recommended_date' ? '이 날짜로 등록' : '캘린더 표시'}
+                                {item.kind === 'recommended_date'
+                                  ? lt('이 날짜로 등록', 'Book This Date', 'この日に登録')
+                                  : lt('캘린더 표시', 'Add to Calendar', 'カレンダーに追加')}
                               </span>
                             </>
                           )}
@@ -478,7 +523,9 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
             <div className="pt-2 space-y-1">
               <div className="h-px bg-gradient-to-r from-white/[0.12] via-white/[0.06] to-white/[0.01] mb-2" />
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px]">
-                <span className="text-neutral-500 shrink-0">검색 출처</span>
+                <span className="text-neutral-500 shrink-0">
+                  {lt('검색 출처', 'Sources', '検索ソース')}
+                </span>
                 {resp.groundingSources.map((src) => (
                   <a
                     key={src.uri}
@@ -503,24 +550,26 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
         <div className="bg-[#181b24] border border-emerald-500/25 rounded-xl p-3 space-y-2">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>캘린더에 등록된 일정</span>
+            <span>{lt('캘린더에 등록된 일정', 'Added to Calendar', 'カレンダーに登録された予定')}</span>
           </div>
           {resp.createdEvents.map((ev) => {
-            const timing = projectEventToViewerTimeZone(ev, safeViewerZone);
+            const timing = projectEventToViewerTimeZone(ev, safeViewerZone, lang);
             const createdTimeLabel = ev.isAllDay
-              ? '종일'
+              ? t('calendar.allDay', '종일')
               : timing.isSameZone
               ? `${ev.startTime} – ${ev.endTime}`
               : timing.hasOffsetDiff
-              ? `${ev.startTime} – ${ev.endTime} ${timing.sourceMeta.shortCode} · 현지 ${timing.localStartTime} – ${timing.localEndTime}`
+              ? `${ev.startTime} – ${ev.endTime} ${timing.sourceMeta.shortCode} · ${lt('현지', 'Local', '現地')} ${timing.localStartTime} – ${timing.localEndTime}`
               : `${ev.startTime} – ${ev.endTime} ${timing.sourceMeta.shortCode}`;
 
             return (
               <div key={ev.id} className="bg-[#202430] p-2.5 rounded-lg border border-white/[0.06]">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-white truncate">{ev.title}</span>
+                  <span className="text-xs font-semibold text-white truncate">
+                    {formatLocalizedEventTitle(ev, { locale: lang })}
+                  </span>
                   <span className="text-[10px] text-neutral-400 shrink-0">
-                    {ev.category}
+                    {formatLocalizedEventCategory(ev.category, lang)}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-[10px] text-neutral-400 mt-1 font-mono tabular-nums flex-wrap">
@@ -537,7 +586,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
                   {ev.recurrence && (
                     <span className="flex items-center gap-1 text-neutral-300 font-sans">
                       <Repeat className="w-3 h-3 text-neutral-400 shrink-0" />
-                      <span>{formatRecurrenceLabel(ev.recurrence)}</span>
+                      <span>{formatRecurrenceLabel(ev.recurrence, lang)}</span>
                     </span>
                   )}
                 </div>
@@ -565,7 +614,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
         <div className="bg-amber-950/35 border border-amber-500/35 rounded-xl p-3 space-y-2.5">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-300">
             <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-400" />
-            <span>일정 시간 충돌 감지</span>
+            <span>{lt('일정 시간 충돌 감지', 'Schedule Conflict Detected', 'スケジュールの重複を検出')}</span>
           </div>
 
           <p className="text-[11px] text-amber-200/90 leading-relaxed">
@@ -579,8 +628,16 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
                 <span>
                   {resp.conflictWarning.targetEventTitle &&
                   (resp.createdEvents?.length || 0) > 1
-                    ? `'${resp.conflictWarning.targetEventTitle}' 여유 시간대로 즉시 변경:`
-                    : '여유 시간대로 즉시 변경:'}
+                    ? lt(
+                        `'${resp.conflictWarning.targetEventTitle}' 여유 시간대로 즉시 변경:`,
+                        `Move '${resp.conflictWarning.targetEventTitle}' to a free slot:`,
+                        `「${resp.conflictWarning.targetEventTitle}」を空き時間へ移動:`
+                      )
+                    : lt(
+                        '여유 시간대로 즉시 변경:',
+                        'Move to a free slot:',
+                        '空き時間帯へ移動:'
+                      )}
                 </span>
               </span>
 
@@ -608,7 +665,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
                         )}
                       </div>
                       <span className="text-[10px] text-amber-300 group-hover:text-white flex items-center gap-0.5 font-medium">
-                        적용 <ArrowRight className="w-3 h-3" />
+                        {lt('적용', 'Apply', '適用')} <ArrowRight className="w-3 h-3" />
                       </span>
                     </button>
                   );
@@ -629,7 +686,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
           >
             <span className="flex items-center gap-1">
               <BrainCircuit className="w-3 h-3 text-indigo-400" />
-              AI 분석 근거
+              {lt('AI 분석 근거', 'AI Reasoning', 'AI分析の根拠')}
             </span>
             {isTraceExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
           </button>
@@ -637,7 +694,9 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
           {isTraceExpanded && (
             <div className="p-3 bg-[#11131a] text-[11px] text-neutral-400 space-y-1">
               <p className="font-medium text-neutral-300">{resp.thoughtTrace.summary}</p>
-              {resp.thoughtTrace.intent && <p>• 의도: {resp.thoughtTrace.intent}</p>}
+              {resp.thoughtTrace.intent && (
+                <p>• {lt('의도', 'Intent', '意図')}: {resp.thoughtTrace.intent}</p>
+              )}
               {resp.thoughtTrace.steps && resp.thoughtTrace.steps.length > 0 && (
                 <div className="space-y-1 mt-1 pt-1 border-t border-white/[0.06]">
                   {resp.thoughtTrace.steps.map((st, idx) => (

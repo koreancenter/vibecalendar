@@ -33,7 +33,7 @@ export const TopBarTooltip: React.FC<TopBarTooltipProps> = ({
       {!disabled && (
         <div
           role="tooltip"
-          className={`pointer-events-none absolute top-full mt-2 ${alignmentClass} z-[60] opacity-0 -translate-y-0.5 group-hover/tip:opacity-100 group-hover/tip:translate-y-0 transition-all duration-150 ease-out whitespace-nowrap`}
+          className={`hidden md:block pointer-events-none absolute top-full mt-2 ${alignmentClass} z-[60] opacity-0 -translate-y-0.5 group-hover/tip:opacity-100 group-hover/tip:translate-y-0 transition-all duration-150 ease-out whitespace-nowrap`}
         >
           <div className="luxury-glass-border relative px-2.5 py-1 rounded-lg bg-gradient-to-b from-[#181c27]/92 via-[#11141d]/90 to-[#0c0e15]/95 backdrop-blur-xl backdrop-saturate-150 shadow-[0_12px_28px_-6px_rgba(0,0,0,0.78),0_4px_12px_-2px_rgba(0,0,0,0.5)] flex items-center gap-1.5 text-[11px] leading-none text-neutral-100">
             <span className="tracking-tight">{label}</span>

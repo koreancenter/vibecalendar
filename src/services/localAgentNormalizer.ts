@@ -22,6 +22,7 @@ import {
   parseExplicitTimeZoneFromText,
   projectEventToViewerTimeZone,
 } from '../shared/timeZoneUtils';
+import { pickLocaleText } from '../i18n/useLocaleText';
 
 const VALID_ACTIONS = new Set<AgentActionType>([
   'QUERY_EVENTS',
@@ -115,7 +116,11 @@ export function prepareLocalPromptPayload(
         textBlocks.push(`[첨부 이미지: ${att.name}]`);
       } else {
         throw new Error(
-          `'${att.name}' (${att.kind.toUpperCase()}) 직접 판독은 Cloud 모델에서 지원됩니다. 모델 선택기에서 Cloud 탭 모델을 선택해 주세요.`
+          pickLocaleText(
+            `'${att.name}' (${att.kind.toUpperCase()}) 직접 판독은 Cloud 모델에서 지원됩니다. 모델 선택기에서 Cloud 탭 모델을 선택해 주세요.`,
+            `Direct reading of '${att.name}' (${att.kind.toUpperCase()}) requires a Cloud model. Please switch to a Cloud model in the selector.`,
+            `'${att.name}' (${att.kind.toUpperCase()}) の直接解析は Cloud モデルでサポートされています。モデル選択から Cloud モデルを選択してください。`
+          )
         );
       }
     }

@@ -23,6 +23,8 @@ export const en = {
     notifications: 'Notifications',
     collab: 'Live Collab',
     language: 'Language',
+    languageAuto: 'Auto',
+    languageAutoSystem: 'Sync with OS / Browser',
     languageKo: '한국어',
     languageEn: 'English',
     languageJa: '日本語',

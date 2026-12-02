@@ -9,7 +9,8 @@ import {
   useCalendarEventViewModels,
 } from '../hooks/useCalendarEventViewModels';
 import { useCalendarDragAndDrop } from '../hooks/useCalendarDragAndDrop';
-import { useTranslation } from 'react-i18next';
+import { useLocaleText } from '../i18n/useLocaleText';
+import { getLocalizedTimeZoneCity } from '../shared/timeZoneUtils';
 import { getEventChecklistStats, LuxuryEventChip } from './common/LuxuryEventChip';
 import { formatLocalizedEventFields } from '../utils/eventLocalization';
 
@@ -87,7 +88,7 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
   projects = [],
   comparedProjectIds = [],
 }) => {
-  const { t, i18n } = useTranslation();
+  const { t, lang, lt } = useLocaleText();
   const grid = useMemo(
     () => getCalendarGrid(currentYear, currentMonth),
     [currentYear, currentMonth]
@@ -245,14 +246,14 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
           if (aEndMin !== bEndMin) return aEndMin - bEndMin;
         }
 
-        const titleDiff = (a.title || '').localeCompare(b.title || '', 'ko');
+        const titleDiff = (a.title || '').localeCompare(b.title || '', lang);
         if (titleDiff !== 0) return titleDiff;
 
         return a.id.localeCompare(b.id);
       });
     });
     return map;
-  }, [expandedEvents, byEventId, getViewModel]);
+  }, [expandedEvents, byEventId, getViewModel, lang]);
 
   const conflictingEventIds = useMemo(() => {
     const set = new Set<string>();
@@ -270,10 +271,15 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
     return set;
   }, [eventsByDate, byEventId, getViewModel]);
 
+  const selectedDayEvents = useMemo(
+    () => eventsByDate.get(selectedDate) || [],
+    [eventsByDate, selectedDate]
+  );
+
   return (
     <div className="flex-1 flex flex-col h-full bg-[#111318] select-none min-h-0">
       {/* 1. 요일 헤더 */}
-      <div className="h-10 grid grid-cols-7 border-b border-white/[0.06] bg-[#101218] text-center text-xs shrink-0 items-center z-10">
+      <div className="h-9 md:h-10 grid grid-cols-7 border-b border-white/[0.06] bg-[#101218] text-center text-xs shrink-0 items-center z-10">
         {weekdays.map((day, idx) => (
           <div
             key={day + idx}
@@ -288,8 +294,8 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
         ))}
       </div>
 
-      {/* 2. 날짜 셀 그리드 */}
-      <div className="flex-1 min-h-0 relative flex flex-col">
+      {/* 2. 날짜 셀 그리드 (모바일은 상단 컴팩트 그리드 + 하단 선택일 어젠다 / 데스크톱은 풀 높이 그리드) */}
+      <div className="flex-none h-[52%] min-h-[250px] md:h-auto md:flex-1 min-h-0 relative flex flex-col">
 
         <div
           className={`flex-1 min-h-0 grid grid-cols-7 ${
@@ -316,7 +322,7 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
             const tooltipProject = tooltipTheme?.project;
             const localizedTooltip = activeTooltipEvent
               ? formatLocalizedEventFields(activeTooltipEvent, {
-                  locale: i18n.language,
+                  locale: lang,
                   projectedTiming: tooltipTiming,
                 })
               : null;
@@ -342,7 +348,9 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                   setHoveredTarget(null);
                   setExpandedDate(null);
                   onSelectDate(cell.date);
-                  onOpenCreateEvent?.(cell.date);
+                  if (typeof window !== 'undefined' && window.innerWidth >= 768) {
+                    onOpenCreateEvent?.(cell.date);
+                  }
                 }}
                 onDragOver={(e) => handleCellDragOver(e, cell.date)}
                 onDragLeave={(e) => handleCellDragLeave(e, cell.date)}
@@ -350,7 +358,7 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                   setExpandedDate(null);
                   handleCellDrop(e, cell.date);
                 }}
-                className={`min-w-0 min-h-0 px-2.5 py-2 flex flex-col transition-colors duration-150 cursor-pointer relative group h-full ${
+                className={`min-w-0 min-h-0 px-1 py-1 md:px-2.5 md:py-2 flex flex-col transition-colors duration-150 cursor-pointer relative group h-full ${
                   cell.isCurrentMonth ? 'bg-[#12141b]' : 'bg-[#0e1015] text-white/52'
                 } ${
                   isExpanded
@@ -370,17 +378,17 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                 {isDragOver && (
                   <div className="absolute top-2 right-2.5 z-30 pointer-events-none">
                     <span className="text-[10px] font-medium text-white/75 tracking-tight">
-                      여기로 이동
+                      {lt('여기로 이동', 'Drop here', 'ここに移動')}
                     </span>
                   </div>
                 )}
 
                 {/* 날짜 번호 및 우측 상단 카운트 · 빠른 추가 버튼 */}
-                <div className="flex items-center justify-between mb-2 shrink-0">
+                <div className="flex items-center justify-between mb-1 md:mb-2 shrink-0">
                   <span
-                    className={`h-[22px] px-0.5 inline-flex items-center text-[11.5px] tabular-nums tracking-[0.02em] transition-colors ${
+                    className={`h-[20px] md:h-[22px] px-1 md:px-0.5 inline-flex items-center rounded-md text-[11px] md:text-[11.5px] tabular-nums tracking-[0.02em] transition-colors ${
                       cell.isToday
-                        ? 'text-white font-semibold'
+                        ? 'max-md:bg-white max-md:text-neutral-950 max-md:font-semibold text-white font-semibold'
                         : isSelected
                         ? 'text-white font-medium'
                         : cell.isCurrentMonth
@@ -404,7 +412,11 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                               return (
                                 <span
                                   className="flex items-center gap-0.5 mr-0.5"
-                                  title="비교 중인 프로젝트 간 일정 중첩일"
+                                  title={lt(
+                                    '비교 중인 프로젝트 간 일정 중첩일',
+                                    'Overlapping date across compared projects',
+                                    '比較中のプロジェクト間の重複日'
+                                  )}
                                 >
                                   {distinctProjIds.slice(0, 4).map((pid) => {
                                     const dotClass =
@@ -420,7 +432,7 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                                 </span>
                               );
                             })()}
-                          <span className="text-[10.5px] font-medium text-white/68 tabular-nums tracking-[0.03em]">
+                          <span className="text-[10px] md:text-[10.5px] font-medium text-white/60 md:text-white/68 tabular-nums tracking-[0.03em]">
                             {dayEvents.length}
                           </span>
                         </>
@@ -433,8 +445,12 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                             onSelectDate(cell.date);
                             onOpenCreateEvent(cell.date);
                           }}
-                          className="w-5 h-5 rounded-md flex items-center justify-center text-white/65 hover:text-white hover:bg-white/[0.09] opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity duration-150 cursor-pointer shrink-0"
-                          title={`${cell.date} 새 일정 등록`}
+                          className="hidden md:flex w-5 h-5 rounded-md items-center justify-center text-white/65 hover:text-white hover:bg-white/[0.09] opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity duration-150 cursor-pointer shrink-0"
+                          title={lt(
+                            `${cell.date} 새 일정 등록`,
+                            `Create event on ${cell.date}`,
+                            `${cell.date} に予定を登録`
+                          )}
                         >
                           <Plus className="w-3 h-3" strokeWidth={1.85} />
                         </button>
@@ -443,9 +459,31 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                   )}
                 </div>
 
-                {/* 일정 목록 (시간순 정렬 · 최대 3개 표시 + 초과 시 더보기 버튼으로 전체 확장) */}
+                {/* 모바일 전용(< md) 컴팩트 이벤트 인디케이터 점 */}
+                {dayEvents.length > 0 && (
+                  <div className="md:hidden flex flex-wrap items-center gap-1 px-0.5 pt-0.5">
+                    {dayEvents.slice(0, 4).map((ev) => {
+                      const vm = byEventId.get(ev.id) ?? getViewModel(ev);
+                      return (
+                        <span
+                          key={`dot-${ev.id}`}
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            ev.isCompleted ? 'bg-white/30' : vm.theme.dotClass
+                          }`}
+                        />
+                      );
+                    })}
+                    {dayEvents.length > 4 && (
+                      <span className="text-[9px] text-white/50 tabular-nums leading-none">
+                        +
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {/* 데스크톱(md+) 일정 목록 (시간순 정렬 · 최대 3개 표시 + 초과 시 더보기 버튼으로 전체 확장) */}
                 <div
-                  className={`flex-1 min-h-0 flex flex-col ${
+                  className={`hidden md:flex flex-1 min-h-0 flex-col ${
                     dayEvents.length > 3 ? 'gap-1' : 'gap-1.5'
                   } pt-0.5 overflow-visible`}
                 >
@@ -454,7 +492,7 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                     const isBeingDragged = draggedEventId === ev.id;
                     const isEvSelected = selectedEvent?.id === ev.id;
                     const chipTimeLabel = ev.isAllDay
-                      ? '종일'
+                      ? t('calendar.allDay', '종일')
                       : vm.timing.localStartTime || ev.startTime;
 
                     return (
@@ -518,7 +556,11 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                       }`}
                     >
                       <span className="truncate">
-                        +{dayEvents.length - 3}건 더보기
+                        {lt(
+                          `+${dayEvents.length - 3}건 더보기`,
+                          `+${dayEvents.length - 3} more`,
+                          `他${dayEvents.length - 3}件を表示`
+                        )}
                       </span>
                       <MoreHorizontal className="w-3.5 h-3.5 text-white/65 shrink-0" aria-hidden="true" />
                     </button>
@@ -530,7 +572,11 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                   <div
                     ref={expandedPopoverRef}
                     role="dialog"
-                    aria-label={`${cell.date} 전체 일정 (${dayEvents.length}건)`}
+                    aria-label={lt(
+                      `${cell.date} 전체 일정 (${dayEvents.length}건)`,
+                      `All events on ${cell.date} (${dayEvents.length})`,
+                      `${cell.date} の全予定 (${dayEvents.length}件)`
+                    )}
                     onClick={(e) => e.stopPropagation()}
                     className={`month-expanded-popover luxury-glass-border absolute ${getExpandedPopoverPositionClasses(
                       rowIdx,
@@ -543,14 +589,14 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                     <div className="px-3.5 py-2.5 border-b border-white/[0.06] flex items-center justify-between gap-2 shrink-0">
                       <div className="flex items-baseline gap-1.5 min-w-0">
                         <span className="text-[12.5px] font-semibold text-white tracking-tight truncate">
-                          {formatLocalizedDate(cell.date, i18n.language, {
+                          {formatLocalizedDate(cell.date, lang, {
                             month: 'long',
                             day: 'numeric',
                             weekday: 'short',
                           })}
                         </span>
                         <span className="text-[11px] text-white/50 tabular-nums shrink-0">
-                          · {dayEvents.length}건
+                          · {lt(`${dayEvents.length}건`, `${dayEvents.length}`, `${dayEvents.length}件`)}
                         </span>
                       </div>
 
@@ -564,8 +610,16 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                               onSelectDate(cell.date);
                               onOpenCreateEvent(cell.date);
                             }}
-                            title={`${cell.date} 새 일정 등록`}
-                            aria-label={`${cell.date} 새 일정 등록`}
+                            title={lt(
+                              `${cell.date} 새 일정 등록`,
+                              `Create event on ${cell.date}`,
+                              `${cell.date} に予定を登録`
+                            )}
+                            aria-label={lt(
+                              `${cell.date} 새 일정 등록`,
+                              `Create event on ${cell.date}`,
+                              `${cell.date} に予定を登録`
+                            )}
                             className="w-6 h-6 rounded-md flex items-center justify-center text-white/65 hover:text-white hover:bg-white/[0.08] transition-colors duration-150 cursor-pointer"
                           >
                             <Plus className="w-3.5 h-3.5" strokeWidth={1.85} />
@@ -577,8 +631,8 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                             e.stopPropagation();
                             setExpandedDate(null);
                           }}
-                          title="닫기"
-                          aria-label="확장 리스트 닫기"
+                          title={t('common.close', '닫기')}
+                          aria-label={lt('확장 리스트 닫기', 'Close expanded list', 'リストを閉じる')}
                           className="w-6 h-6 rounded-md flex items-center justify-center text-white/65 hover:text-white hover:bg-white/[0.08] transition-colors duration-150 cursor-pointer"
                         >
                           <X className="w-3.5 h-3.5" strokeWidth={1.85} />
@@ -592,7 +646,7 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                         const isBeingDragged = draggedEventId === ev.id;
                         const isEvSelected = selectedEvent?.id === ev.id;
                         const chipTimeLabel = ev.isAllDay
-                          ? '종일'
+                          ? t('calendar.allDay', '종일')
                           : vm.timing.localStartTime || ev.startTime;
 
                         return (
@@ -724,7 +778,8 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                               {t('calendar.timezone', '표준시')}
                             </span>
                             <span className="font-normal tabular-nums text-white/85 tracking-[0.025em] leading-[1.5] truncate">
-                              {tooltipTiming.sourceRangeWithCode} · {tooltipTiming.sourceMeta.cityKo}
+                              {tooltipTiming.sourceRangeWithCode} ·{' '}
+                              {getLocalizedTimeZoneCity(tooltipTiming.sourceMeta, lang)}
                             </span>
                           </>
                         )}
@@ -793,7 +848,9 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                           </div>
                         </div>
                       ) : (
-                        <span className="font-normal text-white/62 tracking-[0.02em]">항목 없음</span>
+                        <span className="font-normal text-white/62 tracking-[0.02em]">
+                          {lt('항목 없음', 'None', '項目なし')}
+                        </span>
                       )}
                     </div>
                   </div>
@@ -802,6 +859,115 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
               </div>
             );
           })}
+        </div>
+      </div>
+
+      {/* 3. 모바일 전용(< md) 선택 날짜 일정 어젠다 리스트 */}
+      <div className="md:hidden flex-1 min-h-0 flex flex-col border-t border-white/[0.07] bg-[#0d1017]">
+        <div className="h-10 px-3.5 border-b border-white/[0.05] flex items-center justify-between gap-2 shrink-0 bg-[#10121a]">
+          <div className="flex items-baseline gap-2 min-w-0">
+            <span className="text-xs font-semibold text-white tracking-tight truncate">
+              {formatLocalizedDate(selectedDate, lang, {
+                month: 'long',
+                day: 'numeric',
+                weekday: 'short',
+              })}
+            </span>
+            <span className="text-[11px] text-neutral-400 tabular-nums shrink-0">
+              {lt(
+                `${selectedDayEvents.length}건`,
+                `${selectedDayEvents.length}`,
+                `${selectedDayEvents.length}件`
+              )}
+            </span>
+          </div>
+          {onOpenCreateEvent && (
+            <button
+              type="button"
+              onClick={() => onOpenCreateEvent(selectedDate)}
+              className="h-7 px-2.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.10] text-[11px] font-medium text-white inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" strokeWidth={1.9} />
+              <span>{t('common.newEvent', '새 일정')}</span>
+            </button>
+          )}
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-3 py-2.5 space-y-2">
+          {selectedDayEvents.length === 0 ? (
+            <div className="h-full min-h-[110px] flex flex-col items-center justify-center text-center px-4">
+              <p className="text-xs text-neutral-500">
+                {lt(
+                  '선택한 날짜에 등록된 일정이 없습니다.',
+                  'No events scheduled for the selected date.',
+                  '選択した日付に登録された予定はありません。'
+                )}
+              </p>
+            </div>
+          ) : (
+            selectedDayEvents.map((ev) => {
+              const vm = byEventId.get(ev.id) ?? getViewModel(ev);
+              const localized = formatLocalizedEventFields(ev, {
+                locale: lang,
+                projectedTiming: vm.timing,
+              });
+              const isSelectedEv = selectedEvent?.id === ev.id;
+              const chk = getEventChecklistStats(ev);
+
+              return (
+                <button
+                  key={`mobile-agenda-${ev.id}`}
+                  type="button"
+                  onClick={() => onSelectEvent(ev)}
+                  className={`w-full min-h-[52px] px-3 py-2.5 rounded-xl border text-left flex items-start gap-2.5 transition-colors cursor-pointer ${
+                    isSelectedEv
+                      ? 'bg-white/[0.08] border-white/[0.20]'
+                      : 'bg-[#141722]/90 border-white/[0.07] hover:bg-white/[0.05]'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`w-1 h-8 rounded-full mt-0.5 shrink-0 ${vm.theme.inlayClass}`}
+                  />
+                  <div className="flex-1 min-w-0 space-y-0.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`text-[13px] font-medium leading-snug break-keep ${
+                          ev.isCompleted ? 'line-through text-neutral-500' : 'text-white'
+                        }`}
+                      >
+                        {localized.title}
+                      </span>
+                      {chk.total > 0 && (
+                        <span className="text-[10.5px] font-mono tabular-nums text-neutral-400 shrink-0">
+                          {chk.done}/{chk.total}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 text-[11px] text-neutral-400 tabular-nums flex-wrap">
+                      <span>{localized.timeLabel}</span>
+                      {vm.theme.project && (
+                        <>
+                          <span aria-hidden="true" className="text-neutral-600">
+                            ·
+                          </span>
+                          <span className="truncate max-w-[140px]">{vm.theme.project.name}</span>
+                        </>
+                      )}
+                      {ev.location && (
+                        <>
+                          <span aria-hidden="true" className="text-neutral-600">
+                            ·
+                          </span>
+                          <span className="truncate max-w-[150px]">{ev.location}</span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </button>
+              );
+            })
+          )}
         </div>
       </div>
     </div>

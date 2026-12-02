@@ -69,7 +69,7 @@ export const LegalAndColophonDrawer: React.FC<LegalAndColophonDrawerProps> = ({
         <div className="px-6 sm:px-8 pt-6 pb-4 border-b border-white/[0.06] shrink-0">
           <div className="flex items-center justify-between gap-4">
             <span className="text-xs font-medium text-neutral-400 tracking-tight">
-              바이브 행사 · 법적 고지 및 아틀리에 기록
+              바이브 캘린더 · 법적 고지 및 아틀리에 기록
             </span>
             <button
               type="button"
@@ -197,7 +197,7 @@ export const LegalAndColophonDrawer: React.FC<LegalAndColophonDrawerProps> = ({
                   01. 회원가입 부재 및 개인식별정보 미수집 원칙
                 </h3>
                 <p className="text-neutral-400">
-                  ‘바이브 행사’는 아이디, 이메일, 성명, 휴대전화번호 등 어떠한 회원가입 절차도 요구하지
+                  ‘바이브 캘린더’는 아이디, 이메일, 성명, 휴대전화번호 등 어떠한 회원가입 절차도 요구하지
                   않으며, 중앙 데이터베이스에 사용자의 일정이나 개인정보를 수집·보관하지 않습니다.
                   작성된 프로젝트, 일정, 체크리스트는 전적으로 사용자 기기의 브라우저 저장소 내부에만
                   저장되며, 볼트 잠금 설정 시 Web Crypto 표준 AES-256-GCM 알고리즘으로 암호화됩니다.
@@ -263,7 +263,7 @@ export const LegalAndColophonDrawer: React.FC<LegalAndColophonDrawerProps> = ({
                   01. 본 애플리케이션 라이선스 (MIT License)
                 </h3>
                 <p className="text-neutral-400">
-                  ‘바이브 행사’는 오픈소스 소프트웨어 생태계의 지식 공유 정신을 바탕으로 구축되었으며, 본 애플리케이션의 핵심 소스 코드는 MIT License 규정에 따라 배포 및 제공됩니다.
+                  ‘바이브 캘린더’는 오픈소스 소프트웨어 생태계의 지식 공유 정신을 바탕으로 구축되었으며, 본 애플리케이션의 핵심 소스 코드는 MIT License 규정에 따라 배포 및 제공됩니다.
                 </p>
                 <div className="p-3.5 rounded-lg bg-white/[0.03] border border-white/[0.06] font-mono text-xs text-neutral-400 space-y-2 leading-relaxed select-text">
                   <div className="text-neutral-300 font-semibold">
@@ -430,7 +430,7 @@ export const LegalAndColophonDrawer: React.FC<LegalAndColophonDrawerProps> = ({
               </div>
 
               <p className="text-neutral-300 leading-relaxed">
-                ‘바이브 행사’는 수많은 이해관계자와 마감 시한이 교차하는 행사 기획 현장에서, 불필요한
+                ‘바이브 캘린더’는 수많은 이해관계자와 마감 시한이 교차하는 행사·일정 기획 현장에서, 불필요한
                 계정 종속이나 복잡한 설정 없이 오직 공정 설계의 본질에만 몰입할 수 있도록 제작되었습니다.
                 사용자의 모든 기획 자산은 오직 사용자의 기기 안에서만 암호화되어 숨 쉽니다.
               </p>

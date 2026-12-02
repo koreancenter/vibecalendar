@@ -15,6 +15,7 @@ import {
   generateSharePassMasterKey,
 } from '../utils/yjsE2eeCrypto';
 import { initializeYDocFromSharePayload } from './yjsSharePassDoc';
+import { pickLocaleText } from '../i18n/useLocaleText';
 
 const LOCAL_YJS_CACHE_PREFIX = 'vibe_e2ee_yjs_doc_v1:';
 
@@ -100,7 +101,14 @@ export async function createE2eeSharePassWorkspace(params: {
 
   if (!res.ok) {
     const errBody = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(errBody.error || '실시간 E2EE 공동편집 패스 생성에 실패했습니다.');
+    throw new Error(
+      errBody.error ||
+        pickLocaleText(
+          '실시간 E2EE 공동편집 패스 생성에 실패했습니다.',
+          'Failed to create real-time E2EE collaborative pass.',
+          'リアルタイム E2EE 共同編集パスの作成に失敗しました。'
+        )
+    );
   }
 
   const created = (await res.json()) as CreateEncryptedWorkspaceResponse;
@@ -111,8 +119,10 @@ export async function createE2eeSharePassWorkspace(params: {
 
   const title =
     payload.kind === 'event'
-      ? payload.event?.title || '일정 공동편집 패스'
-      : payload.project?.name || '프로젝트 공동편집 패스';
+      ? payload.event?.title ||
+        pickLocaleText('일정 공동편집 패스', 'Collaborative Event Pass', '予定共同編集パス')
+      : payload.project?.name ||
+        pickLocaleText('프로젝트 공동편집 패스', 'Collaborative Project Pass', 'プロジェクト共同編集パス');
 
   const nowIso = new Date().toISOString();
   const record: SavedCollabRoomItem = {

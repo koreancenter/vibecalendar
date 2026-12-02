@@ -348,21 +348,25 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm select-none"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm select-none"
       role="dialog"
       aria-modal="true"
       aria-labelledby="share-pass-modal-title"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="luxury-glass-border w-full max-w-4xl h-[560px] max-h-[90vh] bg-gradient-to-b from-[#141724]/96 via-[#0f121a]/96 to-[#090b12]/98 backdrop-blur-xl border border-white/[0.09] rounded-2xl shadow-[0_28px_72px_-16px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col select-none"
+        className="luxury-glass-border w-full max-w-4xl h-auto max-h-[92dvh] lg:h-[560px] lg:max-h-[90vh] bg-gradient-to-b from-[#141724]/96 via-[#0f121a]/96 to-[#090b12]/98 backdrop-blur-xl border border-white/[0.09] rounded-t-2xl sm:rounded-2xl shadow-[0_28px_72px_-16px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col select-none"
       >
+        <div
+          aria-hidden="true"
+          className="sm:hidden w-9 h-1 rounded-full bg-white/20 mx-auto mt-2.5 mb-0.5 shrink-0"
+        />
         {/* 상단 헤더 */}
-        <div className="h-12 px-5 sm:px-6 border-b border-white/[0.06] bg-[#11141d]/80 flex items-center justify-between shrink-0">
+        <div className="h-12 px-4 sm:px-6 border-b border-white/[0.06] bg-[#11141d]/80 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <h3
               id="share-pass-modal-title"
-              className="text-sm font-semibold text-white tracking-tight whitespace-nowrap"
+              className="text-sm font-semibold text-white tracking-tight truncate"
             >
               {payload.kind === 'event' ? '일정 브리핑 패스 공유' : '프로젝트 일정표 패스 공유'}
             </h3>
@@ -385,10 +389,10 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
         </div>
 
         {/* 본문 2단 레이아웃: 좌측 실시간 보딩패스 프리뷰 / 우측 설정 및 공유 액션 */}
-        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-y-auto lg:overflow-hidden">
           {/* 좌측: 실시간 브리핑 패스 미리보기 */}
           <div
-            className={`lg:col-span-7 p-5 sm:p-6 flex items-center justify-center border-b lg:border-b-0 lg:border-r border-white/[0.07] overflow-y-auto transition-colors duration-150 ${
+            className={`lg:col-span-7 p-4 sm:p-6 flex items-center justify-center border-b lg:border-b-0 lg:border-r border-white/[0.07] overflow-visible lg:overflow-y-auto transition-colors duration-150 ${
               isEditorial ? 'bg-[#eef1f5]' : 'bg-[#080a10]'
             }`}
           >
@@ -640,7 +644,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                             : 'border-white/[0.07] text-neutral-500'
                         }`}
                       >
-                        <span>바이브 행사 · 브리핑 패스</span>
+                        <span>바이브 캘린더 · 브리핑 패스</span>
                         <span className="font-mono tabular-nums">발행 {payload.issuedAt}</span>
                       </div>
                     </div>
@@ -761,7 +765,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                         : 'border-white/[0.07] text-neutral-500'
                     }`}
                   >
-                    <span>바이브 행사 · 브리핑 패스</span>
+                    <span>바이브 캘린더 · 브리핑 패스</span>
                     <span className="font-mono tabular-nums">발행 {payload.issuedAt}</span>
                   </div>
                 </div>
@@ -770,7 +774,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
           </div>
 
           {/* 우측: 브리핑 패스 구성 & 직관적 미니멀 액션 */}
-          <div className="lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between gap-4 bg-[#0e1118] overflow-y-auto">
+          <div className="lg:col-span-5 p-4 sm:p-6 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:pb-6 flex flex-col justify-between gap-4 bg-[#0e1118] overflow-visible lg:overflow-y-auto">
             <div className="space-y-3.5">
               {/* 1. 패스 공유 방식 (단일 직관적 세그먼트) */}
               {onLaunchE2eeSharePass && (
@@ -1002,7 +1006,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                       type="button"
                       onClick={handleCopyCardImage}
                       disabled={Boolean(busyAction)}
-                      className="h-8.5 px-2 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.07] text-neutral-300 hover:text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      className="h-9 sm:h-8.5 px-1.5 sm:px-2 min-w-0 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.07] text-neutral-300 hover:text-white text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                       title="카드 이미지 복사 (메신저 바로 붙여넣기)"
                     >
                       {copiedAction === 'image' ? (
@@ -1010,18 +1014,18 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                       ) : (
                         <Copy className="w-3.5 h-3.5 shrink-0" />
                       )}
-                      <span>{copiedAction === 'image' ? '복사됨' : '이미지 복사'}</span>
+                      <span className="truncate">{copiedAction === 'image' ? '복사됨' : '이미지 복사'}</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => onPreviewStandalone(payload)}
                       disabled={Boolean(busyAction)}
-                      className="h-8.5 px-2 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.07] text-neutral-300 hover:text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      className="h-9 sm:h-8.5 px-1.5 sm:px-2 min-w-0 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.07] text-neutral-300 hover:text-white text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                       title="수신자 화면 미리보기"
                     >
                       <Eye className="w-3.5 h-3.5 shrink-0" />
-                      <span>미리보기</span>
+                      <span className="truncate">미리보기</span>
                     </button>
 
                     {onLaunchLiveCollab ? (
@@ -1037,21 +1041,21 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                           }
                         }}
                         disabled={Boolean(busyAction)}
-                        className="h-8.5 px-2 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/25 text-indigo-300 hover:text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
+                        className="h-9 sm:h-8.5 px-1.5 sm:px-2 min-w-0 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/25 text-indigo-300 hover:text-white text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
                         title="시간대 투표 전용 룸 개설"
                       >
                         <Users className="w-3.5 h-3.5 text-indigo-300 shrink-0" />
-                        <span>시간대 투표</span>
+                        <span className="truncate">시간대 투표</span>
                       </button>
                     ) : (
                       <button
                         type="button"
                         onClick={handleDownloadPng}
                         disabled={Boolean(busyAction)}
-                        className="h-8.5 px-2 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.07] text-neutral-300 hover:text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                        className="h-9 sm:h-8.5 px-1.5 sm:px-2 min-w-0 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.07] text-neutral-300 hover:text-white text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                       >
                         <Download className="w-3.5 h-3.5 shrink-0" />
-                        <span>PNG 저장</span>
+                        <span className="truncate">PNG 저장</span>
                       </button>
                     )}
                   </div>
@@ -1084,34 +1088,34 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                       type="button"
                       onClick={handleCopyShareLink}
                       disabled={Boolean(busyAction)}
-                      className="h-8.5 px-2 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.07] text-neutral-300 hover:text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      className="h-9 sm:h-8.5 px-1.5 sm:px-2 min-w-0 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.07] text-neutral-300 hover:text-white text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                     >
                       {copiedAction === 'link' ? (
                         <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                       ) : (
                         <Link2 className="w-3.5 h-3.5 shrink-0" />
                       )}
-                      <span>{copiedAction === 'link' ? '복사됨' : '링크 복사'}</span>
+                      <span className="truncate">{copiedAction === 'link' ? '복사됨' : '링크 복사'}</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={handleDownloadPng}
                       disabled={Boolean(busyAction)}
-                      className="h-8.5 px-2 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.07] text-neutral-300 hover:text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      className="h-9 sm:h-8.5 px-1.5 sm:px-2 min-w-0 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.07] text-neutral-300 hover:text-white text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <Download className="w-3.5 h-3.5 shrink-0" />
-                      <span>PNG 저장</span>
+                      <span className="truncate">PNG 저장</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => onPreviewStandalone(payload)}
                       disabled={Boolean(busyAction)}
-                      className="h-8.5 px-2 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.07] text-neutral-300 hover:text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      className="h-9 sm:h-8.5 px-1.5 sm:px-2 min-w-0 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.07] text-neutral-300 hover:text-white text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <Eye className="w-3.5 h-3.5 shrink-0" />
-                      <span>미리보기</span>
+                      <span className="truncate">미리보기</span>
                     </button>
                   </div>
 

@@ -630,7 +630,7 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
           </span>
           <div className="flex items-center gap-1.5 min-w-0 text-right">
             <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${accentDotClass}`} />
-            <p className="text-[13px] font-medium text-white leading-snug break-words">
+            <p className="text-[13px] font-medium text-white leading-snug break-keep">
               {event.location || '장소명 미기재'}
             </p>
           </div>
@@ -661,7 +661,7 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
           </div>
 
           {event.locationAddress ? (
-            <p className="text-xs text-neutral-100 leading-relaxed break-words">
+            <p className="text-xs text-neutral-100 leading-relaxed break-keep">
               {event.locationAddress}
             </p>
           ) : (

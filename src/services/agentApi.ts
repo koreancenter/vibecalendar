@@ -14,6 +14,7 @@ import {
   ensureCloudKeyHydrated,
   handleSavedCloudKeyUnauthorized,
 } from '../utils/cloudApiKeyStorage';
+import { pickLocaleText } from '../i18n/useLocaleText';
 
 export type { CloudModelOption };
 
@@ -45,7 +46,11 @@ export interface VerifyCloudApiKeyResponse {
 export async function verifyCloudApiKey(apiKey: string): Promise<VerifyCloudApiKeyResponse> {
   const trimmed = apiKey.trim();
   if (!trimmed) {
-    return { ok: false, models: [], error: 'API Key 필요' };
+    return {
+      ok: false,
+      models: [],
+      error: pickLocaleText('API Key 필요', 'API Key Required', 'APIキーが必要'),
+    };
   }
 
   const startedAt = performance.now();
@@ -70,7 +75,13 @@ export async function verifyCloudApiKey(apiKey: string): Promise<VerifyCloudApiK
       return {
         ok: false,
         models: [],
-        error: data?.error || `검증 요청 오류 (${res.status})`,
+        error:
+          data?.error ||
+          pickLocaleText(
+            `검증 요청 오류 (${res.status})`,
+            `Verification request failed (${res.status})`,
+            `検証リクエストエラー (${res.status})`
+          ),
         latencyMs: resolvedLatencyMs,
       };
     }
@@ -84,7 +95,11 @@ export async function verifyCloudApiKey(apiKey: string): Promise<VerifyCloudApiK
     return {
       ok: false,
       models: [],
-      error: '서버와 통신할 수 없습니다',
+      error: pickLocaleText(
+        '서버와 통신할 수 없습니다',
+        'Unable to reach the server',
+        'サーバーと通信できません'
+      ),
       latencyMs: measureRtt(),
     };
   }
@@ -184,7 +199,11 @@ export async function sendAgentCommand(
 
   if (!clientCloudApiKey || verifiedCloudModels.length === 0) {
     throw new Error(
-      'Cloud 모델을 사용하려면 모델 선택기(Cloud 탭)에서 Gemini API Key를 입력하고 검증해 주세요.'
+      pickLocaleText(
+        'Cloud 모델을 사용하려면 모델 선택기(Cloud 탭)에서 Gemini API Key를 입력하고 검증해 주세요.',
+        'To use Cloud models, please enter and verify your Gemini API Key in the Cloud tab.',
+        'Cloudモデルを使用するには、CloudタブでGemini APIキーを入力して検証してください。'
+      )
     );
   }
 
@@ -257,7 +276,11 @@ export async function sendAgentCommand(
                 streamErrorMessage =
                   typeof parsed.error === 'string'
                     ? parsed.error
-                    : 'AI 스트리밍 응답 처리 중 오류가 발생했습니다.';
+                    : pickLocaleText(
+                        'AI 스트리밍 응답 처리 중 오류가 발생했습니다.',
+                        'Error processing AI stream response.',
+                        'AIストリーミング応答の処理中にエラーが発生しました。'
+                      );
               }
             }
           } catch {
@@ -295,7 +318,13 @@ export async function sendAgentCommand(
         throw new Error(CLOUD_KEY_EXPIRED_MESSAGE);
       }
       throw new Error(
-        typeof errData.error === 'string' ? errData.error : `서버 오류 (${streamRes.status})`
+        typeof errData.error === 'string'
+          ? errData.error
+          : pickLocaleText(
+              `서버 오류 (${streamRes.status})`,
+              `Server error (${streamRes.status})`,
+              `サーバーエラー (${streamRes.status})`
+            )
       );
     }
   }
@@ -316,7 +345,13 @@ export async function sendAgentCommand(
       throw new Error(CLOUD_KEY_EXPIRED_MESSAGE);
     }
     throw new Error(
-      typeof errData.error === 'string' ? errData.error : `서버 오류 (${res.status})`
+      typeof errData.error === 'string'
+        ? errData.error
+        : pickLocaleText(
+            `서버 오류 (${res.status})`,
+            `Server error (${res.status})`,
+            `サーバーエラー (${res.status})`
+          )
     );
   }
 
@@ -354,7 +389,13 @@ export async function requestGroundedDateSuggestions(
       throw new Error(CLOUD_KEY_EXPIRED_MESSAGE);
     }
     throw new Error(
-      typeof errData.error === 'string' ? errData.error : `일정 탐색 오류 (${res.status})`
+      typeof errData.error === 'string'
+        ? errData.error
+        : pickLocaleText(
+            `일정 탐색 오류 (${res.status})`,
+            `Date discovery error (${res.status})`,
+            `日程探索エラー (${res.status})`
+          )
     );
   }
 
@@ -391,7 +432,13 @@ export async function resolveLocationDetails(params: {
       throw new Error(CLOUD_KEY_EXPIRED_MESSAGE);
     }
     throw new Error(
-      typeof errData.error === 'string' ? errData.error : `위치 탐색 오류 (${res.status})`
+      typeof errData.error === 'string'
+        ? errData.error
+        : pickLocaleText(
+            `위치 탐색 오류 (${res.status})`,
+            `Location lookup error (${res.status})`,
+            `位置検索エラー (${res.status})`
+          )
     );
   }
 

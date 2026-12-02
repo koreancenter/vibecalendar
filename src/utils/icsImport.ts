@@ -18,6 +18,7 @@ import {
   isValidTimeZone,
 } from '../shared/timeZoneUtils';
 import { PROJECT_STATUS_MAP } from '../constants/projects';
+import { pickLocaleText } from '../i18n/useLocaleText';
 
 const VALID_CATEGORIES = new Set<CalendarCategory>([
   '업무',
@@ -318,7 +319,8 @@ export function parseIcsContent(icsText: string, options: IcsImportOptions = {})
               }
             }
 
-            const title = summaryProp ? unescapeIcsText(summaryProp.value) || '일정' : '일정';
+            const fallbackTitle = pickLocaleText('일정', 'Event', '予定');
+            const title = summaryProp ? unescapeIcsText(summaryProp.value) || fallbackTitle : fallbackTitle;
             const descProp = getFirst('DESCRIPTION');
             const rawDesc = descProp ? unescapeIcsText(descProp.value) : '';
             const { cleanContent, checklist, extractedCategory } =
@@ -470,7 +472,13 @@ export function parseWorkspaceBackupJson(jsonText: string): {
   try {
     raw = JSON.parse(jsonText);
   } catch {
-    throw new Error('유효한 JSON 백업 파일 형식이 아닙니다.');
+    throw new Error(
+      pickLocaleText(
+        '유효한 JSON 백업 파일 형식이 아닙니다.',
+        'Invalid JSON backup file format.',
+        '有効な JSON バックアップファイル形式ではありません。'
+      )
+    );
   }
 
   const rawProjects: unknown[] =
@@ -485,7 +493,13 @@ export function parseWorkspaceBackupJson(jsonText: string): {
     : [];
 
   if (rawProjects.length === 0 && rawEvents.length === 0) {
-    throw new Error('백업 파일에서 복원할 일정 또는 프로젝트 데이터를 찾지 못했습니다.');
+    throw new Error(
+      pickLocaleText(
+        '백업 파일에서 복원할 일정 또는 프로젝트 데이터를 찾지 못했습니다.',
+        'No events or projects found to restore in the backup file.',
+        'バックアップファイルから復元する予定またはプロジェクトデータが見つかりませんでした。'
+      )
+    );
   }
 
   const projects: ProjectItem[] = rawProjects

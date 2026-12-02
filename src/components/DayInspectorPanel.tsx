@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useLocaleText } from '../i18n/useLocaleText';
 import { Plus } from 'lucide-react';
 import { CalendarEventItem, ProjectItem } from '../types';
 import { formatLocalizedDate } from '../shared/dateUtils';
@@ -72,11 +72,11 @@ const DayInspectorPanelComponent: React.FC<DayInspectorPanelProps> = ({
   onOpenCreateEvent,
   onShareEvent,
 }) => {
-  const { t, i18n } = useTranslation();
+  const { t, lang, lt } = useLocaleText();
   const isComparing = comparedProjectIds.length >= 2;
   const dateTitle = useMemo(
-    () => formatLocalizedDate(selectedDate, i18n.language),
-    [selectedDate, i18n.language]
+    () => formatLocalizedDate(selectedDate, lang),
+    [selectedDate, lang]
   );
 
   const [customWidth, setCustomWidth] = useState<number | null>(() => {
@@ -201,8 +201,12 @@ const DayInspectorPanelComponent: React.FC<DayInspectorPanelProps> = ({
       <div
         role="separator"
         aria-orientation="vertical"
-        aria-label="상세 패널 폭 조절"
-        title="드래그하여 패널 폭 조절 (더블 클릭 시 기본 폭 복원)"
+        aria-label={lt('상세 패널 폭 조절', 'Resize detail panel', '詳細パネル幅を調整')}
+        title={lt(
+          '드래그하여 패널 폭 조절 (더블 클릭 시 기본 폭 복원)',
+          'Drag to resize panel (double-click to reset)',
+          'ドラッグして幅を調整（ダブルクリックでリセット）'
+        )}
         onPointerDown={handleResizePointerDown}
         onDoubleClick={() => setCustomWidth(null)}
         className={`hidden lg:block absolute left-0 top-0 bottom-0 w-1.5 z-30 cursor-col-resize transition-colors ${
@@ -253,7 +257,7 @@ const DayInspectorPanelComponent: React.FC<DayInspectorPanelProps> = ({
                 onClick={() => onQuickAiPromptForDate(selectedDate)}
                 className="h-6 px-2.5 rounded-md bg-white/[0.08] hover:bg-white/[0.15] text-[11px] text-white font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
               >
-                일정 지시
+                {lt('일정 지시', 'AI Prompt', 'AI指示')}
               </button>
             </div>
           </div>
@@ -265,7 +269,9 @@ const DayInspectorPanelComponent: React.FC<DayInspectorPanelProps> = ({
               {/* 달성률 요약 바 (헤어라인 분리) */}
               <div className="px-5 py-3.5 border-b border-white/[0.06] shrink-0">
                 <div className="flex items-center justify-between text-xs mb-2">
-                  <span className="text-white/78 text-[11px] font-medium tracking-[0.02em]">오늘 일정 달성률</span>
+                  <span className="text-white/78 text-[11px] font-medium tracking-[0.02em]">
+                    {lt('오늘 일정 달성률', 'Completion Rate', '本日の達成率')}
+                  </span>
                   <span className="text-xs font-semibold text-white tabular-nums tracking-[0.03em]">
                     {completed}/{total} ({rate}%)
                   </span>
@@ -281,7 +287,11 @@ const DayInspectorPanelComponent: React.FC<DayInspectorPanelProps> = ({
               {/* 일간 타임라인 요약 목록 */}
               <div className="flex-1 px-5 py-4 overflow-y-auto space-y-3">
                 <span className="text-[11px] font-medium text-white/76 block mb-3 tabular-nums tracking-[0.025em]">
-                  등록된 일정 ({total}건)
+                  {lt(
+                    `등록된 일정 (${total}건)`,
+                    `Scheduled (${total})`,
+                    `登録済みの予定 (${total}件)`
+                  )}
                 </span>
 
                 {sortedViewModels.map(({ event: ev, timing, theme }) => (

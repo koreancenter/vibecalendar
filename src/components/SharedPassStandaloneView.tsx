@@ -163,28 +163,28 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
 
   return (
     <div
-      className={`min-h-screen w-screen overflow-y-auto font-sans antialiased transition-colors duration-150 ${
+      className={`min-h-[100dvh] w-full max-w-full overflow-x-clip overflow-y-auto font-sans antialiased transition-colors duration-150 ${
         isEditorial ? 'bg-[#f1f3f6] text-slate-900' : 'bg-[#080a10] text-neutral-100'
       }`}
     >
       {/* 최소한의 상단 브리핑 바 (단 1줄, 3-Zone 규율 준수) */}
       <header
-        className={`h-12 px-4 sm:px-8 border-b flex items-center justify-between gap-4 ${
+        className={`h-12 px-3.5 sm:px-8 border-b flex items-center justify-between gap-2 sm:gap-4 ${
           isEditorial
             ? 'bg-white/90 border-slate-200/90 text-slate-900'
             : 'bg-[#0c0f17]/90 border-white/[0.07] text-white'
         }`}
       >
-        <div className="flex items-center gap-2 whitespace-nowrap shrink-0">
-          <span className="text-sm font-semibold tracking-tight">바이브 행사</span>
+        <div className="flex items-center gap-2 whitespace-nowrap min-w-0">
+          <span className="text-sm font-semibold tracking-tight truncate">바이브 캘린더</span>
           <span
             aria-hidden="true"
-            className={isEditorial ? 'text-slate-300' : 'text-neutral-600'}
+            className={`hidden sm:inline ${isEditorial ? 'text-slate-300' : 'text-neutral-600'}`}
           >
             ·
           </span>
           <span
-            className={`text-xs ${
+            className={`hidden sm:inline text-xs ${
               isEditorial ? 'text-slate-500' : 'text-neutral-400'
             }`}
           >
@@ -192,7 +192,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
           </span>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {/* 야외 주간 가독성을 위한 수신자 즉시 테마 전환 */}
           <div
             className={`flex items-center gap-0.5 p-0.5 rounded-lg border text-[11px] ${
@@ -238,14 +238,15 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                   setIsUpgradingToLive(false);
                 }
               }}
-              className={`h-8 px-3 rounded-lg text-xs font-medium flex items-center gap-1.5 border transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60 ${
+              className={`h-8 px-2.5 sm:px-3 rounded-lg text-xs font-medium flex items-center gap-1.5 border transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60 ${
                 isEditorial
                   ? 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
                   : 'bg-white/[0.05] border-white/[0.12] text-neutral-100 hover:bg-white/[0.11]'
               }`}
             >
               <Lock className="w-3.5 h-3.5 shrink-0" />
-              <span>
+              <span className="sm:hidden">{isUpgradingToLive ? '전환 중...' : 'E2EE'}</span>
+              <span className="hidden sm:inline">
                 {isUpgradingToLive ? 'E2EE 전환 중...' : '실시간 E2EE 공동편집 전환'}
               </span>
             </button>
@@ -254,20 +255,23 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
           <button
             type="button"
             onClick={onExit}
-            className={`h-8 px-3 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`h-8 px-2.5 sm:px-3 rounded-lg text-xs font-medium flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               isEditorial
                 ? 'bg-slate-900 text-white hover:bg-slate-800'
                 : 'bg-white/[0.08] text-neutral-100 hover:bg-white/[0.14]'
             }`}
           >
             {isPreviewMode && <ArrowLeft className="w-3.5 h-3.5 shrink-0" />}
-            <span>{isPreviewMode ? '캘린더로 돌아가기' : '내 캘린더 열기'}</span>
+            <span className="sm:hidden">{isPreviewMode ? '캘린더' : '내 캘린더'}</span>
+            <span className="hidden sm:inline">
+              {isPreviewMode ? '캘린더로 돌아가기' : '내 캘린더 열기'}
+            </span>
           </button>
         </div>
       </header>
 
       {/* 중앙 브리핑 패스 컨테이너 */}
-      <main className="max-w-2xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+      <main className="max-w-2xl mx-auto px-3.5 sm:px-6 py-5 sm:py-12">
         {payload.kind === 'event' && payload.event ? (
           (() => {
             const ev = payload.event;
@@ -277,7 +281,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
 
             return (
               <article
-                className={`rounded-2xl border p-6 sm:p-8 space-y-6 ${
+                className={`rounded-2xl border p-5 sm:p-8 space-y-5 sm:space-y-6 ${
                   isEditorial
                     ? 'bg-white border-slate-900/[0.10] shadow-xs'
                     : 'bg-[#10131c] border-white/[0.11]'
@@ -296,7 +300,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                   </div>
 
                   <h1
-                    className={`text-2xl sm:text-3xl font-bold tracking-tight leading-snug break-words [text-wrap:balance] ${
+                    className={`text-xl sm:text-3xl font-bold tracking-tight leading-snug break-keep [text-wrap:balance] ${
                       isEditorial ? 'text-slate-900' : 'text-white'
                     }`}
                   >
@@ -395,13 +399,13 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                         />
                         <div className="min-w-0">
                           {ev.location && (
-                            <span className="block text-sm sm:text-base font-medium break-words">
+                            <span className="block text-sm sm:text-base font-medium break-keep">
                               {ev.location}
                             </span>
                           )}
                           {ev.locationAddress && (
                             <span
-                              className={`block text-xs sm:text-sm mt-0.5 break-words ${
+                              className={`block text-xs sm:text-sm mt-0.5 break-keep ${
                                 isEditorial ? 'text-slate-500' : 'text-neutral-400'
                               }`}
                             >
@@ -446,7 +450,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                     >
                       전달 사항
                     </span>
-                    <p className="text-sm leading-relaxed break-words">{payload.senderNote}</p>
+                    <p className="text-sm leading-relaxed break-keep">{payload.senderNote}</p>
                   </div>
                 )}
 
@@ -747,7 +751,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                 </div>
 
                 <h1
-                  className={`text-2xl sm:text-3xl font-bold tracking-tight leading-snug break-words [text-wrap:balance] ${
+                  className={`text-xl sm:text-3xl font-bold tracking-tight leading-snug break-keep [text-wrap:balance] ${
                     isEditorial ? 'text-slate-900' : 'text-white'
                   }`}
                 >
@@ -782,7 +786,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                   >
                     전달 사항
                   </span>
-                  <p className="text-sm leading-relaxed break-words">{payload.senderNote}</p>
+                  <p className="text-sm leading-relaxed break-keep">{payload.senderNote}</p>
                 </div>
               )}
 
@@ -940,7 +944,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
 
                             <div className="min-w-0 flex-1 space-y-1">
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <h3 className="text-sm font-semibold break-words">
+                                <h3 className="text-sm font-semibold break-keep">
                                   {ev.title}
                                 </h3>
                                 <span
@@ -969,11 +973,11 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                                   <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5 opacity-70" />
                                   <div className="min-w-0">
                                     {ev.location && (
-                                      <span className="block break-words">{ev.location}</span>
+                                      <span className="block break-keep">{ev.location}</span>
                                     )}
                                     {ev.locationAddress && (
                                       <span
-                                        className={`block text-[11px] break-words ${
+                                        className={`block text-[11px] break-keep ${
                                           isEditorial ? 'text-slate-500' : 'text-neutral-400'
                                         }`}
                                       >

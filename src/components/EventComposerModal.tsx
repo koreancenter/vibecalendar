@@ -1131,7 +1131,7 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/68 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/68 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-label="새 일정 등록"
@@ -1142,10 +1142,14 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
         onKeyDown={handleFormKeyDown}
         className={`luxury-glass-border relative w-full ${
           isDetailedFormOpen ? 'max-w-3xl' : 'max-w-2xl'
-        } transition-[max-width] duration-200 bg-gradient-to-b from-[#171b26]/95 via-[#11141d]/96 to-[#0c0e15]/98 backdrop-blur-xl backdrop-saturate-150 rounded-2xl shadow-[0_24px_56px_-12px_rgba(0,0,0,0.82),0_8px_20px_-4px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col max-h-[92dvh]`}
+        } transition-[max-width] duration-200 bg-gradient-to-b from-[#171b26]/95 via-[#11141d]/96 to-[#0c0e15]/98 backdrop-blur-xl backdrop-saturate-150 rounded-t-2xl sm:rounded-2xl shadow-[0_24px_56px_-12px_rgba(0,0,0,0.82),0_8px_20px_-4px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[90vh]`}
       >
+        <div
+          aria-hidden="true"
+          className="sm:hidden w-9 h-1 rounded-full bg-white/20 mx-auto mt-2.5 mb-0.5 shrink-0"
+        />
         {/* 헤더 */}
-        <div className="px-5 py-3 border-b border-white/[0.06] flex items-center justify-between gap-3 shrink-0">
+        <div className="px-4 py-3 sm:px-5 border-b border-white/[0.06] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2 text-xs text-neutral-300 min-w-0">
             <Calendar className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
             <span className="font-semibold text-white tracking-tight">새 일정 등록</span>
@@ -1172,7 +1176,7 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
         </div>
 
         {/* 본문 */}
-        <div className="p-5 overflow-y-auto select-text space-y-3.5">
+        <div className="p-4 sm:p-5 overflow-y-auto select-text space-y-3.5">
           {/* 1. Primary Single Omni-Input Surface */}
           <div className="rounded-xl bg-white/[0.025] border border-white/[0.09] px-4 pt-3.5 pb-2.5">
             <textarea
@@ -1208,7 +1212,7 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
                     </span>
                   </span>
                 ) : (
-                  <span className="text-[11px] text-neutral-500 whitespace-nowrap">
+                  <span className="hidden sm:inline text-[11px] text-neutral-500 whitespace-nowrap">
                     Enter 등록 · Shift+Enter 줄바꿈
                   </span>
                 )}
@@ -2448,7 +2452,7 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
         </div>
 
         {/* 푸터: 좌측 세부 필드 토글 + 우측 취소/일정 등록 */}
-        <div className="px-5 py-3 border-t border-white/[0.06] bg-white/[0.015] flex items-center justify-between gap-3 shrink-0">
+        <div className="px-4 sm:px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3 border-t border-white/[0.06] bg-white/[0.015] flex items-center justify-between gap-2 sm:gap-3 shrink-0">
           <button
             type="button"
             onClick={() => setIsDetailedFormOpen((v) => !v)}

@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { useLocaleText } from '../i18n/useLocaleText';
 
 export interface ToastState {
   toastMessage: string;
@@ -8,6 +9,7 @@ export interface ToastState {
 }
 
 export function useToast(): ToastState {
+  const { lt } = useLocaleText();
   const [toastMessage, setToastMessage] = useState<string>('');
   const [undoCallback, setUndoCallback] = useState<(() => void) | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -32,13 +34,19 @@ export function useToast(): ToastState {
       if (toastTimerRef.current) {
         clearTimeout(toastTimerRef.current);
       }
-      setToastMessage('이전 상태로 되돌렸습니다.');
+      setToastMessage(
+        lt(
+          '이전 상태로 되돌렸습니다.',
+          'Reverted to previous state.',
+          '以前の状態に戻しました。'
+        )
+      );
       toastTimerRef.current = setTimeout(() => {
         setToastMessage('');
         toastTimerRef.current = null;
       }, 2000);
     }
-  }, [undoCallback]);
+  }, [lt, undoCallback]);
 
   useEffect(() => {
     return () => {

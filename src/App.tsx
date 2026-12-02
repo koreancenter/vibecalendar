@@ -1,5 +1,13 @@
 import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import { RotateCcw } from 'lucide-react';
+import {
+  Calendar,
+  CalendarDays,
+  CalendarRange,
+  ListChecks,
+  PanelLeftOpen,
+  Plus,
+  RotateCcw,
+} from 'lucide-react';
 import { TitleBar } from './components/TitleBar';
 import { TimeZoneControl } from './components/TimeZoneControl';
 import { AiChatSidebar } from './components/AiChatSidebar';
@@ -9,11 +17,12 @@ import { DayAgendaView } from './components/DayAgendaView';
 import { ProjectSelectorBar } from './components/ProjectSelectorBar';
 import type { EventComposerSeed } from './components/EventComposerModal';
 import type { ShareModalTarget } from './components/SharePassModal';
-import { PWAInstallButton, OfflineStatusBanner } from './components/PWAInstallButton';
+import { OfflineStatusBanner } from './components/PWAInstallButton';
 import { VaultIntroGate } from './components/vault/VaultIntroGate';
 import { VaultControlMenu } from './components/vault/VaultControlMenu';
 import type { LegalDrawerTab } from './components/vault/LegalAndColophonDrawer';
-import { EventHistoryPopover } from './components/EventHistoryPopover';
+import { WorkspaceSettingsPopover } from './components/WorkspaceSettingsPopover';
+import { useMobileDrawerGesture } from './hooks/useMobileDrawerGesture';
 
 // 온디맨드 비동기 청크 분할 (Code Splitting): 초기 진입 번들 경량화
 const OperationsRunsheetView = React.lazy(() =>
@@ -108,7 +117,8 @@ import {
   SavedCollabRoomItem,
   VaultExternalSyncState,
 } from './types';
-import { addDays } from './shared/dateUtils';
+import { useLocaleText } from './i18n/useLocaleText';
+import { addDays, formatLocalizedDate } from './shared/dateUtils';
 import {
   parseOccurrenceIdentity,
   RECURRENCE_OCCURRENCE_SEP,
@@ -263,6 +273,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
   onSetupOrChangePin,
   onDisableVaultEncryption,
 }) => {
+  const { t, lang, lt } = useLocaleText();
   const { toastMessage, showToast, handleExecuteUndo, hasUndo } = useToast();
   const tzPrefs = useTimeZonePreferences();
   const pwaInstall = usePWAInstall();
@@ -657,9 +668,15 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
         }
         const didRecord = applyEventsWithHistory((curr) => [...curr, importedEvent], {
           kind: 'import',
-          label: `브리핑 패스 일정 '${importedEvent.title}' 반영`,
+          label: lt(
+            `브리핑 패스 일정 '${importedEvent.title}' 반영`,
+            `Imported shared event '${importedEvent.title}'`,
+            `ブリーフィングパスの予定「${importedEvent.title}」を反映`
+          ),
           detail: `${importedEvent.date.slice(5)} ${
-            importedEvent.isAllDay ? '종일' : `${importedEvent.startTime}~${importedEvent.endTime}`
+            importedEvent.isAllDay
+              ? lt('종일', 'All Day', '終日')
+              : `${importedEvent.startTime}~${importedEvent.endTime}`
           }`,
           targetEventId: importedEvent.id,
           targetEventTitle: importedEvent.title,
@@ -669,10 +686,18 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
         jumpToDate(importedEvent.date);
 
         const slotNote = chosenSlot
-          ? ` (${chosenSlot.date.slice(5)} ${chosenSlot.startTime} 확정 슬롯)`
+          ? lt(
+              ` (${chosenSlot.date.slice(5)} ${chosenSlot.startTime} 확정 슬롯)`,
+              ` (Confirmed ${chosenSlot.date.slice(5)} ${chosenSlot.startTime})`,
+              `（${chosenSlot.date.slice(5)} ${chosenSlot.startTime} 確定枠）`
+            )
           : '';
         showToast(
-          `브리핑 패스 일정 '${importedEvent.title}'${slotNote}을(를) 내 워크스페이스에 반영했습니다.`,
+          lt(
+            `브리핑 패스 일정 '${importedEvent.title}'${slotNote}을(를) 내 워크스페이스에 반영했습니다.`,
+            `Added '${importedEvent.title}'${slotNote} from briefing pass to your workspace.`,
+            `ブリーフィングパスの予定「${importedEvent.title}」${slotNote}をワークスペースに反映しました。`
+          ),
           () => {
             setProjects(prevProjects);
             setSelectedProjectIds(prevSelectedIds);
@@ -729,8 +754,18 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
         if (importedEvents.length > 0) {
           didRecord = applyEventsWithHistory((curr) => [...curr, ...importedEvents], {
             kind: 'import',
-            label: `공유 프로젝트 '${pr.name}' 일정 반영 (${importedEvents.length}건)`,
-            detail: importedEvents[0] ? `'${importedEvents[0].title}' 외` : undefined,
+            label: lt(
+              `공유 프로젝트 '${pr.name}' 일정 반영 (${importedEvents.length}건)`,
+              `Imported shared project '${pr.name}' (${importedEvents.length} events)`,
+              `共有プロジェクト「${pr.name}」を反映（${importedEvents.length}件）`
+            ),
+            detail: importedEvents[0]
+              ? lt(
+                  `'${importedEvents[0].title}' 외`,
+                  `'${importedEvents[0].title}' and more`,
+                  `「${importedEvents[0].title}」ほか`
+                )
+              : undefined,
             focusDate: importedEvents[0]?.date || pr.startDate,
           });
         }
@@ -745,7 +780,11 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
         }
 
         showToast(
-          `공유 프로젝트 '${pr.name}' 및 런시트 일정 ${importedEvents.length}건을 내 워크스페이스에 반영했습니다.`,
+          lt(
+            `공유 프로젝트 '${pr.name}' 및 런시트 일정 ${importedEvents.length}건을 내 워크스페이스에 반영했습니다.`,
+            `Added shared project '${pr.name}' with ${importedEvents.length} runsheet events.`,
+            `共有プロジェクト「${pr.name}」と工程表${importedEvents.length}件をワークスペースに反映しました。`
+          ),
           () => {
             setProjects(prevProjects);
             setSelectedProjectIds(prevSelectedIds);
@@ -763,6 +802,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
       eventHistory,
       events,
       jumpToDate,
+      lt,
       projects,
       selectedProjectIds,
       setEvents,
@@ -808,7 +848,11 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
             timeZone: chosenSlot.timeZone,
             isAllDay: false,
           },
-          `협업 확정 시간대(${chosenSlot.date.slice(5)} ${chosenSlot.startTime})가 '${matchedLocalEvent.title}' 일정에 반영되었습니다.`
+          lt(
+            `협업 확정 시간대(${chosenSlot.date.slice(5)} ${chosenSlot.startTime})가 '${matchedLocalEvent.title}' 일정에 반영되었습니다.`,
+            `Applied confirmed time (${chosenSlot.date.slice(5)} ${chosenSlot.startTime}) to '${matchedLocalEvent.title}'.`,
+            `共同調整の確定時間（${chosenSlot.date.slice(5)} ${chosenSlot.startTime}）を「${matchedLocalEvent.title}」に反映しました。`
+          )
         );
         jumpToDate(chosenSlot.date);
         return;
@@ -839,7 +883,11 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
       const prevEvents = events;
       const didRecord = applyEventsWithHistory((curr) => [...curr, createdEvent], {
         kind: 'import',
-        label: `라이브 조율 확정 일정 '${createdEvent.title}' 반영`,
+        label: lt(
+          `라이브 조율 확정 일정 '${createdEvent.title}' 반영`,
+          `Added confirmed collab event '${createdEvent.title}'`,
+          `共同調整確定予定「${createdEvent.title}」を反映`
+        ),
         detail: `${chosenSlot.date.slice(5)} ${chosenSlot.startTime}~${chosenSlot.endTime}`,
         targetEventId: createdEvent.id,
         targetEventTitle: createdEvent.title,
@@ -859,7 +907,11 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
       setSelectedEvent(createdEvent);
       jumpToDate(createdEvent.date);
       showToast(
-        `확정 일정 '${createdEvent.title}'(${chosenSlot.date.slice(5)} ${chosenSlot.startTime})이 내 캘린더에 등록되었습니다.`,
+        lt(
+          `확정 일정 '${createdEvent.title}'(${chosenSlot.date.slice(5)} ${chosenSlot.startTime})이 내 캘린더에 등록되었습니다.`,
+          `Confirmed event '${createdEvent.title}' (${chosenSlot.date.slice(5)} ${chosenSlot.startTime}) added to your calendar.`,
+          `確定予定「${createdEvent.title}」（${chosenSlot.date.slice(5)} ${chosenSlot.startTime}）をカレンダーに登録しました。`
+        ),
         () => {
           if (didRecord) {
             eventHistory.undoStep();
@@ -876,6 +928,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
       events,
       handleUpdateEventFields,
       jumpToDate,
+      lt,
       selectedProjectId,
       selectedProjectIds,
       setEvents,
@@ -888,7 +941,13 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
     (params: { room: CollabRoomSnapshot; linkedProjectId?: string }) => {
       const { room, linkedProjectId } = params;
       if (room.events.length === 0) {
-        showToast('공동 런시트에 반영할 일정 항목이 없습니다.');
+        showToast(
+          lt(
+            '공동 런시트에 반영할 일정 항목이 없습니다.',
+            'No events in this shared runsheet to import.',
+            '共同工程表に反映できる予定がありません。'
+          )
+        );
         return;
       }
 
@@ -990,8 +1049,16 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
         },
         {
           kind: 'import',
-          label: `라이브 공동 런시트 '${room.title}' 동기화`,
-          detail: `갱신 ${updatedCount}건 · 신규 ${addedCount}건`,
+          label: lt(
+            `라이브 공동 런시트 '${room.title}' 동기화`,
+            `Synced live runsheet '${room.title}'`,
+            `ライブ共同工程表「${room.title}」を同期`
+          ),
+          detail: lt(
+            `갱신 ${updatedCount}건 · 신규 ${addedCount}건`,
+            `${updatedCount} updated · ${addedCount} added`,
+            `更新 ${updatedCount}件・新規 ${addedCount}件`
+          ),
           focusDate: room.events[0]?.date,
         }
       );
@@ -1016,7 +1083,11 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
       }
 
       showToast(
-        `공동 런시트 '${room.title}' 변경분(체크리스트·완료 상태)이 내 워크스페이스에 반영되었습니다.`,
+        lt(
+          `공동 런시트 '${room.title}' 변경분(체크리스트·완료 상태)이 내 워크스페이스에 반영되었습니다.`,
+          `Synced updates from shared runsheet '${room.title}' to your workspace.`,
+          `共同工程表「${room.title}」の変更内容をワークスペースに反映しました。`
+        ),
         () => {
           setProjects(prevProjects);
           setSelectedProjectIds(prevSelectedIds);
@@ -1034,6 +1105,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
       eventHistory,
       events,
       jumpToDate,
+      lt,
       projects,
       selectedProjectIds,
       setEvents,
@@ -1055,7 +1127,13 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
       const { docId, view, linkedEventId, linkedProjectId, silent = false } = params;
       if (view.events.length === 0) {
         if (!silent) {
-          showToast('공동편집 워크스페이스에 반영할 일정 항목이 없습니다.');
+          showToast(
+            lt(
+              '공동편집 워크스페이스에 반영할 일정 항목이 없습니다.',
+              'No events in collaborative workspace to sync.',
+              '共同編集ワークスペースに反映できる予定がありません。'
+            )
+          );
         }
         return;
       }
@@ -1255,8 +1333,16 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
         },
         {
           kind: 'import',
-          label: `E2EE 공동편집 '${view.title}' 캘린더 반영`,
-          detail: `갱신 ${summaryUpdated}건 · 신규 ${summaryAdded}건`,
+          label: lt(
+            `E2EE 공동편집 '${view.title}' 캘린더 반영`,
+            `Synced E2EE SharePass '${view.title}'`,
+            `E2EE共同編集「${view.title}」をカレンダーに反映`
+          ),
+          detail: lt(
+            `갱신 ${summaryUpdated}건 · 신규 ${summaryAdded}건`,
+            `${summaryUpdated} updated · ${summaryAdded} added`,
+            `更新 ${summaryUpdated}件・新規 ${summaryAdded}件`
+          ),
           focusDate: view.events[0]?.date,
         }
       );
@@ -1280,7 +1366,11 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
       }
 
       showToast(
-        `E2EE 공동편집 '${view.title}' 변경분이 내 암호화 워크스페이스에 반영되었습니다.`,
+        lt(
+          `E2EE 공동편집 '${view.title}' 변경분이 내 암호화 워크스페이스에 반영되었습니다.`,
+          `Synced E2EE updates for '${view.title}' to your encrypted workspace.`,
+          `E2EE共同編集「${view.title}」の変更内容をワークスペースに反映しました。`
+        ),
         () => {
           setProjects(prevProjects);
           setSelectedProjectIds(prevSelectedIds);
@@ -1298,6 +1388,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
       eventHistory,
       events,
       jumpToDate,
+      lt,
       projects,
       selectedProjectId,
       selectedProjectIds,
@@ -1319,7 +1410,11 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
       collab.upsertSavedRoom({
         roomId: action.invite.roomId,
         kind: 'proposal',
-        localTitle: `협업 룸 (${action.invite.roomId.slice(-6)})`,
+        localTitle: lt(
+          `협업 룸 (${action.invite.roomId.slice(-6)})`,
+          `Collab Room (${action.invite.roomId.slice(-6)})`,
+          `コラボルーム (${action.invite.roomId.slice(-6)})`
+        ),
         isE2ee: Boolean(action.invite.roomKeyBase64Url),
         roomKeyBase64Url: action.invite.roomKeyBase64Url,
         createdAt: nowIso,
@@ -1335,7 +1430,12 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
         kind: 'sharepass-crdt',
         shareKind: existing?.shareKind || 'event',
         localTitle:
-          existing?.localTitle || `E2EE 공동편집 패스 (${action.invite.docId.slice(-6)})`,
+          existing?.localTitle ||
+          lt(
+            `E2EE 공동편집 패스 (${action.invite.docId.slice(-6)})`,
+            `E2EE SharePass (${action.invite.docId.slice(-6)})`,
+            `E2EE共同編集パス (${action.invite.docId.slice(-6)})`
+          ),
         isE2ee: true,
         roomKeyBase64Url: action.invite.masterKeyB64u,
         linkedEventId: existing?.linkedEventId,
@@ -1353,7 +1453,8 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
         roomId: action.invite.docId,
         kind: 'sharepass-crdt',
         shareKind: action.view.kind,
-        localTitle: action.view.title || 'E2EE 공동편집 패스',
+        localTitle:
+          action.view.title || lt('E2EE 공동편집 패스', 'E2EE SharePass', 'E2EE共同編集パス'),
         isE2ee: true,
         roomKeyBase64Url: action.invite.masterKeyB64u,
         linkedEventId: existing?.linkedEventId,
@@ -1453,8 +1554,16 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
       },
       {
         kind: 'import',
-        label: `샘플 일정 불러오기 (${dataset.events.length}건)`,
-        detail: '가상 장소 기반 샘플 일정 반영',
+        label: lt(
+          `샘플 일정 불러오기 (${dataset.events.length}건)`,
+          `Load sample events (${dataset.events.length})`,
+          `サンプル予定を読み込み（${dataset.events.length}件）`
+        ),
+        detail: lt(
+          '가상 장소 기반 샘플 일정 반영',
+          'Sample schedule with mock venues applied',
+          'サンプル予定を反映'
+        ),
         focusDate: dataset.focusDate,
       }
     );
@@ -1462,15 +1571,22 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
     setSelectedCategory('전체');
     jumpToDate(dataset.focusDate);
 
-    showToast('가상 장소 기반 샘플 데이터를 불러왔습니다.', () => {
-      setProjects(prevProjects);
-      setSelectedProjectIds(prevSelectedIds);
-      if (didRecord) {
-        eventHistory.undoStep();
-      } else {
-        setEvents(prevEvents);
+    showToast(
+      lt(
+        '가상 장소 기반 샘플 데이터를 불러왔습니다.',
+        'Loaded sample schedule data.',
+        'サンプル予定データを読み込みました。'
+      ),
+      () => {
+        setProjects(prevProjects);
+        setSelectedProjectIds(prevSelectedIds);
+        if (didRecord) {
+          eventHistory.undoStep();
+        } else {
+          setEvents(prevEvents);
+        }
       }
-    });
+    );
   }, [
     applyEventsWithHistory,
     eventHistory,
@@ -1479,6 +1595,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
     setSelectedProjectId,
     setSelectedCategory,
     jumpToDate,
+    lt,
     showToast,
     setSelectedProjectIds,
   ]);
@@ -1492,20 +1609,34 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
     setProjects((curr) => curr.filter((p) => !isSampleProjectItem(p)));
     const didRecord = applyEventsWithHistory((curr) => curr.filter((e) => !isSampleEventItem(e)), {
       kind: 'delete',
-      label: '샘플 일정 일괄 비우기',
-      detail: sampleCount > 0 ? `샘플 일정 ${sampleCount}건 제거` : undefined,
+      label: lt('샘플 일정 일괄 비우기', 'Clear all sample events', 'サンプル予定を一括削除'),
+      detail:
+        sampleCount > 0
+          ? lt(
+              `샘플 일정 ${sampleCount}건 제거`,
+              `Removed ${sampleCount} sample events`,
+              `サンプル予定 ${sampleCount}件を削除`
+            )
+          : undefined,
     });
     setSelectedEvent((curr) => (curr && isSampleEventItem(curr) ? null : curr));
 
-    showToast('샘플 데이터를 모두 비웠습니다.', () => {
-      setProjects(prevProjects);
-      setSelectedProjectIds(prevSelectedIds);
-      if (didRecord) {
-        eventHistory.undoStep();
-      } else {
-        setEvents(prevEvents);
+    showToast(
+      lt(
+        '샘플 데이터를 모두 비웠습니다.',
+        'Cleared all sample data.',
+        'サンプルデータをすべて削除しました。'
+      ),
+      () => {
+        setProjects(prevProjects);
+        setSelectedProjectIds(prevSelectedIds);
+        if (didRecord) {
+          eventHistory.undoStep();
+        } else {
+          setEvents(prevEvents);
+        }
       }
-    });
+    );
   }, [
     applyEventsWithHistory,
     eventHistory,
@@ -1515,6 +1646,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
     setProjects,
     setEvents,
     setSelectedEvent,
+    lt,
     showToast,
     setSelectedProjectIds,
   ]);
@@ -1527,7 +1659,23 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
   const [previewSharedPayload, setPreviewSharedPayload] = useState<SharedPassPayload | null>(null);
 
   const [viewMode, setViewMode] = useState<CalendarViewMode>('month');
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  );
+  const mobileWorkspaceRef = useRef<HTMLDivElement>(null);
+  const mobileDrawerRef = useRef<HTMLDivElement>(null);
+  const mobileDrawerScrimRef = useRef<HTMLDivElement>(null);
+  const mobileDrawerHandleRef = useRef<HTMLButtonElement>(null);
+
+  useMobileDrawerGesture({
+    isOpen: isSidebarOpen,
+    onOpenChange: setIsSidebarOpen,
+    workspaceRef: mobileWorkspaceRef,
+    drawerRef: mobileDrawerRef,
+    scrimRef: mobileDrawerScrimRef,
+    handleRef: mobileDrawerHandleRef,
+  });
+
   const [composerSeed, setComposerSeed] = useState<EventComposerSeed | null>(null);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isExternalSyncHubOpen, setIsExternalSyncHubOpen] = useState(false);
@@ -1831,17 +1979,25 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
           linkedProjectId,
         });
         showToast(
-          '실시간 E2EE 공동편집 스페이스가 개설되었으며 영지식 암호화 링크(#sk)가 복사되었습니다.'
+          lt(
+            '실시간 E2EE 공동편집 스페이스가 개설되었으며 영지식 암호화 링크(#sk)가 복사되었습니다.',
+            'Real-time E2EE collaborative workspace opened and encrypted link (#sk) copied.',
+            'リアルタイムE2EE共同編集スペースを開設し、暗号化リンク(#sk)をコピーしました。'
+          )
         );
       } catch (err: unknown) {
         showToast(
           err instanceof Error && err.message
             ? err.message
-            : '실시간 E2EE 공동편집 스페이스 개설 중 오류가 발생했습니다.'
+            : lt(
+                '실시간 E2EE 공동편집 스페이스 개설 중 오류가 발생했습니다.',
+                'Failed to create real-time E2EE collaborative workspace.',
+                'E2EE共同編集スペースの作成中にエラーが発生しました。'
+              )
         );
       }
     },
-    [collab, showToast, tzPrefs.viewerTimeZone]
+    [collab, lt, showToast, tzPrefs.viewerTimeZone]
   );
 
   const handleLaunchLiveCollabFromShareModal = useCallback(
@@ -1889,7 +2045,13 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
             hostSecret: record.hostSecret,
             linkedEventId: record.linkedEventId,
           });
-          showToast('종단간 암호화(E2EE) 시간대 조율 룸이 개설되어 초대 링크가 복사되었습니다.');
+          showToast(
+            lt(
+              '종단간 암호화(E2EE) 시간대 조율 룸이 개설되어 초대 링크가 복사되었습니다.',
+              'E2EE time proposal room opened and invite link copied.',
+              'E2EE日程調整ルームを開設し、招待リンクをコピーしました。'
+            )
+          );
           return;
         }
 
@@ -1916,16 +2078,26 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
           hostSecret: record.hostSecret,
           linkedProjectId: record.linkedProjectId,
         });
-        showToast('실시간 공동 런시트 룸이 개설되어 초대 링크가 복사되었습니다.');
+        showToast(
+          lt(
+            '실시간 공동 런시트 룸이 개설되어 초대 링크가 복사되었습니다.',
+            'Live shared runsheet room opened and invite link copied.',
+            'ライブ共同工程表ルームを開設し、招待リンクをコピーしました。'
+          )
+        );
       } catch (err: unknown) {
         showToast(
           err instanceof Error && err.message
             ? err.message
-            : '실시간 협업 룸 개설 중 오류가 발생했습니다.'
+            : lt(
+                '실시간 협업 룸 개설 중 오류가 발생했습니다.',
+                'Failed to open live collaboration room.',
+                'ライブ共同編集ルームの作成中にエラーが発生しました。'
+              )
         );
       }
     },
-    [collab, events, filteredEvents, showToast]
+    [collab, events, filteredEvents, lt, showToast]
   );
 
   const emptyGuideText = useMemo(
@@ -1936,6 +2108,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
         comparedProjectCount: selectedProjectIds.length,
         selectedCategory,
         totalFilteredCount: filteredEvents.length,
+        locale: lang,
       }),
     [
       viewMode,
@@ -1943,6 +2116,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
       selectedProjectIds.length,
       selectedCategory,
       filteredEvents.length,
+      lang,
     ]
   );
 
@@ -1999,35 +2173,61 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
         if (parsed.events.length === 0) {
           showToast(
             parsed.skippedDuplicates > 0
-              ? `중복 일정 ${parsed.skippedDuplicates}건을 제외하여 새로 추가할 일정이 없습니다.`
-              : '파일에서 가져올 수 있는 표준 일정(VEVENT)을 찾지 못했습니다.'
+              ? lt(
+                  `중복 일정 ${parsed.skippedDuplicates}건을 제외하여 새로 추가할 일정이 없습니다.`,
+                  `No new events added (${parsed.skippedDuplicates} duplicates skipped).`,
+                  `重複予定 ${parsed.skippedDuplicates}件を除外したため、新規追加はありません。`
+                )
+              : lt(
+                  '파일에서 가져올 수 있는 표준 일정(VEVENT)을 찾지 못했습니다.',
+                  'No valid calendar events (VEVENT) found in the file.',
+                  'ファイル内に読み込み可能な予定(VEVENT)が見つかりませんでした。'
+                )
           );
           return;
         }
 
         const dupSuffix =
-          parsed.skippedDuplicates > 0 ? ` (중복 ${parsed.skippedDuplicates}건 제외)` : '';
+          parsed.skippedDuplicates > 0
+            ? lt(
+                ` (중복 ${parsed.skippedDuplicates}건 제외)`,
+                ` (${parsed.skippedDuplicates} duplicates skipped)`,
+                `（重複 ${parsed.skippedDuplicates}件除外）`
+              )
+            : '';
         handleImportEvents(
           parsed.events,
-          `'${file.name}'에서 일정 ${parsed.events.length}건을 가져왔습니다.${dupSuffix}`
+          lt(
+            `'${file.name}'에서 일정 ${parsed.events.length}건을 가져왔습니다.${dupSuffix}`,
+            `Imported ${parsed.events.length} events from '${file.name}'.${dupSuffix}`,
+            `「${file.name}」から予定 ${parsed.events.length}件を読み込みました。${dupSuffix}`
+          )
         );
       } catch (err: unknown) {
         showToast(
           err instanceof Error && err.message
             ? err.message
-            : 'ICS 일정 파일을 읽는 중 오류가 발생했습니다.'
+            : lt(
+                'ICS 일정 파일을 읽는 중 오류가 발생했습니다.',
+                'Failed to read ICS calendar file.',
+                'ICSファイルの読み込み中にエラーが発生しました。'
+              )
         );
       }
     },
-    [events, handleImportEvents, selectedProjectId, selectedProjectIds, showToast, tzPrefs.viewerTimeZone]
+    [events, handleImportEvents, lt, selectedProjectId, selectedProjectIds, showToast, tzPrefs.viewerTimeZone]
   );
 
   const handleExportWorkspaceJson = useCallback(() => {
     downloadWorkspaceBackupFile(events, projects);
     showToast(
-      `프로젝트 ${projects.length}개 · 일정 ${events.length}건 통합 백업(.json) 파일이 다운로드되었습니다.`
+      lt(
+        `프로젝트 ${projects.length}개 · 일정 ${events.length}건 통합 백업(.json) 파일이 다운로드되었습니다.`,
+        `Downloaded backup (.json) with ${projects.length} projects & ${events.length} events.`,
+        `プロジェクト ${projects.length}件・予定 ${events.length}件のバックアップ(.json)をダウンロードしました。`
+      )
     );
-  }, [events, projects, showToast]);
+  }, [events, lt, projects, showToast]);
 
   const handleImportWorkspaceJsonFile = useCallback(
     async (file: File) => {
@@ -2043,8 +2243,16 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
         }
         const didRecord = applyEventsWithHistory(restored.events, {
           kind: 'import',
-          label: `백업 파일 복원 (${restored.events.length}건)`,
-          detail: `'${file.name}' 워크스페이스 복원`,
+          label: lt(
+            `백업 파일 복원 (${restored.events.length}건)`,
+            `Restore backup (${restored.events.length} events)`,
+            `バックアップ復元 (${restored.events.length}件)`
+          ),
+          detail: lt(
+            `'${file.name}' 워크스페이스 복원`,
+            `Restored from '${file.name}'`,
+            `「${file.name}」から復元`
+          ),
           focusDate: restored.events[0]?.date,
         });
         setSelectedProjectId('all');
@@ -2055,7 +2263,11 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
         }
 
         showToast(
-          `백업 파일에서 프로젝트 ${restored.projects.length}개 · 일정 ${restored.events.length}건을 복원했습니다.`,
+          lt(
+            `백업 파일에서 프로젝트 ${restored.projects.length}개 · 일정 ${restored.events.length}건을 복원했습니다.`,
+            `Restored ${restored.projects.length} projects & ${restored.events.length} events from backup.`,
+            `バックアップからプロジェクト ${restored.projects.length}件・予定 ${restored.events.length}件を復元しました。`
+          ),
           () => {
             setProjects(prevProjects);
             setSelectedProjectIds(prevSelectedIds);
@@ -2070,7 +2282,11 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
         showToast(
           err instanceof Error && err.message
             ? err.message
-            : '백업 JSON 파일 복원 중 오류가 발생했습니다.'
+            : lt(
+                '백업 JSON 파일 복원 중 오류가 발생했습니다.',
+                'Failed to restore workspace JSON backup.',
+                'バックアップJSONの復元中にエラーが発生しました。'
+              )
         );
       }
     },
@@ -2079,6 +2295,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
       eventHistory,
       events,
       jumpToDate,
+      lt,
       projects,
       selectedProjectIds,
       setEvents,
@@ -2101,10 +2318,15 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
           : undefined;
 
       const anchorDate = activeProj?.endDate || activeProj?.startDate || selectedDate;
-      const subjectLabel = activeProj?.name || '본 행사';
+      const subjectLabel =
+        activeProj?.name || lt('본 행사', 'Main Event', '本イベント');
       const resolvedPrompt =
         customPrompt ||
-        `'${subjectLabel}' 개최일(${anchorDate})을 D-Day로 잡고 D-30, D-14, D-7, D-3, D-1 핵심 역산 준비 공정 일정과 각 단계별 사전 체크리스트를 캘린더에 일괄 설계해서 등록해 줘.`;
+        lt(
+          `'${subjectLabel}' 개최일(${anchorDate})을 D-Day로 잡고 D-30, D-14, D-7, D-3, D-1 핵심 역산 준비 공정 일정과 각 단계별 사전 체크리스트를 캘린더에 일괄 설계해서 등록해 줘.`,
+          `Set '${subjectLabel}' on ${anchorDate} as D-Day and generate & add D-30, D-14, D-7, D-3, and D-1 reverse-scheduled milestone events with preparation checklists.`,
+          `「${subjectLabel}」の開催日（${anchorDate}）をD-Dayとして、D-30・D-14・D-7・D-3・D-1の逆算準備工程とチェックリストを一括設計して登録してください。`
+        );
 
       setIsSidebarOpen(true);
       setExternalPromptRequest({
@@ -2113,7 +2335,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
         autoSend: true,
       });
     },
-    [projects, selectedDate, selectedProjectId, selectedProjectIds]
+    [lt, projects, selectedDate, selectedProjectId, selectedProjectIds]
   );
 
   const [deleteModalState, setDeleteModalState] = useState<{
@@ -2149,7 +2371,9 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
 
       setDeleteModalState({
         isOpen: true,
-        title: isRecurring ? '반복 일정 삭제 확인' : '일정 삭제 확인',
+        title: isRecurring
+          ? lt('반복 일정 삭제 확인', 'Delete Recurring Event', '繰り返し予定の削除')
+          : lt('일정 삭제 확인', 'Delete Event', '予定の削除'),
         itemName: target.title,
         itemType: '일정',
         isRecurringSeries: isRecurring,
@@ -2167,14 +2391,14 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
         },
       });
     },
-    [events, handleDeleteEvent, selectedEvent]
+    [events, handleDeleteEvent, lt, selectedEvent]
   );
 
   const requestDeleteProject = useCallback(
     (project: ProjectItem) => {
       setDeleteModalState({
         isOpen: true,
-        title: '프로젝트 삭제 확인',
+        title: lt('프로젝트 삭제 확인', 'Delete Project', 'プロジェクトの削除'),
         itemName: project.name,
         itemType: '프로젝트',
         isRecurringSeries: false,
@@ -2186,19 +2410,24 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
         },
       });
     },
-    [deleteProject, clearProjectAssociation]
+    [clearProjectAssociation, deleteProject, lt]
   );
 
   const handleQuickAiPromptForDate = useCallback(
     (dateStr: string) => {
       const m = parseInt(dateStr.slice(5, 7), 10);
       const d = parseInt(dateStr.slice(8, 10), 10);
+      const localizedDay = formatLocalizedDate(dateStr, lang, { month: 'short', day: 'numeric' });
       setIsSidebarOpen(true);
       showToast(
-        `좌측 컨시어지 대화창에 "${m}월 ${d}일 오전 10시 일정"처럼 음성이나 텍스트로 지시해 보세요.`
+        lt(
+          `좌측 컨시어지 대화창에 "${m}월 ${d}일 오전 10시 일정"처럼 음성이나 텍스트로 지시해 보세요.`,
+          `Try typing or speaking in the concierge panel, e.g. "${localizedDay} 10:00 AM meeting".`,
+          `左側のコンシェルジュに「${m}月${d}日 午前10時の予定」のように音声やテキストで指示してみてください。`
+        )
       );
     },
-    [showToast]
+    [lang, lt, showToast]
   );
 
   // 글로벌 단축키: Cmd/Ctrl+K (통합 검색·명령 팔레트), Cmd/Ctrl+Z / Cmd/Ctrl+Shift+Z (수정 히스토리), Cmd/Ctrl+L (볼트 잠금), /, N, C, T, M, W, D, O, H
@@ -2343,7 +2572,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
   return (
     <CalendarEventViewModelsProvider value={workspaceViewModels}>
       <EventHistoryProvider value={eventHistory}>
-        <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#0a0c10] text-neutral-200 font-sans antialiased">
+        <div className="flex flex-col h-[100dvh] w-full max-w-full overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] font-sans antialiased transition-colors duration-150">
       <input
         ref={paletteIcsInputRef}
         type="file"
@@ -2362,6 +2591,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
       <TitleBar
         currentYear={currentYear}
         currentMonth={currentMonth}
+        selectedDate={selectedDate}
         isSidebarOpen={isSidebarOpen}
         onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
         onPrev={handlePrev}
@@ -2371,24 +2601,6 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
         onChangeViewMode={setViewMode}
         onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
         onOpenCreateEvent={() => handleOpenCreateEvent()}
-        onOpenExternalSync={() => setIsExternalSyncHubOpen(true)}
-        syncedAccountCount={externalSync.stats.accountCount}
-        syncConflictCount={externalSync.stats.conflictCount}
-        isExternalSyncing={externalSync.isSyncing}
-        onOpenNotificationSettings={() => setIsNotificationSettingsOpen(true)}
-        isNotificationEnabled={reminders.prefs.enabled}
-        scheduledAlertCount={reminders.upcomingAlerts.length}
-        onOpenCollabHub={() => setIsCollabHubOpen(true)}
-        collabRoomCount={collab.savedRooms.length}
-        onImportIcsFile={(file) => void handleImportIcsFile(file)}
-        onExportWorkspaceJson={handleExportWorkspaceJson}
-        onImportWorkspaceJsonFile={(file) => void handleImportWorkspaceJsonFile(file)}
-        selectedDate={selectedDate}
-        events={filteredEvents}
-        projects={projects}
-        selectedProjectIds={selectedProjectIds}
-        selectedCategory={selectedCategory}
-        historySlot={<EventHistoryPopover externalOpenRequest={historyOpenTick} />}
         timeZoneSlot={
           <TimeZoneControl
             now={tzPrefs.now}
@@ -2402,108 +2614,182 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
               tzPrefs.setSecondaryTimeZone(tz);
               showToast(
                 tz
-                  ? '글로벌 보조 시간대(듀얼 타임라인 축)가 활성화되었습니다.'
-                  : '보조 시간대 표시가 해제되었습니다.'
+                  ? lt(
+                      '글로벌 보조 시간대(듀얼 타임라인 축)가 활성화되었습니다.',
+                      'Dual time zone axis enabled.',
+                      'デュアル時間帯軸を有効にしました。'
+                    )
+                  : lt(
+                      '보조 시간대 표시가 해제되었습니다.',
+                      'Secondary time zone cleared.',
+                      '補助時間帯表示を解除しました。'
+                    )
               );
             }}
             onSelectPrimaryTimeZone={(tz) => {
               tzPrefs.setManualViewerTimeZone(tz);
               if (tz) {
-                showToast('기준 시간대가 수동 전환되었습니다.');
+                showToast(
+                  lt(
+                    '기준 시간대가 수동 전환되었습니다.',
+                    'Primary time zone updated.',
+                    '基準時間帯を切り替えました。'
+                  )
+                );
               }
             }}
             onResetPrimaryToSystem={() => {
               tzPrefs.resetViewerTimeZoneToSystem();
-              showToast('기기 현재 위치 시간대 자동 감지로 복원되었습니다.');
+              showToast(
+                lt(
+                  '기기 현재 위치 시간대 자동 감지로 복원되었습니다.',
+                  'Restored automatic device time zone.',
+                  '端末の自動時間帯検出に戻しました。'
+                )
+              );
             }}
             onSwapTimeZones={() => {
               tzPrefs.swapPrimaryAndSecondary();
-              showToast('기준 시간대와 보조 시간대를 맞바꿨습니다.');
+              showToast(
+                lt(
+                  '기준 시간대와 보조 시간대를 맞바꿨습니다.',
+                  'Swapped primary and secondary time zones.',
+                  '基準時間帯と補助時間帯を入れ替えました。'
+                )
+              );
             }}
           />
         }
+        settingsSlot={
+          <WorkspaceSettingsPopover
+            reminderLeadMinutes={reminderLeadMinutes}
+            onChangeReminderLeadMinutes={(lead) => {
+              void setReminderLeadMinutes(lead);
+              showToast(
+                lead === 0
+                  ? lt(
+                      '임박 일정 로컬 알림이 해제되었습니다.',
+                      'Local event reminders turned off.',
+                      '予定ローカル通知をオフにしました。'
+                    )
+                  : lt(
+                      `일정 시작 ${lead}분 전 로컬 알림이 활성화되었습니다.`,
+                      `Local reminder set for ${lead}m before events.`,
+                      `予定開始 ${lead}分前のローカル通知を有効にしました。`
+                    )
+              );
+            }}
+            notificationSummaryLabel={reminders.summaryLabel}
+            onOpenNotificationSettings={() => setIsNotificationSettingsOpen(true)}
+            onOpenExternalSync={() => setIsExternalSyncHubOpen(true)}
+            syncedAccountCount={externalSync.stats.accountCount}
+            syncConflictCount={externalSync.stats.conflictCount}
+            isExternalSyncing={externalSync.isSyncing}
+            onOpenApiSettings={() =>
+              setApiSettingsModal({ isOpen: true, alertMessage: null })
+            }
+            onOpenCollabHub={() => setIsCollabHubOpen(true)}
+            collabRoomCount={collab.savedRooms.length}
+            externalHistoryOpenRequest={historyOpenTick}
+            currentYear={currentYear}
+            currentMonth={currentMonth}
+            selectedDate={selectedDate}
+            viewMode={viewMode}
+            events={filteredEvents}
+            projects={projects}
+            selectedProjectIds={selectedProjectIds}
+            selectedCategory={selectedCategory}
+            onImportIcsFile={(file) => void handleImportIcsFile(file)}
+            onExportWorkspaceJson={handleExportWorkspaceJson}
+            onImportWorkspaceJsonFile={(file) => void handleImportWorkspaceJsonFile(file)}
+            onOpenLegalDrawer={(tab) => setLegalDrawer({ isOpen: true, tab })}
+            onPwaInstalled={() =>
+              showToast(
+                lt(
+                  '오프라인 현장 앱 설치가 완료되었습니다.',
+                  'Offline field app installed.',
+                  'オフラインアプリのインストールが完了しました。'
+                )
+              )
+            }
+            showToast={showToast}
+          />
+        }
         vaultSlot={
-          <div className="flex items-center gap-1.5 shrink-0">
-            <PWAInstallButton
-              variant="toolbar"
-              onInstalled={() => showToast('오프라인 현장 앱 설치가 완료되었습니다.')}
-            />
-            <VaultControlMenu
-              isVaultEncrypted={isVaultEncrypted}
-              isBiometricEnabled={isBiometricEnabled}
-              isBiometricHardwareAvailable={isBiometricHardwareAvailable}
-              autoLockMinutes={autoLockMinutes}
-              onChangeAutoLockMinutes={(mins) => {
-                onChangeAutoLockMinutes(mins);
-                showToast(
-                  mins === 0
-                    ? '자동 잠금이 해제되었습니다.'
-                    : `${mins}분 자리 비움 시 자동 잠금됩니다.`
-                );
-              }}
-              onToggleBiometrics={async (enable) => {
-                await onToggleBiometrics(enable);
-                showToast(
-                  enable
-                    ? '생체 인증(Face ID · Touch ID · 지문) 빠른 잠금 해제가 활성화되었습니다.'
-                    : '생체 인증 잠금 해제가 해제되었습니다.'
-                );
-              }}
-              onLockNow={onLockNow}
-              onReturnToIntroGate={onReturnToIntroGate}
-              onSetupOrChangePin={async (newPin, pinLen, enableBioAfter) => {
-                await onSetupOrChangePin(
-                  newPin,
-                  pinLen,
-                  {
-                    events,
-                    projects,
-                    selectedProjectIds,
-                    syncState: externalSync.syncState,
-                    notificationPrefs: reminders.prefs,
-                    collabRooms: collab.savedRooms,
-                  },
-                  enableBioAfter
-                );
-                if (isVaultEncrypted) {
-                  showToast('볼트 PIN 번호가 안전하게 변경되었습니다.');
-                }
-              }}
-              onDisableVaultEncryption={() => {
-                onDisableVaultEncryption({
+          <VaultControlMenu
+            isVaultEncrypted={isVaultEncrypted}
+            isBiometricEnabled={isBiometricEnabled}
+            isBiometricHardwareAvailable={isBiometricHardwareAvailable}
+            autoLockMinutes={autoLockMinutes}
+            onChangeAutoLockMinutes={(mins) => {
+              onChangeAutoLockMinutes(mins);
+              showToast(
+                mins === 0
+                  ? lt('자동 잠금이 해제되었습니다.', 'Auto-lock disabled.', '自動ロックを解除しました。')
+                  : lt(
+                      `${mins}분 자리 비움 시 자동 잠금됩니다.`,
+                      `Auto-locks after ${mins}m of inactivity.`,
+                      `${mins}分間操作がないと自動ロックされます。`
+                    )
+              );
+            }}
+            onToggleBiometrics={async (enable) => {
+              await onToggleBiometrics(enable);
+              showToast(
+                enable
+                  ? lt(
+                      '생체 인증(Face ID · Touch ID · 지문) 빠른 잠금 해제가 활성화되었습니다.',
+                      'Biometric quick unlock enabled.',
+                      '生体認証クイックロック解除を有効にしました。'
+                    )
+                  : lt(
+                      '생체 인증 잠금 해제가 해제되었습니다.',
+                      'Biometric quick unlock disabled.',
+                      '生体認証ロック解除を無効にしました。'
+                    )
+              );
+            }}
+            onLockNow={onLockNow}
+            onReturnToIntroGate={onReturnToIntroGate}
+            onSetupOrChangePin={async (newPin, pinLen, enableBioAfter) => {
+              await onSetupOrChangePin(
+                newPin,
+                pinLen,
+                {
                   events,
                   projects,
                   selectedProjectIds,
                   syncState: externalSync.syncState,
                   notificationPrefs: reminders.prefs,
                   collabRooms: collab.savedRooms,
-                });
-              }}
-              onOpenLegalDrawer={(tab) => setLegalDrawer({ isOpen: true, tab })}
-              hasSampleData={hasSampleData}
-              onLoadSampleData={handleLoadSampleData}
-              onClearSampleData={handleClearSampleData}
-              reminderLeadMinutes={reminderLeadMinutes}
-              onChangeReminderLeadMinutes={(lead) => {
-                void setReminderLeadMinutes(lead);
+                },
+                enableBioAfter
+              );
+              if (isVaultEncrypted) {
                 showToast(
-                  lead === 0
-                    ? '임박 일정 로컬 알림이 해제되었습니다.'
-                    : `일정 시작 ${lead}분 전 로컬 알림이 활성화되었습니다.`
+                  lt(
+                    '볼트 PIN 번호가 안전하게 변경되었습니다.',
+                    'Vault PIN updated securely.',
+                    'ボルトPINを安全に変更しました。'
+                  )
                 );
-              }}
-              notificationSummaryLabel={reminders.summaryLabel}
-              onOpenNotificationSettings={() => setIsNotificationSettingsOpen(true)}
-              onOpenExternalSync={() => setIsExternalSyncHubOpen(true)}
-              onOpenCollabHub={() => setIsCollabHubOpen(true)}
-              onOpenApiSettings={() =>
-                setApiSettingsModal({ isOpen: true, alertMessage: null })
               }
-              onPwaInstalled={() => showToast('오프라인 현장 앱 설치가 완료되었습니다.')}
-            />
-          </div>
+            }}
+            onDisableVaultEncryption={() => {
+              onDisableVaultEncryption({
+                events,
+                projects,
+                selectedProjectIds,
+                syncState: externalSync.syncState,
+                notificationPrefs: reminders.prefs,
+                collabRooms: collab.savedRooms,
+              });
+            }}
+            hasSampleData={hasSampleData}
+            onLoadSampleData={handleLoadSampleData}
+            onClearSampleData={handleClearSampleData}
+          />
         }
-        showToast={showToast}
       />
 
       {/* 1-2. 프로젝트 및 분류 통합 헤어라인 바 (다중 비교 지원) */}
@@ -2529,16 +2815,60 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
       />
 
       {/* 2. 메인 워크스페이스 */}
-      <div className="flex-1 flex overflow-hidden relative">
-        <div
-          className={`transition-[width,opacity] duration-300 ease-out overflow-hidden shrink-0 flex ${
+      <div ref={mobileWorkspaceRef} className="flex-1 min-h-0 flex overflow-hidden relative">
+        {/* 모바일(< md) 좌측 하단 엄지 영역 드로워 진입 그립 핸들 (탭 또는 우측 드래그로 열기) */}
+        <button
+          ref={mobileDrawerHandleRef}
+          type="button"
+          onClick={() => setIsSidebarOpen(true)}
+          aria-label={lt('일정 컨시어지 대화창 열기', 'Open Schedule Concierge', 'コンシェルジュを開く')}
+          title={lt(
+            '일정 컨시어지 열기 (오른쪽으로 스와이프)',
+            'Open Concierge (Swipe right)',
+            'コンシェルジュを開く（右へスワイプ）'
+          )}
+          className={`md:hidden fixed left-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[28] h-11 pl-1.5 pr-2 rounded-r-xl bg-[var(--bg-elevated)]/90 backdrop-blur-md border border-l-0 border-[var(--border-subtle)] shadow-[0_8px_24px_rgba(0,0,0,0.45)] flex items-center gap-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-95 transition-[transform,opacity,visibility] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer select-none touch-pan-y ${
             isSidebarOpen
-              ? 'w-full sm:w-[400px] lg:w-[440px] opacity-100'
-              : 'w-0 opacity-0 pointer-events-none'
+              ? '-translate-x-full opacity-0 invisible pointer-events-none'
+              : 'translate-x-0 opacity-100 visible pointer-events-auto'
           }`}
-          aria-hidden={!isSidebarOpen}
         >
-          <div className="w-[100vw] sm:w-[400px] lg:w-[440px] h-full shrink-0">
+          <span
+            aria-hidden="true"
+            className="w-[2.5px] h-4 rounded-full bg-[var(--text-muted)]/60"
+          />
+          <PanelLeftOpen className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+        </button>
+
+        {/* 모바일(< md) 드로워 뒷배경 스크림 (페이드 인/아웃 + 스와이프 닫기 지원) */}
+        <div
+          ref={mobileDrawerScrimRef}
+          onClick={() => setIsSidebarOpen(false)}
+          aria-hidden="true"
+          className={`md:hidden fixed inset-x-0 top-11 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-[35] bg-black/55 backdrop-blur-[2px] transition-[opacity,visibility] duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isSidebarOpen
+              ? 'opacity-100 visible pointer-events-auto'
+              : 'opacity-0 invisible pointer-events-none'
+          }`}
+        />
+
+        <div
+          ref={mobileDrawerRef}
+          inert={!isSidebarOpen ? true : undefined}
+          aria-hidden={!isSidebarOpen}
+          className={`shrink-0 flex overflow-hidden will-change-transform max-md:touch-pan-y max-md:fixed max-md:left-0 max-md:top-11 max-md:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] max-md:z-40 max-md:w-[min(88vw,400px)] max-md:shadow-[20px_0_48px_-12px_rgba(0,0,0,0.72)] max-md:transition-[transform,visibility] max-md:duration-[340ms] max-md:ease-[cubic-bezier(0.22,1,0.36,1)] md:transition-[width] md:duration-[340ms] md:ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isSidebarOpen
+              ? 'max-md:translate-x-0 max-md:visible max-md:pointer-events-auto md:w-[400px] lg:w-[440px]'
+              : 'max-md:-translate-x-full max-md:invisible max-md:pointer-events-none md:w-0 md:pointer-events-none'
+          }`}
+        >
+          <div
+            className={`w-full md:w-[400px] lg:w-[440px] h-full shrink-0 md:transition-[transform,opacity] md:duration-[340ms] md:ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              isSidebarOpen
+                ? 'md:translate-x-0 md:opacity-100'
+                : 'md:-translate-x-5 md:opacity-0'
+            }`}
+          >
             <AiChatSidebar
               currentYear={currentYear}
               selectedDate={selectedDate}
@@ -2548,13 +2878,21 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
               onApplyResponse={(res) => {
                 if (res.actionType === 'QUERY_EVENTS') {
                   setViewMode('agenda');
+                  if (typeof window !== 'undefined' && window.innerWidth < 768) {
+                    setIsSidebarOpen(false);
+                  }
                 }
                 handleApplyAgentResponse(res);
               }}
               onPatchEventsLocations={handlePatchEventsLocations}
               onCreateEventFromVenue={handleCreateEventFromVenue}
               onAddGroundedSuggestion={handleCreateEventFromGroundedSuggestion}
-              onJumpToDate={jumpToDate}
+              onJumpToDate={(date) => {
+                jumpToDate(date);
+                if (typeof window !== 'undefined' && window.innerWidth < 768) {
+                  setIsSidebarOpen(false);
+                }
+              }}
               onUpdateTimeSlot={handleUpdateTimeSlot}
               showToast={showToast}
               projects={projects}
@@ -2562,11 +2900,12 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
               selectedProjectIds={selectedProjectIds}
               externalPromptRequest={externalPromptRequest}
               onConsumeExternalPrompt={() => setExternalPromptRequest(null)}
+              onCloseMobile={() => setIsSidebarOpen(false)}
             />
           </div>
         </div>
 
-        <main className="flex-1 min-w-0 h-full flex flex-col overflow-hidden bg-[#0e1017]">
+        <main className="flex-1 min-w-0 h-full flex flex-col overflow-hidden bg-[var(--bg-surface)] transition-colors duration-150">
           {viewMode === 'month' && (
             <div className="flex-1 h-full overflow-hidden flex flex-col">
               <MonthGridView
@@ -2643,7 +2982,11 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
               <React.Suspense
                 fallback={
                   <div className="flex-1 bg-[#0c0e14] flex items-center justify-center text-xs text-neutral-500">
-                    공정 런시트 불러오는 중...
+                    {lt(
+                      '공정 런시트 불러오는 중...',
+                      'Loading operations runsheet...',
+                      '工程表を読み込み中...'
+                    )}
                   </div>
                 }
               >
@@ -2685,6 +3028,99 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
         </main>
       </div>
 
+      {/* 2-2. 모바일 엄지 영역 하단 고정 네비게이션 바 (< md) */}
+      <nav
+        aria-label={lt('모바일 캘린더 뷰 전환 및 일정 등록', 'Mobile Calendar Navigation', 'モバイルカレンダーナビゲーション')}
+        className="md:hidden shrink-0 h-14 pb-[env(safe-area-inset-bottom)] bg-[var(--bg-surface)]/95 backdrop-blur-xl border-t border-[var(--border-subtle)] grid grid-cols-5 items-center px-1.5 z-30 select-none"
+      >
+        <button
+          type="button"
+          onClick={() => {
+            setViewMode('month');
+            setIsSidebarOpen(false);
+          }}
+          aria-pressed={viewMode === 'month'}
+          className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-lg transition-colors cursor-pointer ${
+            viewMode === 'month' && !isSidebarOpen
+              ? 'text-[var(--text-primary)] font-semibold'
+              : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] font-normal'
+          }`}
+        >
+          <CalendarDays className="w-[18px] h-[18px]" strokeWidth={viewMode === 'month' ? 2 : 1.6} />
+          <span className="text-[10.5px] leading-none tracking-tight">
+            {t('calendar.viewMonth', '월')}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setViewMode('week');
+            setIsSidebarOpen(false);
+          }}
+          aria-pressed={viewMode === 'week'}
+          className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-lg transition-colors cursor-pointer ${
+            viewMode === 'week' && !isSidebarOpen
+              ? 'text-[var(--text-primary)] font-semibold'
+              : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] font-normal'
+          }`}
+        >
+          <CalendarRange className="w-[18px] h-[18px]" strokeWidth={viewMode === 'week' ? 2 : 1.6} />
+          <span className="text-[10.5px] leading-none tracking-tight">
+            {t('calendar.viewWeek', '주')}
+          </span>
+        </button>
+
+        <div className="flex items-center justify-center">
+          <button
+            type="button"
+            onClick={() => handleOpenCreateEvent()}
+            aria-label={t('common.newEvent', '새 일정 등록')}
+            className="h-9 w-12 rounded-xl bg-white text-neutral-950 hover:bg-neutral-200 active:scale-[0.97] shadow-sm flex items-center justify-center transition-all cursor-pointer"
+          >
+            <Plus className="w-[19px] h-[19px]" strokeWidth={2.2} />
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setViewMode('agenda');
+            setIsSidebarOpen(false);
+          }}
+          aria-pressed={viewMode === 'agenda'}
+          className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-lg transition-colors cursor-pointer ${
+            viewMode === 'agenda' && !isSidebarOpen
+              ? 'text-[var(--text-primary)] font-semibold'
+              : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] font-normal'
+          }`}
+        >
+          <Calendar className="w-[18px] h-[18px]" strokeWidth={viewMode === 'agenda' ? 2 : 1.6} />
+          <span className="text-[10.5px] leading-none tracking-tight">
+            {t('calendar.viewDay', '일')}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setViewMode('ops');
+            setIsSidebarOpen(false);
+          }}
+          aria-pressed={viewMode === 'ops'}
+          className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-lg transition-colors cursor-pointer ${
+            viewMode === 'ops' && !isSidebarOpen
+              ? 'text-[var(--text-primary)] font-semibold'
+              : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] font-normal'
+          }`}
+        >
+          <ListChecks className="w-[18px] h-[18px]" strokeWidth={viewMode === 'ops' ? 2 : 1.6} />
+          <span className="text-[10.5px] leading-none tracking-tight">
+            {t('calendar.viewOps', '공정')}
+          </span>
+        </button>
+      </nav>
+
       {/* 온디맨드 로딩 모달 클러스터: 필요 시에만 비동기 로드 */}
       <React.Suspense fallback={null}>
         {/* 3. 삭제 확인 모달 (일정 & 프로젝트 공용) */}
@@ -2700,32 +3136,34 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
         onClose={() => setDeleteModalState((prev) => ({ ...prev, isOpen: false }))}
       />
 
-      {/* 4. 일정 상세 모달 */}
-      {viewMode !== 'agenda' && viewMode !== 'ops' && (
-        <EventDetailModal
-          event={selectedEvent}
-          viewerTimeZone={tzPrefs.viewerTimeZone}
-          projects={projects}
-          onUpdateProject={handleUpdateEventProject}
-          onUpdateTimeZone={handleUpdateEventTimeZone}
-          onUpdateLocation={handleUpdateEventLocation}
-          onUpdateEventFields={handleUpdateEventFields}
-          onAddChecklistItem={handleAddChecklistItem}
-          onUpdateChecklistItemText={handleUpdateChecklistItemText}
-          onDeleteChecklistItem={handleDeleteChecklistItem}
-          hasConflict={selectedEventHasConflict}
-          onClose={() => setSelectedEvent(null)}
-          onDelete={(id) => {
-            setSelectedEvent(null);
-            requestDeleteEvent(id);
-          }}
-          onToggleComplete={handleToggleComplete}
-          onToggleChecklistItem={handleToggleChecklistItem}
-          onShare={(ev) => {
-            setSelectedEvent(null);
-            setShareTarget({ kind: 'event', event: ev });
-          }}
-        />
+      {/* 4. 일정 상세 모달 (데스크톱은 월·주 뷰 / 모바일 < lg는 일간 뷰에서도 바텀 시트로 노출) */}
+      {(viewMode === 'month' || viewMode === 'week' || viewMode === 'agenda') && (
+        <div className={viewMode === 'agenda' ? 'lg:hidden' : undefined}>
+          <EventDetailModal
+            event={selectedEvent}
+            viewerTimeZone={tzPrefs.viewerTimeZone}
+            projects={projects}
+            onUpdateProject={handleUpdateEventProject}
+            onUpdateTimeZone={handleUpdateEventTimeZone}
+            onUpdateLocation={handleUpdateEventLocation}
+            onUpdateEventFields={handleUpdateEventFields}
+            onAddChecklistItem={handleAddChecklistItem}
+            onUpdateChecklistItemText={handleUpdateChecklistItemText}
+            onDeleteChecklistItem={handleDeleteChecklistItem}
+            hasConflict={selectedEventHasConflict}
+            onClose={() => setSelectedEvent(null)}
+            onDelete={(id) => {
+              setSelectedEvent(null);
+              requestDeleteEvent(id);
+            }}
+            onToggleComplete={handleToggleComplete}
+            onToggleChecklistItem={handleToggleChecklistItem}
+            onShare={(ev) => {
+              setSelectedEvent(null);
+              setShareTarget({ kind: 'event', event: ev });
+            }}
+          />
+        </div>
       )}
 
       {/* 4-2. 수동 새 일정 빠른 등록 모달 */}
@@ -2786,13 +3224,23 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
         onToggleDualTimeZone={() => {
           if (tzPrefs.secondaryTimeZone) {
             tzPrefs.setSecondaryTimeZone(null);
-            showToast('보조 시간대 표시가 해제되었습니다.');
+            showToast(
+              lt(
+                '보조 시간대 표시가 해제되었습니다.',
+                'Secondary time zone cleared.',
+                '補助時間帯表示を解除しました。'
+              )
+            );
           } else {
             const fallbackSecondary =
               tzPrefs.viewerTimeZone === 'UTC' ? 'Asia/Seoul' : 'UTC';
             tzPrefs.setSecondaryTimeZone(fallbackSecondary);
             showToast(
-              `글로벌 보조 시간대(${fallbackSecondary === 'UTC' ? 'UTC' : 'KST'}) 듀얼 축이 활성화되었습니다.`
+              lt(
+                `글로벌 보조 시간대(${fallbackSecondary === 'UTC' ? 'UTC' : 'KST'}) 듀얼 축이 활성화되었습니다.`,
+                `Dual time zone axis (${fallbackSecondary === 'UTC' ? 'UTC' : 'KST'}) enabled.`,
+                `デュアル時間帯軸（${fallbackSecondary === 'UTC' ? 'UTC' : 'KST'}）を有効にしました。`
+              )
             );
           }
         }}
@@ -2801,8 +3249,16 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
           void setReminderLeadMinutes(lead);
           showToast(
             lead === 0
-              ? '임박 일정 로컬 알림이 해제되었습니다.'
-              : `일정 시작 ${lead}분 전 로컬 알림이 활성화되었습니다.`
+              ? lt(
+                  '임박 일정 로컬 알림이 해제되었습니다.',
+                  'Local event reminders turned off.',
+                  '予定ローカル通知をオフにしました。'
+                )
+              : lt(
+                  `일정 시작 ${lead}분 전 로컬 알림이 활성화되었습니다.`,
+                  `Local reminder set for ${lead}m before events.`,
+                  `予定開始 ${lead}分前のローカル通知を有効にしました。`
+                )
           );
         }}
         notificationSummaryLabel={reminders.summaryLabel}
@@ -2811,7 +3267,13 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
         onInstallPwa={() => {
           void pwaInstall.install().then((accepted) => {
             if (accepted) {
-              showToast('오프라인 현장 앱 설치가 완료되었습니다.');
+              showToast(
+                lt(
+                  '오프라인 현장 앱 설치가 완료되었습니다.',
+                  'Offline field app installed.',
+                  'オフラインアプリのインストールが完了しました。'
+                )
+              );
             }
           });
         }}
@@ -2994,7 +3456,12 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
             kind: resolvedKind,
             shareKind: existing?.shareKind,
             localTitle:
-              existing?.localTitle || `협업 룸 (${rm.roomId.slice(-6)})`,
+              existing?.localTitle ||
+              lt(
+                `협업 룸 (${rm.roomId.slice(-6)})`,
+                `Collab Room (${rm.roomId.slice(-6)})`,
+                `コラボルーム (${rm.roomId.slice(-6)})`
+              ),
             isE2ee: Boolean(rm.roomKeyBase64Url || existing?.isE2ee),
             roomKeyBase64Url: rm.roomKeyBase64Url || existing?.roomKeyBase64Url,
             hostSecret: rm.hostSecret || existing?.hostSecret,
@@ -3022,7 +3489,13 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
           collab.upsertSavedRoom({
             roomId,
             kind: existing?.kind || 'proposal',
-            localTitle: existing?.localTitle || `참여 협업 룸 (${roomId.slice(-6)})`,
+            localTitle:
+              existing?.localTitle ||
+              lt(
+                `참여 협업 룸 (${roomId.slice(-6)})`,
+                `Joined Collab Room (${roomId.slice(-6)})`,
+                `参加コラボルーム (${roomId.slice(-6)})`
+              ),
             isE2ee: Boolean(roomKeyBase64Url || existing?.isE2ee),
             roomKeyBase64Url: roomKeyBase64Url || existing?.roomKeyBase64Url,
             hostSecret: existing?.hostSecret,
@@ -3047,7 +3520,13 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
             roomId: docId,
             kind: 'sharepass-crdt',
             shareKind: existing?.shareKind || 'event',
-            localTitle: existing?.localTitle || `E2EE 공동편집 (${docId.slice(-6)})`,
+            localTitle:
+              existing?.localTitle ||
+              lt(
+                `E2EE 공동편집 (${docId.slice(-6)})`,
+                `E2EE Co-Edit (${docId.slice(-6)})`,
+                `E2EE共同編集 (${docId.slice(-6)})`
+              ),
             isE2ee: true,
             roomKeyBase64Url: masterKeyB64u,
             linkedEventId: existing?.linkedEventId,
@@ -3177,7 +3656,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
               className="flex items-center gap-1 text-indigo-400 hover:text-indigo-300 font-semibold pl-2 border-l border-white/10 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>실행 취소</span>
+              <span>{lt('실행 취소', 'Undo', '元に戻す')}</span>
             </button>
           )}
         </div>
@@ -3291,6 +3770,7 @@ const StandaloneYjsSharePassScreen: React.FC<StandaloneYjsSharePassScreenProps> 
 };
 
 export default function App() {
+  const { lt } = useLocaleText();
   const [urlE2eeSharePass, setUrlE2eeSharePass] =
     useState<ParsedE2eeSharePassInvite | null>(() => extractE2eeSharePassFromLocation());
   const [urlCollabInvite, setUrlCollabInvite] = useState<ParsedCollabUrlInvite | null>(() =>
@@ -3744,7 +4224,13 @@ export default function App() {
 
     const session = activeVaultSessionRef.current;
     if (!session || !session.rawDekBytes) {
-      throw new Error('볼트 암호화 세션이 활성화되어 있지 않습니다.');
+      throw new Error(
+        lt(
+          '볼트 암호화 세션이 활성화되어 있지 않습니다.',
+          'Vault encryption session is not active.',
+          'ボルト暗号化セッションが有効ではありません。'
+        )
+      );
     }
 
     const transientDek = new Uint8Array(session.rawDekBytes);
@@ -3754,7 +4240,7 @@ export default function App() {
     } finally {
       zeroOutBytes(transientDek);
     }
-  }, []);
+  }, [lt]);
 
   const handleEnterBrowseWithoutLock = useCallback(() => {
     saveLegalConsent();
@@ -3844,8 +4330,16 @@ export default function App() {
           unlockedBootstrapBundleRef.current = currentBundle;
           setTransitionNotice(
             bioRegistered
-              ? 'AES-256-GCM 볼트 및 생체 인증 잠금 해제가 활성화되었습니다.'
-              : 'AES-256-GCM 볼트 암호화가 활성화되었습니다.'
+              ? lt(
+                  'AES-256-GCM 볼트 및 생체 인증 잠금 해제가 활성화되었습니다.',
+                  'AES-256-GCM Vault and biometric unlock enabled.',
+                  'AES-256-GCMボルトと生体認証ロック解除を有効にしました。'
+                )
+              : lt(
+                  'AES-256-GCM 볼트 암호화가 활성화되었습니다.',
+                  'AES-256-GCM Vault encryption enabled.',
+                  'AES-256-GCMボルト暗号化を有効にしました。'
+                )
           );
           setGateState({
             mode: 'unlocked_vault',
@@ -3859,7 +4353,7 @@ export default function App() {
         }
       }
     },
-    [clearActiveSessionMemory]
+    [clearActiveSessionMemory, lt]
   );
 
   const handleDisableVaultEncryptionInWorkspace = useCallback(
@@ -3867,13 +4361,19 @@ export default function App() {
       clearActiveSessionMemory();
       disableEncryptedVault(currentBundle);
       setIsBiometricEnabled(false);
-      setTransitionNotice('볼트 암호화가 해제되어 일반 모드로 전환되었습니다.');
+      setTransitionNotice(
+        lt(
+          '볼트 암호화가 해제되어 일반 모드로 전환되었습니다.',
+          'Vault encryption disabled; switched to standard mode.',
+          'ボルト暗号化を解除し、通常モードに切り替えました。'
+        )
+      );
       setGateState({
         mode: 'unlocked_browse',
         sessionId: Date.now(),
       });
     },
-    [clearActiveSessionMemory]
+    [clearActiveSessionMemory, lt]
   );
 
   const handleChangeAutoLockMinutes = useCallback((mins: AutoLockMinutesOption) => {
@@ -3884,7 +4384,7 @@ export default function App() {
   if (isDecodingShareUrl) {
     return (
       <div className="h-screen w-screen bg-[#080a10] text-neutral-400 flex items-center justify-center text-xs font-sans">
-        브리핑 패스를 불러오는 중...
+        {lt('브리핑 패스를 불러오는 중...', 'Loading briefing pass...', 'ブリーフィングパスを読み込み中...')}
       </div>
     );
   }
@@ -3894,7 +4394,7 @@ export default function App() {
       <React.Suspense
         fallback={
           <div className="h-screen w-screen bg-[#080a10] text-neutral-400 flex items-center justify-center text-xs font-sans">
-            워크스페이스를 불러오는 중...
+            {lt('워크스페이스를 불러오는 중...', 'Loading workspace...', 'ワークスペースを読み込み中...')}
           </div>
         }
       >
@@ -3913,7 +4413,7 @@ export default function App() {
       <React.Suspense
         fallback={
           <div className="h-screen w-screen bg-[#080a10] text-neutral-400 flex items-center justify-center text-xs font-sans">
-            협업 룸을 불러오는 중...
+            {lt('협업 룸을 불러오는 중...', 'Loading collab room...', 'コラボルームを読み込み中...')}
           </div>
         }
       >
@@ -3933,7 +4433,7 @@ export default function App() {
       <React.Suspense
         fallback={
           <div className="h-screen w-screen bg-[#080a10] text-neutral-400 flex items-center justify-center text-xs font-sans">
-            브리핑 패스 불러오는 중...
+            {lt('브리핑 패스 불러오는 중...', 'Loading briefing pass...', 'ブリーフィングパスを読み込み中...')}
           </div>
         }
       >
@@ -3962,8 +4462,16 @@ export default function App() {
         {hasPendingImportAction && gateState.mode === 'locked' && (
           <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[80] px-4 py-2 rounded-xl bg-[#13161f]/95 border border-white/[0.12] text-xs text-neutral-200 shadow-2xl backdrop-blur-md whitespace-nowrap">
             {pendingCollabAction
-              ? '암호화 볼트 잠금을 해제하면 실시간 E2EE 공동편집 일정이 내 워크스페이스에 자동 반영됩니다.'
-              : '암호화 볼트 잠금을 해제하면 공유 브리핑 패스가 내 워크스페이스에 자동 반영됩니다.'}
+              ? lt(
+                  '암호화 볼트 잠금을 해제하면 실시간 E2EE 공동편집 일정이 내 워크스페이스에 자동 반영됩니다.',
+                  'Unlock your encrypted vault to sync the real-time E2EE collaborative schedule.',
+                  '暗号化ボルトのロックを解除すると、E2EE共同編集の予定がワークスペースに自動反映されます。'
+                )
+              : lt(
+                  '암호화 볼트 잠금을 해제하면 공유 브리핑 패스가 내 워크스페이스에 자동 반영됩니다.',
+                  'Unlock your encrypted vault to import the shared briefing pass.',
+                  '暗号化ボルトのロックを解除すると、共有ブリーフィングパスが自動反映されます。'
+                )}
           </div>
         )}
         <VaultIntroGate

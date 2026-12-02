@@ -30,7 +30,7 @@ function escapeIcsText(str: string): string {
  */
 export function generateIcsContent(
   events: CalendarEventItem[],
-  calName = '바이브 행사 캘린더'
+  calName = '바이브 캘린더'
 ): string {
   const now = new Date();
   const dtStamp = now.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';

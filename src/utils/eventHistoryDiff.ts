@@ -1,4 +1,6 @@
 import { CalendarEventItem } from '../types';
+import { pickLocaleText } from '../i18n/useLocaleText';
+import { formatLocalizedEventCategory } from './eventLocalization';
 
 export type EventHistoryActionKind =
   | 'create'
@@ -142,24 +144,32 @@ export function areEventsSnapshotsEqual(
   return true;
 }
 
-function formatSlotShort(ev: CalendarEventItem): string {
+function formatSlotShort(ev: CalendarEventItem, locale?: string): string {
   const shortDate = ev.date.length >= 10 ? ev.date.slice(5) : ev.date;
   const endSuffix =
     ev.endDate && ev.endDate > ev.date ? `~${ev.endDate.slice(5)}` : '';
   if (ev.isAllDay) {
-    return `${shortDate}${endSuffix} 종일`;
+    return `${shortDate}${endSuffix} ${pickLocaleText('종일', 'All Day', '終日', locale)}`;
   }
   return `${shortDate}${endSuffix} ${ev.startTime}~${ev.endTime}`;
 }
 
 export function describeEventFieldChanges(
   before: CalendarEventItem,
-  after: CalendarEventItem
+  after: CalendarEventItem,
+  locale?: string
 ): string {
+  const p = (ko: string, en: string, ja: string) => pickLocaleText(ko, en, ja, locale);
   const diffs: string[] = [];
 
   if (before.title !== after.title) {
-    diffs.push(`제목 '${before.title}' → '${after.title}'`);
+    diffs.push(
+      p(
+        `제목 '${before.title}' → '${after.title}'`,
+        `Title '${before.title}' → '${after.title}'`,
+        `タイトル '${before.title}' → '${after.title}'`
+      )
+    );
   }
 
   if (
@@ -169,19 +179,34 @@ export function describeEventFieldChanges(
     before.endTime !== after.endTime ||
     before.isAllDay !== after.isAllDay
   ) {
-    diffs.push(`${formatSlotShort(before)} → ${formatSlotShort(after)}`);
+    diffs.push(`${formatSlotShort(before, locale)} → ${formatSlotShort(after, locale)}`);
   }
 
   if (before.category !== after.category) {
-    diffs.push(`분류 ${before.category} → ${after.category}`);
+    const bCat = formatLocalizedEventCategory(before.category, locale);
+    const aCat = formatLocalizedEventCategory(after.category, locale);
+    diffs.push(
+      p(`분류 ${bCat} → ${aCat}`, `Category ${bCat} → ${aCat}`, `カテゴリー ${bCat} → ${aCat}`)
+    );
   }
 
   if (before.projectId !== after.projectId) {
-    diffs.push(after.projectId ? '소속 프로젝트 변경' : '프로젝트 연결 해제');
+    diffs.push(
+      after.projectId
+        ? p('소속 프로젝트 변경', 'Project changed', 'プロジェクト変更')
+        : p('프로젝트 연결 해제', 'Project unlinked', 'プロジェクト解除')
+    );
   }
 
   if (before.timeZone !== after.timeZone) {
-    diffs.push(`시간대 ${before.timeZone || '기본'} → ${after.timeZone || '기본'}`);
+    const defLabel = p('기본', 'Default', 'デフォルト');
+    diffs.push(
+      p(
+        `시간대 ${before.timeZone || defLabel} → ${after.timeZone || defLabel}`,
+        `Zone ${before.timeZone || defLabel} → ${after.timeZone || defLabel}`,
+        `時間帯 ${before.timeZone || defLabel} → ${after.timeZone || defLabel}`
+      )
+    );
   }
 
   if (
@@ -192,10 +217,10 @@ export function describeEventFieldChanges(
   ) {
     diffs.push(
       after.location
-        ? `장소 '${after.location}'`
+        ? p(`장소 '${after.location}'`, `Location '${after.location}'`, `場所 '${after.location}'`)
         : after.locationAddress
-        ? '상세 주소 수정'
-        : '장소 정보 비움'
+        ? p('상세 주소 수정', 'Address updated', '住所を更新')
+        : p('장소 정보 비움', 'Location cleared', '場所を削除')
     );
   }
 
@@ -203,11 +228,15 @@ export function describeEventFieldChanges(
     before.locationPhone !== after.locationPhone ||
     before.locationMobilePhone !== after.locationMobilePhone
   ) {
-    diffs.push('장소 전화번호 수정');
+    diffs.push(p('장소 전화번호 수정', 'Venue phone updated', '連絡先を更新'));
   }
 
   if (before.content !== after.content) {
-    diffs.push(after.content ? '상세 메모 수정' : '상세 메모 비움');
+    diffs.push(
+      after.content
+        ? p('상세 메모 수정', 'Notes updated', 'メモを更新')
+        : p('상세 메모 비움', 'Notes cleared', 'メモを削除')
+    );
   }
 
   if (
@@ -215,14 +244,22 @@ export function describeEventFieldChanges(
     before.recurrence?.until !== after.recurrence?.until ||
     before.recurrence?.count !== after.recurrence?.count
   ) {
-    diffs.push(after.recurrence ? '반복 주기 설정' : '반복 해제');
+    diffs.push(
+      after.recurrence
+        ? p('반복 주기 설정', 'Recurrence updated', '繰り返し設定')
+        : p('반복 해제', 'Recurrence removed', '繰り返し解除')
+    );
   }
 
   if (
     Boolean(before.isCompleted) !== Boolean(after.isCompleted) ||
     !areStringArraysEqual(before.completedDates, after.completedDates)
   ) {
-    diffs.push(after.isCompleted ? '완료 처리' : '완료 상태 변경');
+    diffs.push(
+      after.isCompleted
+        ? p('완료 처리', 'Marked completed', '完了処理')
+        : p('완료 상태 변경', 'Completion toggled', '完了状態変更')
+    );
   }
 
   if (!areChecklistsEqual(before.checklist, after.checklist)) {
@@ -230,25 +267,49 @@ export function describeEventFieldChanges(
     const afterDone = (after.checklist || []).filter((c) => c.done).length;
     const beforeTotal = (before.checklist || []).length;
     const afterTotal = (after.checklist || []).length;
-    diffs.push(`체크리스트 ${beforeDone}/${beforeTotal} → ${afterDone}/${afterTotal}`);
+    diffs.push(
+      p(
+        `체크리스트 ${beforeDone}/${beforeTotal} → ${afterDone}/${afterTotal}`,
+        `Checklist ${beforeDone}/${beforeTotal} → ${afterDone}/${afterTotal}`,
+        `チェックリスト ${beforeDone}/${beforeTotal} → ${afterDone}/${afterTotal}`
+      )
+    );
   }
 
   if (!areReminderArraysEqual(before.reminderMinutes, after.reminderMinutes)) {
     if (after.reminderMinutes === undefined) {
-      diffs.push('알림 기본 설정 복원');
+      diffs.push(p('알림 기본 설정 복원', 'Default alerts restored', 'デフォルト通知に復元'));
     } else if (after.reminderMinutes.length === 0) {
-      diffs.push('개별 알림 해제');
+      diffs.push(p('개별 알림 해제', 'Custom alerts off', '個別通知オフ'));
     } else {
-      diffs.push(`개별 알림 ${after.reminderMinutes.map((m) => (m === 0 ? '정각' : `${m}분 전`)).join('·')}`);
+      const listStr = after.reminderMinutes
+        .map((m) =>
+          m === 0
+            ? p('정각', 'On time', '定刻')
+            : p(`${m}분 전`, `${m}m before`, `${m}分前`)
+        )
+        .join('·');
+      diffs.push(
+        p(`개별 알림 ${listStr}`, `Custom alerts ${listStr}`, `個別通知 ${listStr}`)
+      );
     }
   }
 
-  return diffs.slice(0, 2).join(' · ') || '세부 항목 변경';
+  return diffs.slice(0, 2).join(' · ') || p('세부 항목 변경', 'Details updated', '詳細を更新');
 }
 
-export function formatHistoryTimestamp(isoString: string): string {
+export function formatHistoryTimestamp(isoString: string, locale?: string): string {
   const dt = new Date(isoString);
   if (Number.isNaN(dt.getTime())) return '';
+  if (locale) {
+    const tag = locale.startsWith('en') ? 'en-US' : locale.startsWith('ja') ? 'ja-JP' : 'ko-KR';
+    return new Intl.DateTimeFormat(tag, {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    }).format(dt);
+  }
   const hh = String(dt.getHours()).padStart(2, '0');
   const mm = String(dt.getMinutes()).padStart(2, '0');
   const ss = String(dt.getSeconds()).padStart(2, '0');

@@ -1,5 +1,5 @@
 import React from 'react';
-import { useTranslation } from 'react-i18next';
+import { useLocaleText } from '../../i18n/useLocaleText';
 import { AlertTriangle, CheckCircle, Circle, Lock } from 'lucide-react';
 import { CalendarEventItem } from '../../types';
 import { ResolvedEventTiming } from '../../shared/timeZoneUtils';
@@ -66,8 +66,8 @@ const LuxuryEventBlockComponent: React.FC<LuxuryEventBlockProps> = ({
   onClick,
   onToggleComplete,
 }) => {
-  const { i18n } = useTranslation();
-  const localizedTitle = formatLocalizedEventTitle(event, { locale: i18n.language });
+  const { lang, lt } = useLocaleText();
+  const localizedTitle = formatLocalizedEventTitle(event, { locale: lang });
   const proj = theme.project;
   const isCompleted = Boolean(event.isCompleted);
   const isReadOnlyExternal = Boolean(event.externalSync?.readOnly);
@@ -82,8 +82,8 @@ const LuxuryEventBlockComponent: React.FC<LuxuryEventBlockProps> = ({
   const { total: checklistTotal, done: checklistDone } = getEventChecklistStats(event);
 
   if (variant === 'inspector') {
-    const primaryTime = formatLocalizedEventTimeRange(event, i18n.language, timing);
-    const secondaryZone = formatSecondaryZoneLabel(event, timing);
+    const primaryTime = formatLocalizedEventTimeRange(event, lang, timing);
+    const secondaryZone = formatSecondaryZoneLabel(event, timing, lang);
 
     return (
       <div
@@ -131,7 +131,9 @@ const LuxuryEventBlockComponent: React.FC<LuxuryEventBlockProps> = ({
                   ·
                 </span>
                 <span className="font-normal tracking-[0.025em] text-white/75 shrink-0">
-                  {isMaskedExternal ? `${externalProviderShort} 마스킹` : externalProviderShort}
+                  {isMaskedExternal
+                    ? `${externalProviderShort} ${lt('마스킹', 'Masked', 'マスク')}`
+                    : externalProviderShort}
                 </span>
               </>
             )}
@@ -181,7 +183,11 @@ const LuxuryEventBlockComponent: React.FC<LuxuryEventBlockProps> = ({
               onToggleComplete(event.id);
             }}
             className="relative z-10 mt-0.5 text-white/60 hover:text-emerald-300 transition-colors cursor-pointer shrink-0"
-            title={isCompleted ? '완료 해제' : '완료 표시'}
+            title={
+              isCompleted
+                ? lt('완료 해제', 'Mark incomplete', '完了を解除')
+                : lt('완료 표시', 'Mark complete', '完了にする')
+            }
           >
             {isCompleted ? (
               <CheckCircle className="w-4 h-4 text-emerald-300" />
@@ -206,7 +212,7 @@ const LuxuryEventBlockComponent: React.FC<LuxuryEventBlockProps> = ({
   const resolvedEnd = displayEndTime ?? timing?.localEndTime ?? event.endTime;
   const primaryRangeText = `${resolvedStart} – ${resolvedEnd}`;
   const secondaryZoneText = !isMovedInSameDate
-    ? formatSecondaryZoneLabel(event, timing)
+    ? formatSecondaryZoneLabel(event, timing, lang)
     : null;
 
   const paddingClasses = isCompactBlock
@@ -249,7 +255,7 @@ const LuxuryEventBlockComponent: React.FC<LuxuryEventBlockProps> = ({
         <div
           onMouseDown={onResizeTopMouseDown}
           className="absolute top-0 left-0 right-0 h-2 cursor-ns-resize z-20"
-          title="위로 당겨 시작 시간 조정"
+          title={lt('위로 당겨 시작 시간 조정', 'Drag up to adjust start time', '上にドラッグして開始時刻を調整')}
         />
       )}
 
@@ -305,7 +311,7 @@ const LuxuryEventBlockComponent: React.FC<LuxuryEventBlockProps> = ({
                   {checklistTotal > 0 && (
                     <span
                       className="text-[10.5px] font-medium tracking-[0.04em] text-white/75 tabular-nums"
-                      title={`체크리스트 ${checklistDone}/${checklistTotal}`}
+                      title={`${lt('체크리스트', 'Checklist', 'チェックリスト')} ${checklistDone}/${checklistTotal}`}
                     >
                       {checklistDone}/{checklistTotal}
                     </span>
@@ -371,7 +377,7 @@ const LuxuryEventBlockComponent: React.FC<LuxuryEventBlockProps> = ({
         <div
           onMouseDown={onResizeBottomMouseDown}
           className="absolute bottom-0 left-0 right-0 h-2 cursor-ns-resize z-20"
-          title="아래로 당겨 종료 시간 조정"
+          title={lt('아래로 당겨 종료 시간 조정', 'Drag down to adjust end time', '下にドラッグして終了時刻を調整')}
         />
       )}
     </div>

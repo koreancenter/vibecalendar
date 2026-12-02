@@ -9,6 +9,7 @@ import {
 } from '../../shared/icsSyncCodec';
 import { parseRruleToRecurrenceRule, recurrenceRuleToRruleString } from '../../shared/recurrenceUtils';
 import { detectBrowserTimeZone, formatClockInTimeZone } from '../../shared/timeZoneUtils';
+import { pickLocaleText } from '../../i18n/useLocaleText';
 
 /**
  * Least-Privilege Google Calendar API Scopes (1P Workspace Integration)
@@ -95,7 +96,15 @@ function ensureGsiScriptLoaded(): Promise<void> {
         'error',
         () => {
           gsiScriptPromise = null;
-          reject(new Error('Google Identity Services 스크립트를 불러오지 못했습니다.'));
+          reject(
+            new Error(
+              pickLocaleText(
+                'Google Identity Services 스크립트를 불러오지 못했습니다.',
+                'Failed to load the Google Identity Services script.',
+                'Google Identity Services スクリプトを読み込めませんでした。'
+              )
+            )
+          );
         },
         { once: true }
       );
@@ -109,7 +118,15 @@ function ensureGsiScriptLoaded(): Promise<void> {
     script.onload = () => resolve();
     script.onerror = () => {
       gsiScriptPromise = null;
-      reject(new Error('Google Identity Services 스크립트를 불러오지 못했습니다.'));
+      reject(
+        new Error(
+          pickLocaleText(
+            'Google Identity Services 스크립트를 불러오지 못했습니다.',
+            'Failed to load the Google Identity Services script.',
+            'Google Identity Services スクリプトを読み込めませんでした。'
+          )
+        )
+      );
     };
     document.head.appendChild(script);
   });
@@ -130,14 +147,24 @@ export async function signInWithGoogleCalendar(): Promise<GoogleAuthResult> {
   const clientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
   if (!clientId) {
     throw new Error(
-      'VITE_GOOGLE_CLIENT_ID 환경변수가 설정되어 있지 않습니다. AI Studio 환경변수에 Google OAuth 웹 클라이언트 ID를 등록해 주세요.'
+      pickLocaleText(
+        'VITE_GOOGLE_CLIENT_ID 환경변수가 설정되어 있지 않습니다. AI Studio 환경변수에 Google OAuth 웹 클라이언트 ID를 등록해 주세요.',
+        'VITE_GOOGLE_CLIENT_ID is not configured. Please add your Google OAuth Web Client ID to the environment variables.',
+        'VITE_GOOGLE_CLIENT_ID 環境変数が設定されていません。Google OAuth Web クライアント ID を登録してください。'
+      )
     );
   }
 
   await ensureGsiScriptLoaded();
   const oauth2 = window.google?.accounts?.oauth2;
   if (!oauth2) {
-    throw new Error('Google OAuth 클라이언트를 초기화할 수 없습니다.');
+    throw new Error(
+      pickLocaleText(
+        'Google OAuth 클라이언트를 초기화할 수 없습니다.',
+        'Unable to initialize the Google OAuth client.',
+        'Google OAuth クライアントを初期化できませんでした。'
+      )
+    );
   }
 
   const tokenResult = await new Promise<{ accessToken: string; expiresIn: number }>(
@@ -150,7 +177,13 @@ export async function signInWithGoogleCalendar(): Promise<GoogleAuthResult> {
           if (resp.error || !resp.access_token) {
             reject(
               new Error(
-                resp.error_description || resp.error || 'Google 인증이 취소되었거나 거부되었습니다.'
+                resp.error_description ||
+                  resp.error ||
+                  pickLocaleText(
+                    'Google 인증이 취소되었거나 거부되었습니다.',
+                    'Google authentication was cancelled or denied.',
+                    'Google 認証がキャンセルまたは拒否されました。'
+                  )
               )
             );
             return;
@@ -164,8 +197,17 @@ export async function signInWithGoogleCalendar(): Promise<GoogleAuthResult> {
           reject(
             new Error(
               err.type === 'popup_closed'
-                ? 'Google 로그인 팝업 창이 닫혔습니다.'
-                : err.message || 'Google 로그인 팝업을 열지 못했습니다.'
+                ? pickLocaleText(
+                    'Google 로그인 팝업 창이 닫혔습니다.',
+                    'The Google sign-in popup window was closed.',
+                    'Google ログインのポップアップウィンドウが閉じられました。'
+                  )
+                : err.message ||
+                    pickLocaleText(
+                      'Google 로그인 팝업을 열지 못했습니다.',
+                      'Failed to open the Google sign-in popup.',
+                      'Google ログインのポップアップを開けませんでした。'
+                    )
             )
           );
         },
@@ -205,7 +247,13 @@ export async function signInWithGoogleCalendar(): Promise<GoogleAuthResult> {
 export async function listGoogleCalendars(accessToken?: string) {
   const token = accessToken || getCachedGoogleAccessToken();
   if (!token) {
-    throw new Error('Google Calendar 액세스 토큰이 만료되었습니다. 다시 로그인해 주세요.');
+    throw new Error(
+      pickLocaleText(
+        'Google Calendar 액세스 토큰이 만료되었습니다. 다시 로그인해 주세요.',
+        'Google Calendar access token expired. Please sign in again.',
+        'Google カレンダーのアクセストークンが期限切れです。再ログインしてください。'
+      )
+    );
   }
 
   const res = await fetch(
@@ -217,7 +265,13 @@ export async function listGoogleCalendars(accessToken?: string) {
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {
     if (res.status === 401) clearCachedGoogleAccessToken(false);
-    throw new Error(`Google 캘린더 목록 조회 실패 (HTTP ${res.status})`);
+    throw new Error(
+      pickLocaleText(
+        `Google 캘린더 목록 조회 실패 (HTTP ${res.status})`,
+        `Failed to fetch Google Calendar list (HTTP ${res.status})`,
+        `Google カレンダー一覧の取得に失敗しました (HTTP ${res.status})`
+      )
+    );
   }
 
   const items = Array.isArray(data.items) ? (data.items as Array<Record<string, unknown>>) : [];
@@ -226,7 +280,11 @@ export async function listGoogleCalendars(accessToken?: string) {
     const canWrite = accessRole === 'owner' || accessRole === 'writer';
     return {
       remoteCalendarId: String(c.id || ''),
-      name: String(c.summaryOverride || c.summary || 'Google 캘린더'),
+      name: String(
+        c.summaryOverride ||
+          c.summary ||
+          pickLocaleText('Google 캘린더', 'Google Calendar', 'Google カレンダー')
+      ),
       color: typeof c.backgroundColor === 'string' ? c.backgroundColor : '#3b82f6',
       readOnlyRemote: !canWrite,
       isPrimary: Boolean(c.primary),
@@ -287,7 +345,13 @@ export async function pullGoogleCalendarDelta(params: {
 }> {
   const token = getCachedGoogleAccessToken();
   if (!token) {
-    throw new Error('Google Calendar 인증 세션이 만료되었습니다. 다시 로그인해 주세요.');
+    throw new Error(
+      pickLocaleText(
+        'Google Calendar 인증 세션이 만료되었습니다. 다시 로그인해 주세요.',
+        'Google Calendar session expired. Please sign in again.',
+        'Google カレンダーの認証セッションが期限切れです。再ログインしてください。'
+      )
+    );
   }
 
   const safeZone = resolveSafeIanaTimeZone(params.viewerTimeZone) || detectBrowserTimeZone() || 'UTC';
@@ -336,7 +400,13 @@ export async function pullGoogleCalendarDelta(params: {
     const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (!res.ok) {
       if (res.status === 401) clearCachedGoogleAccessToken(false);
-      throw new Error(`Google 일정 동기화 실패 (HTTP ${res.status})`);
+      throw new Error(
+        pickLocaleText(
+          `Google 일정 동기화 실패 (HTTP ${res.status})`,
+          `Google Calendar event sync failed (HTTP ${res.status})`,
+          `Google 予定の同期に失敗しました (HTTP ${res.status})`
+        )
+      );
     }
 
     const items = Array.isArray(data.items) ? (data.items as Array<Record<string, unknown>>) : [];
@@ -354,7 +424,10 @@ export async function pullGoogleCalendarDelta(params: {
           remoteUid: id,
           remoteIcalUid: typeof raw.iCalUID === 'string' ? raw.iCalUID : undefined,
           status: 'cancelled',
-          title: String(raw.summary || '취소된 일정'),
+          title: String(
+            raw.summary ||
+              pickLocaleText('취소된 일정', 'Cancelled Event', 'キャンセルされた予定')
+          ),
           date: '1970-01-01',
           startTime: '09:00',
           endTime: '10:00',
@@ -428,7 +501,9 @@ export async function pullGoogleCalendarDelta(params: {
         remoteIcalUid: typeof raw.iCalUID === 'string' ? raw.iCalUID : undefined,
         remoteEtag: typeof raw.etag === 'string' ? raw.etag : undefined,
         status: 'confirmed',
-        title: String(raw.summary || '제목 없음'),
+        title: String(
+          raw.summary || pickLocaleText('제목 없음', 'Untitled Event', '無題の予定')
+        ),
         date,
         endDate,
         startTime,
@@ -475,7 +550,13 @@ export async function pushGoogleCalendarMutations(params: {
 }) {
   const token = getCachedGoogleAccessToken();
   if (!token) {
-    throw new Error('Google Calendar 인증 세션이 만료되었습니다. 다시 로그인해 주세요.');
+    throw new Error(
+      pickLocaleText(
+        'Google Calendar 인증 세션이 만료되었습니다. 다시 로그인해 주세요.',
+        'Google Calendar session expired. Please sign in again.',
+        'Google カレンダーの認証セッションが期限切れです。再ログインしてください。'
+      )
+    );
   }
 
   const results: Array<{
@@ -512,7 +593,11 @@ export async function pushGoogleCalendarMutations(params: {
           remoteUid: item.remoteUid,
           ok: false,
           conflict: true,
-          error: 'Google Calendar 원격 버전 충돌 (HTTP 412)',
+          error: pickLocaleText(
+            'Google Calendar 원격 버전 충돌 (HTTP 412)',
+            'Google Calendar remote version conflict (HTTP 412)',
+            'Google カレンダーのリモートバージョン競合 (HTTP 412)'
+          ),
         });
         continue;
       }
@@ -599,7 +684,11 @@ export async function pushGoogleCalendarMutations(params: {
         remoteUid: item.remoteUid || '',
         ok: false,
         conflict: true,
-        error: 'Google Calendar 원격 버전 충돌 (HTTP 412)',
+        error: pickLocaleText(
+          'Google Calendar 원격 버전 충돌 (HTTP 412)',
+          'Google Calendar remote version conflict (HTTP 412)',
+          'Google カレンダーのリモートバージョン競合 (HTTP 412)'
+        ),
       });
       continue;
     }

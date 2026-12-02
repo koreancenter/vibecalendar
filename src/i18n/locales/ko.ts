@@ -23,6 +23,8 @@ export const ko = {
     notifications: '알림 설정',
     collab: '라이브 협업',
     language: '언어',
+    languageAuto: '자동',
+    languageAutoSystem: '시스템 언어 자동 연동',
     languageKo: '한국어',
     languageEn: 'English',
     languageJa: '日本語',

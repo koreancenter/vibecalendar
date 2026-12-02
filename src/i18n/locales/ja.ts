@@ -23,6 +23,8 @@ export const ja = {
     notifications: '通知設定',
     collab: '共同作業',
     language: '言語',
+    languageAuto: '自動',
+    languageAutoSystem: 'OS・ブラウザと自動連携',
     languageKo: '한국어',
     languageEn: 'English',
     languageJa: '日本語',

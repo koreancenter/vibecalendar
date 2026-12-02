@@ -6,6 +6,7 @@ import {
   normalizeLocalModelOutput,
   prepareLocalPromptPayload,
 } from './localAgentNormalizer';
+import { pickLocaleText } from '../i18n/useLocaleText';
 
 export interface CuratedWebLlmModel {
   id: string;
@@ -149,7 +150,7 @@ export function probeWebGpuDeviceInfo(): Promise<WebGpuDeviceInfo> {
     if (!isWebGpuAvailable()) {
       return {
         available: false,
-        vendorLabel: 'WebGPU 미지원',
+        vendorLabel: pickLocaleText('WebGPU 미지원', 'WebGPU Unsupported', 'WebGPU 非対応'),
         maxBufferMB: 0,
         maxStorageBufferMB: 0,
         ceilingMB: 4096,
@@ -162,7 +163,7 @@ export function probeWebGpuDeviceInfo(): Promise<WebGpuDeviceInfo> {
       if (!adapter) {
         return {
           available: false,
-          vendorLabel: 'GPU 어댑터 없음',
+          vendorLabel: pickLocaleText('GPU 어댑터 없음', 'No GPU Adapter', 'GPU アダプターなし'),
           maxBufferMB: 0,
           maxStorageBufferMB: 0,
           ceilingMB: 4096,
@@ -283,7 +284,13 @@ export async function ensureWebLlmEngine(
   onProgress?: (progress: WebLlmLoadProgress) => void
 ): Promise<MLCEngine> {
   if (!isWebGpuAvailable()) {
-    throw new Error('현재 브라우저 환경에서 WebGPU를 지원하지 않아 WebLLM을 실행할 수 없습니다.');
+    throw new Error(
+      pickLocaleText(
+        '현재 브라우저 환경에서 WebGPU를 지원하지 않아 WebLLM을 실행할 수 없습니다.',
+        'WebGPU is not supported in this browser, so WebLLM cannot run.',
+        '現在のブラウザ環境は WebGPU に対応していないため WebLLM を実行できません。'
+      )
+    );
   }
 
   if (engineInstance && currentLoadedModelId === modelId) {
@@ -349,7 +356,13 @@ export async function ensureWebLlmEngine(
       });
       throw err instanceof Error
         ? err
-        : new Error('WebLLM 모델을 GPU 메모리에 적재하는 중 오류가 발생했습니다.');
+        : new Error(
+            pickLocaleText(
+              'WebLLM 모델을 GPU 메모리에 적재하는 중 오류가 발생했습니다.',
+              'Failed to load the WebLLM model into GPU memory.',
+              'WebLLM モデルを GPU メモリに読み込む際にエラーが発生しました。'
+            )
+          );
     } finally {
       loadingPromise = null;
       loadingTargetModelId = null;
@@ -400,7 +413,13 @@ export async function executeWebLlmAgentCommand(
 
     const rawOutput = completion.choices?.[0]?.message?.content || '';
     if (!rawOutput.trim()) {
-      throw new Error('WebLLM 모델로부터 응답을 생성하지 못했습니다.');
+      throw new Error(
+        pickLocaleText(
+          'WebLLM 모델로부터 응답을 생성하지 못했습니다.',
+          'Failed to generate a response from the WebLLM model.',
+          'WebLLM モデルから応答を生成できませんでした。'
+        )
+      );
     }
 
     return normalizeLocalModelOutput(rawOutput, prompt, context);

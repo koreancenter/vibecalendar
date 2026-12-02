@@ -1,10 +1,14 @@
 import React, { useCallback, useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useLocaleText } from '../i18n/useLocaleText';
 import { Wand2 } from 'lucide-react';
 import { CalendarEventItem, ProjectItem } from '../types';
 import { formatLocalizedDate, getTodayDateString } from '../shared/dateUtils';
 import { hasEventConflict } from '../shared/scheduleUtils';
-import { getTimeZoneMeta, toViewerProjectedEvent } from '../shared/timeZoneUtils';
+import {
+  getLocalizedTimeZoneCity,
+  getTimeZoneMeta,
+  toViewerProjectedEvent,
+} from '../shared/timeZoneUtils';
 import {
   areShallowArraysEqual,
   useCalendarEventViewModels,
@@ -81,11 +85,11 @@ const DayAgendaViewComponent: React.FC<DayAgendaViewProps> = ({
   onOpenCreateEvent,
   onShareEvent,
 }) => {
-  const { t, i18n } = useTranslation();
+  const { t, lang, lt } = useLocaleText();
   const isComparing = comparedProjectIds.length >= 2;
   const dateHeaderLabel = useMemo(
-    () => formatLocalizedDate(selectedDate, i18n.language),
-    [selectedDate, i18n.language]
+    () => formatLocalizedDate(selectedDate, lang),
+    [selectedDate, lang]
   );
   const isToday = selectedDate === getTodayDateString();
 
@@ -107,8 +111,8 @@ const DayAgendaViewComponent: React.FC<DayAgendaViewProps> = ({
     if (!secondaryTimeZone || secondaryTimeZone === viewerTimeZone) return null;
     const sec = getTimeZoneMeta(secondaryTimeZone);
     const pri = getTimeZoneMeta(viewerTimeZone);
-    return `${sec.cityKo} ${sec.shortCode} · ${pri.cityKo} ${pri.shortCode}`;
-  }, [secondaryTimeZone, viewerTimeZone]);
+    return `${getLocalizedTimeZoneCity(sec, lang)} ${sec.shortCode} · ${getLocalizedTimeZoneCity(pri, lang)} ${pri.shortCode}`;
+  }, [secondaryTimeZone, viewerTimeZone, lang]);
 
   const handleSelectCanvasEvent = useCallback(
     (ev: CalendarEventItem) => {
@@ -133,29 +137,43 @@ const DayAgendaViewComponent: React.FC<DayAgendaViewProps> = ({
     <div className="flex-1 flex flex-row h-full overflow-hidden select-none bg-[#0c0e14]">
       {/* 좌측: 일간 타임테이블 메인 영역 */}
       <div className="flex-1 flex flex-col h-full overflow-hidden min-w-0">
-        <div className="h-10 px-4 border-b border-white/[0.06] bg-[#101218] flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2 text-xs whitespace-nowrap">
-            <span className="font-medium text-white tracking-tight tabular-nums">
+        <div className="h-10 px-3 sm:px-4 border-b border-white/[0.06] bg-[#101218] flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2 text-xs whitespace-nowrap min-w-0">
+            <span className="font-medium text-white tracking-tight tabular-nums truncate">
               {dateHeaderLabel}
             </span>
             {isToday && (
               <>
-                <span aria-hidden="true" className="text-neutral-500">
+                <span aria-hidden="true" className="text-neutral-500 shrink-0">
                   ·
                 </span>
-                <span className="text-[11px] text-neutral-200">{t('common.today', '오늘')}</span>
+                <span className="text-[11px] text-neutral-200 shrink-0">{t('common.today', '오늘')}</span>
               </>
             )}
-            <span aria-hidden="true" className="text-neutral-500 hidden sm:inline">
+            <span aria-hidden="true" className="text-neutral-500 hidden sm:inline shrink-0">
               ·
             </span>
-            <span className="text-[11px] text-neutral-300 hidden sm:inline tabular-nums">
-              일정 <strong className="text-white font-medium">{events.length}</strong>건 (시간제{' '}
-              {timedEvents.length} · 종일 {allDayEvents.length})
+            <span className="text-[11px] text-neutral-300 hidden sm:inline tabular-nums shrink-0">
+              {lang === 'en' ? (
+                <>
+                  <strong className="text-white font-medium">{events.length}</strong> events (Timed{' '}
+                  {timedEvents.length} · All-day {allDayEvents.length})
+                </>
+              ) : lang === 'ja' ? (
+                <>
+                  予定 <strong className="text-white font-medium">{events.length}</strong>件 (時間{' '}
+                  {timedEvents.length} · 終日 {allDayEvents.length})
+                </>
+              ) : (
+                <>
+                  일정 <strong className="text-white font-medium">{events.length}</strong>건 (시간제{' '}
+                  {timedEvents.length} · 종일 {allDayEvents.length})
+                </>
+              )}
             </span>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             {dualAxisLegend && (
               <span className="text-[10.5px] font-mono text-sky-300 tabular-nums hidden lg:inline whitespace-nowrap">
                 {dualAxisLegend}
@@ -165,21 +183,36 @@ const DayAgendaViewComponent: React.FC<DayAgendaViewProps> = ({
               <button
                 type="button"
                 onClick={() => onAutoRebalanceDate(selectedDate)}
-                title="겹치는 시간제 일정 및 미완료 지연 일정을 빈 업무 시간대로 자동 재배치합니다"
-                className={`h-7 px-2.5 rounded-md inline-flex items-center gap-1.5 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                title={lt(
+                  '겹치는 시간제 일정 및 미완료 지연 일정을 빈 업무 시간대로 자동 재배치합니다',
+                  'Automatically rebalance overlapping or delayed events into free business hours',
+                  '重複する予定や未完了の遅延予定を空いている営業時間帯に自動再配置します'
+                )}
+                className={`h-7 px-2 sm:px-2.5 rounded-md inline-flex items-center gap-1.5 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   conflictCount > 0
                     ? 'border border-amber-400/35 bg-amber-400/[0.08] text-amber-200 hover:bg-amber-400/[0.15]'
                     : 'border border-white/[0.08] bg-white/[0.03] text-neutral-300 hover:bg-white/[0.07] hover:text-white'
                 }`}
               >
                 <Wand2 className="w-3 h-3 shrink-0" />
-                <span>
-                  {conflictCount > 0 ? `충돌 ${conflictCount}건 자동 재배치` : '공정 자동 재배치'}
+                <span className="sm:hidden">
+                  {conflictCount > 0
+                    ? lt(`충돌 ${conflictCount} 정리`, `Fix ${conflictCount}`, `重複 ${conflictCount}件`)
+                    : lt('자동 재배치', 'Rebalance', '自動再配置')}
+                </span>
+                <span className="hidden sm:inline">
+                  {conflictCount > 0
+                    ? lt(
+                        `충돌 ${conflictCount}건 자동 재배치`,
+                        `Auto-rebalance ${conflictCount} conflicts`,
+                        `重複 ${conflictCount}件を自動再配置`
+                      )
+                    : lt('공정 자동 재배치', 'Auto-rebalance', '工程を自動再配置')}
                 </span>
               </button>
             )}
             <span className="text-[10.5px] text-white/70 tabular-nums tracking-tight hidden xl:inline whitespace-nowrap">
-              15분 단위 드래그 조절
+              {lt('15분 단위 드래그 조절', '15m snap drag', '15分単位ドラッグ')}
             </span>
           </div>
         </div>
@@ -228,29 +261,31 @@ const DayAgendaViewComponent: React.FC<DayAgendaViewProps> = ({
         />
       </div>
 
-      {/* 우측: 일간 인스펙터 패널 */}
-      <DayInspectorPanel
-        selectedDate={selectedDate}
-        events={events}
-        selectedEvent={selectedEvent}
-        viewerTimeZone={viewerTimeZone}
-        onSelectEvent={onSelectEvent}
-        onDeleteEvent={onDeleteEvent}
-        onToggleComplete={onToggleComplete}
-        onToggleChecklistItem={onToggleChecklistItem}
-        onQuickAiPromptForDate={onQuickAiPromptForDate}
-        projects={projects}
-        comparedProjectIds={comparedProjectIds}
-        onUpdateProject={onUpdateProject}
-        onUpdateTimeZone={onUpdateTimeZone}
-        onUpdateLocation={onUpdateLocation}
-        onUpdateEventFields={onUpdateEventFields}
-        onAddChecklistItem={onAddChecklistItem}
-        onUpdateChecklistItemText={onUpdateChecklistItemText}
-        onDeleteChecklistItem={onDeleteChecklistItem}
-        onOpenCreateEvent={onOpenCreateEvent ? (d) => onOpenCreateEvent(d) : undefined}
-        onShareEvent={onShareEvent}
-      />
+      {/* 우측: 일간 인스펙터 패널 (데스크톱 lg 이상에서만 병렬 표시) */}
+      <div className="hidden lg:flex h-full shrink-0">
+        <DayInspectorPanel
+          selectedDate={selectedDate}
+          events={events}
+          selectedEvent={selectedEvent}
+          viewerTimeZone={viewerTimeZone}
+          onSelectEvent={onSelectEvent}
+          onDeleteEvent={onDeleteEvent}
+          onToggleComplete={onToggleComplete}
+          onToggleChecklistItem={onToggleChecklistItem}
+          onQuickAiPromptForDate={onQuickAiPromptForDate}
+          projects={projects}
+          comparedProjectIds={comparedProjectIds}
+          onUpdateProject={onUpdateProject}
+          onUpdateTimeZone={onUpdateTimeZone}
+          onUpdateLocation={onUpdateLocation}
+          onUpdateEventFields={onUpdateEventFields}
+          onAddChecklistItem={onAddChecklistItem}
+          onUpdateChecklistItemText={onUpdateChecklistItemText}
+          onDeleteChecklistItem={onDeleteChecklistItem}
+          onOpenCreateEvent={onOpenCreateEvent ? (d) => onOpenCreateEvent(d) : undefined}
+          onShareEvent={onShareEvent}
+        />
+      </div>
     </div>
   );
 };

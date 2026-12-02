@@ -3,6 +3,7 @@ import {
   HardwareTelemetrySnapshot,
   MetricLoadTone,
 } from '../../hooks/useLocalHardwareMetrics';
+import { useLocaleText } from '../../i18n/useLocaleText';
 
 function getToneStrokeColor(tone: MetricLoadTone): string {
   switch (tone) {
@@ -268,7 +269,7 @@ export const LocalResourceInlineIndicator: React.FC<LocalResourceInlineIndicator
         type="button"
         onClick={onClick}
         title={tooltip}
-        className="group h-7 px-2 rounded-lg hover:bg-white/[0.05] active:bg-white/[0.08] transition-colors duration-150 flex items-center gap-2 cursor-pointer whitespace-nowrap min-w-0"
+        className="group h-7 px-1.5 sm:px-2 rounded-lg hover:bg-white/[0.05] active:bg-white/[0.08] transition-colors duration-150 flex items-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap min-w-0 overflow-hidden"
       >
         {/* VRAM 미터 */}
         <span className="flex items-center gap-1.5 shrink-0">
@@ -292,12 +293,12 @@ export const LocalResourceInlineIndicator: React.FC<LocalResourceInlineIndicator
           </span>
         </span>
 
-        <span aria-hidden="true" className="text-[10px] text-neutral-600 shrink-0">
+        <span aria-hidden="true" className="hidden sm:inline text-[10px] text-neutral-600 shrink-0">
           ·
         </span>
 
         {/* CPU 미터 */}
-        <span className="flex items-center gap-1.5 shrink-0">
+        <span className="hidden sm:flex items-center gap-1.5 shrink-0">
           <span className="text-[10px] font-medium tracking-tight text-neutral-500 group-hover:text-neutral-400 transition-colors">
             CPU
           </span>
@@ -333,11 +334,12 @@ export const LocalResourceTelemetryPanel: React.FC<LocalResourceTelemetryPanelPr
   telemetry,
   onUnloadWebLlm,
 }) => {
+  const { lt } = useLocaleText();
   const isOffline =
     telemetry.connectionState === 'offline' || telemetry.connectionState === 'unsupported';
 
   return (
-    <div className="w-[134px] lg:w-[148px] shrink-0 pl-3 pr-2 py-1.5 border-l border-white/[0.07] flex flex-col justify-between select-none">
+    <div className="w-full md:w-[138px] lg:w-[148px] shrink-0 px-2 pt-2 pb-1.5 mt-1.5 border-t border-white/[0.07] md:mt-0 md:border-t-0 md:border-l md:pl-3 md:pr-2 md:py-1.5 flex flex-col justify-between gap-2 md:gap-0 select-none">
       {/* 상단 엔진 식별자 및 상태 */}
       <div className="flex items-center justify-between gap-1">
         <span className="text-[10px] font-medium text-neutral-400 tracking-tight truncate">
@@ -356,76 +358,83 @@ export const LocalResourceTelemetryPanel: React.FC<LocalResourceTelemetryPanelPr
         </span>
       </div>
 
-      {/* VRAM 섹션 */}
-      <div className="space-y-1.5">
-        <div className="flex items-baseline justify-between gap-1">
-          <span className="text-[10px] font-medium text-neutral-400/90 tracking-tight">
-            VRAM
-          </span>
-          <span
-            className={`text-[11px] font-mono tabular-nums font-medium ${getToneTextClass(
-              telemetry.vram.tone
-            )}`}
-          >
-            {telemetry.vram.displayValue}
-          </span>
-        </div>
-
-        <SegmentedHorologicalBar
-          percent={telemetry.vram.percent}
-          previewPercent={telemetry.vram.previewPercent}
-          tone={telemetry.vram.tone}
-        />
-
-        <div className="flex items-center justify-between gap-1 min-h-[14px]">
-          <span
-            className="text-[10px] text-neutral-500 truncate tabular-nums"
-            title={telemetry.vram.subLabel}
-          >
-            {telemetry.vram.subLabel}
-          </span>
-          {telemetry.canUnloadWebLlm && onUnloadWebLlm && (
-            <button
-              type="button"
-              onClick={onUnloadWebLlm}
-              className="text-[10px] text-neutral-400 hover:text-white underline underline-offset-2 decoration-white/25 hover:decoration-white/70 transition-colors cursor-pointer shrink-0"
-              title="GPU 메모리에서 적재된 WebLLM 모델 해제"
+      {/* 모바일 2열 / 데스크톱 세로 스택 메트릭 */}
+      <div className="grid grid-cols-2 gap-3 md:flex md:flex-col md:flex-1 md:justify-between md:gap-0 md:mt-1.5">
+        {/* VRAM 섹션 */}
+        <div className="space-y-1 md:space-y-1.5 min-w-0">
+          <div className="flex items-baseline justify-between gap-1">
+            <span className="text-[10px] font-medium text-neutral-400/90 tracking-tight">
+              VRAM
+            </span>
+            <span
+              className={`text-[11px] font-mono tabular-nums font-medium truncate ${getToneTextClass(
+                telemetry.vram.tone
+              )}`}
             >
-              비우기
-            </button>
-          )}
+              {telemetry.vram.displayValue}
+            </span>
+          </div>
+
+          <SegmentedHorologicalBar
+            percent={telemetry.vram.percent}
+            previewPercent={telemetry.vram.previewPercent}
+            tone={telemetry.vram.tone}
+          />
+
+          <div className="flex items-center justify-between gap-1 min-h-[14px]">
+            <span
+              className="text-[10px] text-neutral-500 truncate tabular-nums"
+              title={telemetry.vram.subLabel}
+            >
+              {telemetry.vram.subLabel}
+            </span>
+            {telemetry.canUnloadWebLlm && onUnloadWebLlm && (
+              <button
+                type="button"
+                onClick={onUnloadWebLlm}
+                className="text-[10px] text-neutral-400 hover:text-white underline underline-offset-2 decoration-white/25 hover:decoration-white/70 transition-colors cursor-pointer shrink-0"
+                title={lt(
+                  'GPU 메모리에서 적재된 WebLLM 모델 해제',
+                  'Unload WebLLM model from GPU memory',
+                  'GPUメモリからWebLLMモデルを解放'
+                )}
+              >
+                {lt('비우기', 'Unload', '解放')}
+              </button>
+            )}
+          </div>
         </div>
-      </div>
 
-      {/* 중앙 헤어라인 디바이더 */}
-      <div className="h-px bg-gradient-to-r from-white/[0.09] via-white/[0.04] to-transparent" />
+        {/* 중앙 헤어라인 디바이더 */}
+        <div className="hidden md:block h-px bg-gradient-to-r from-white/[0.09] via-white/[0.04] to-transparent" />
 
-      {/* CPU 섹션 */}
-      <div className="space-y-1">
-        <div className="flex items-baseline justify-between gap-1">
-          <span className="text-[10px] font-medium text-neutral-400/90 tracking-tight">
-            CPU
-          </span>
-          <span
-            className={`text-[11px] font-mono tabular-nums font-medium ${getToneTextClass(
-              isOffline ? 'muted' : telemetry.cpu.tone
-            )}`}
+        {/* CPU 섹션 */}
+        <div className="space-y-1 min-w-0">
+          <div className="flex items-baseline justify-between gap-1">
+            <span className="text-[10px] font-medium text-neutral-400/90 tracking-tight">
+              CPU
+            </span>
+            <span
+              className={`text-[11px] font-mono tabular-nums font-medium ${getToneTextClass(
+                isOffline ? 'muted' : telemetry.cpu.tone
+              )}`}
+            >
+              {telemetry.cpu.displayValue}
+            </span>
+          </div>
+
+          <CpuSparkline
+            history={telemetry.cpu.history}
+            isOffline={isOffline}
+            tone={telemetry.cpu.tone}
+          />
+
+          <div
+            className="text-[10px] text-neutral-500 truncate tabular-nums"
+            title={telemetry.cpu.subLabel}
           >
-            {telemetry.cpu.displayValue}
-          </span>
-        </div>
-
-        <CpuSparkline
-          history={telemetry.cpu.history}
-          isOffline={isOffline}
-          tone={telemetry.cpu.tone}
-        />
-
-        <div
-          className="text-[10px] text-neutral-500 truncate tabular-nums"
-          title={telemetry.cpu.subLabel}
-        >
-          {telemetry.cpu.subLabel}
+            {telemetry.cpu.subLabel}
+          </div>
         </div>
       </div>
     </div>

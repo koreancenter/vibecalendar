@@ -21,6 +21,7 @@ import {
   encryptSharedEventFields,
   importCollabRoomKey,
 } from '../utils/collabCrypto';
+import { pickLocaleText } from '../i18n/useLocaleText';
 
 export type CollabConnectionState = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'error';
 
@@ -132,7 +133,14 @@ export function useCollabRoom({
           const errBody = (await res.json().catch(() => ({}))) as { error?: string };
           if (!disposed) {
             setConnectionState('error');
-            setErrorMessage(errBody.error || '요청한 협업 룸을 찾을 수 없습니다.');
+            setErrorMessage(
+              errBody.error ||
+                pickLocaleText(
+                  '요청한 협업 룸을 찾을 수 없습니다.',
+                  'Collaboration room not found.',
+                  '指定されたコラボルームが見つかりません。'
+                )
+            );
           }
           return;
         }

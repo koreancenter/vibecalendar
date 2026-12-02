@@ -4,6 +4,7 @@ import {registerSW} from 'virtual:pwa-register';
 import App from './App.tsx';
 import './index.css';
 import './i18n';
+import {pickLocaleText} from './i18n/useLocaleText';
 
 interface RootErrorBoundaryState {
   error: Error | null;
@@ -25,9 +26,20 @@ class RootErrorBoundary extends Component<{children: ReactNode}, RootErrorBounda
       return (
         <div className="min-h-screen w-screen bg-[#0c0e14] text-neutral-100 flex items-center justify-center p-6 font-sans">
           <div className="w-full max-w-md rounded-2xl border border-white/[0.1] bg-[#13161f] p-6 space-y-4">
-            <h1 className="text-sm font-semibold text-white">화면을 표시하는 중 오류가 발생했습니다</h1>
+            <h1 className="text-sm font-semibold text-white">
+              {pickLocaleText(
+                '화면을 표시하는 중 오류가 발생했습니다',
+                'An error occurred while rendering this screen',
+                '画面の表示中にエラーが発生しました',
+              )}
+            </h1>
             <p className="text-xs text-neutral-400 break-words leading-relaxed">
-              {this.state.error.message || '알 수 없는 렌더링 오류'}
+              {this.state.error.message ||
+                pickLocaleText(
+                  '알 수 없는 렌더링 오류',
+                  'Unknown rendering error',
+                  '不明なレンダリングエラー',
+                )}
             </p>
             <div className="flex items-center gap-2 pt-1">
               <button
@@ -35,14 +47,14 @@ class RootErrorBoundary extends Component<{children: ReactNode}, RootErrorBounda
                 onClick={() => window.location.reload()}
                 className="px-3.5 py-2 rounded-lg bg-white text-neutral-950 text-xs font-medium hover:bg-neutral-200 transition-colors cursor-pointer"
               >
-                새로고침
+                {pickLocaleText('새로고침', 'Reload', '再読み込み')}
               </button>
               <button
                 type="button"
                 onClick={() => this.setState({error: null})}
                 className="px-3.5 py-2 rounded-lg bg-white/[0.06] text-neutral-200 text-xs font-medium hover:bg-white/[0.1] transition-colors cursor-pointer"
               >
-                다시 시도
+                {pickLocaleText('다시 시도', 'Try Again', '再試行')}
               </button>
             </div>
           </div>

@@ -1,8 +1,8 @@
 import React from 'react';
-import { useTranslation } from 'react-i18next';
+import { useLocaleText } from '../../i18n/useLocaleText';
 import { AlertTriangle, CheckCircle, Lock } from 'lucide-react';
 import { CalendarEventItem } from '../../types';
-import { ResolvedEventTiming } from '../../shared/timeZoneUtils';
+import { getLocalizedTimeZoneCity, ResolvedEventTiming } from '../../shared/timeZoneUtils';
 import { EventLuxuryTheme } from '../../utils/eventTheme';
 import { formatLocalizedEventTitle } from '../../utils/eventLocalization';
 
@@ -33,14 +33,16 @@ export function getEventChecklistStats(
 
 export function formatSecondaryZoneLabel(
   event: Pick<CalendarEventItem, 'isAllDay' | 'startTime'>,
-  timing?: ResolvedEventTiming | null
+  timing?: ResolvedEventTiming | null,
+  locale?: string
 ): string | null {
   if (event.isAllDay || !timing || timing.isSameZone) {
     return null;
   }
+  const cityLabel = getLocalizedTimeZoneCity(timing.sourceMeta, locale);
   return timing.hasOffsetDiff
-    ? `${timing.sourceMeta.cityKo} ${event.startTime}`
-    : timing.sourceMeta.cityKo;
+    ? `${cityLabel} ${event.startTime}`
+    : cityLabel;
 }
 
 export interface LuxuryEventChipProps {
@@ -98,8 +100,8 @@ const LuxuryEventChipComponent: React.FC<LuxuryEventChipProps> = ({
   onMouseEnter,
   onMouseLeave,
 }) => {
-  const { i18n } = useTranslation();
-  const localizedTitle = formatLocalizedEventTitle(event, { locale: i18n.language });
+  const { lang, lt } = useLocaleText();
+  const localizedTitle = formatLocalizedEventTitle(event, { locale: lang });
   const proj = theme.project;
   const isCompleted = Boolean(event.isCompleted);
   const isReadOnlyExternal = Boolean(event.externalSync?.readOnly);
@@ -180,7 +182,7 @@ const LuxuryEventChipComponent: React.FC<LuxuryEventChipProps> = ({
       {showChecklistBadge && checklistTotal > 0 && (
         <span
           className="relative z-10 ml-auto pl-1 text-[10px] font-medium tracking-[0.04em] text-white/75 tabular-nums shrink-0"
-          title={`체크리스트 ${checklistDone}/${checklistTotal}`}
+          title={`${lt('체크리스트', 'Checklist', 'チェックリスト')} ${checklistDone}/${checklistTotal}`}
         >
           {checklistDone}/{checklistTotal}
         </span>

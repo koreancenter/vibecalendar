@@ -30,6 +30,7 @@ import {
 import { NormalizedRemoteEventPayload } from '../shared/icsSyncCodec';
 import { enqueueOfflineSyncTask } from '../services/notifications/notificationIdb';
 import { registerBackgroundSyncTags } from '../services/notifications/pushClient';
+import { useLocaleText } from '../i18n/useLocaleText';
 
 const SYNC_META_STORAGE_KEY = 'vibe_external_sync_meta_v1';
 
@@ -80,6 +81,7 @@ export function useExternalCalendarSync({
   showToast,
   vaultSyncConfig,
 }: UseExternalCalendarSyncOptions) {
+  const { lt } = useLocaleText();
   const [syncState, setSyncState] = useState<VaultExternalSyncState>(() => {
     if (vaultSyncConfig?.isEncrypted) {
       return vaultSyncConfig.initialSyncState ?? createEmptySyncState();
@@ -179,8 +181,16 @@ export function useExternalCalendarSync({
       if (payload.type === 'OAUTH_AUTH_ERROR' && payload.provider === 'microsoft') {
         showToast(
           typeof payload.error === 'string' && payload.error
-            ? `Microsoft 인증 실패: ${payload.error}`
-            : 'Microsoft 인증이 취소되었거나 실패했습니다.'
+            ? lt(
+                `Microsoft 인증 실패: ${payload.error}`,
+                `Microsoft sign-in failed: ${payload.error}`,
+                `Microsoft認証に失敗しました: ${payload.error}`
+              )
+            : lt(
+                'Microsoft 인증이 취소되었거나 실패했습니다.',
+                'Microsoft sign-in was cancelled or failed.',
+                'Microsoft認証がキャンセルされたか失敗しました。'
+              )
         );
         return;
       }
@@ -209,7 +219,14 @@ export function useExternalCalendarSync({
           };
 
           if (!calRes.ok || !Array.isArray(calData.calendars)) {
-            throw new Error(calData.error || 'Microsoft 캘린더 목록을 불러오지 못했습니다.');
+            throw new Error(
+              calData.error ||
+                lt(
+                  'Microsoft 캘린더 목록을 불러오지 못했습니다.',
+                  'Failed to load Microsoft calendar list.',
+                  'Microsoftカレンダー一覧を取得できませんでした。'
+                )
+            );
           }
 
           const nowIso = new Date().toISOString();
@@ -241,7 +258,11 @@ export function useExternalCalendarSync({
                   enabled: rc.isPrimary || idx === 0,
                   readOnlyRemote: rc.readOnlyRemote,
                   syncMode: 'read_only_masking',
-                  maskLabel: `외부 일정 (${rc.name})`,
+                  maskLabel: lt(
+                    `외부 일정 (${rc.name})`,
+                    `External Event (${rc.name})`,
+                    `外部予定 (${rc.name})`
+                  ),
                   pushLocalProjectEvents: false,
                   defaultCategory: '업무',
                   conflictPolicy: 'manual_review',
@@ -278,11 +299,21 @@ export function useExternalCalendarSync({
           });
 
           showToast(
-            `Microsoft 계정(${accountEmail})이 연결되었습니다. 캘린더 동기화 모드를 확인 후 동기화를 실행해 보세요.`
+            lt(
+              `Microsoft 계정(${accountEmail})이 연결되었습니다. 캘린더 동기화 모드를 확인 후 동기화를 실행해 보세요.`,
+              `Connected Microsoft account (${accountEmail}). Check sync mode and run sync.`,
+              `Microsoftアカウント (${accountEmail}) を連携しました。同期モードを確認して同期を実行してください。`
+            )
           );
         } catch (err) {
           showToast(
-            err instanceof Error ? err.message : 'Microsoft 계정 초기화 중 오류가 발생했습니다.'
+            err instanceof Error
+              ? err.message
+              : lt(
+                  'Microsoft 계정 초기화 중 오류가 발생했습니다.',
+                  'Failed to initialize Microsoft account.',
+                  'Microsoftアカウントの初期化中にエラーが発生しました。'
+                )
           );
         }
       }
@@ -290,7 +321,7 @@ export function useExternalCalendarSync({
 
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [showToast]);
+  }, [lt, showToast]);
 
   const connectGoogleAccount = useCallback(async () => {
     const authRes = await signInWithGoogleCalendar();
@@ -324,7 +355,7 @@ export function useExternalCalendarSync({
           enabled: rc.isPrimary || idx === 0,
           readOnlyRemote: rc.readOnlyRemote,
           syncMode: 'read_only_masking',
-          maskLabel: `외부 일정 (${rc.name})`,
+          maskLabel: lt(`외부 일정 (${rc.name})`, `External Event (${rc.name})`, `外部予定 (${rc.name})`),
           pushLocalProjectEvents: false,
           defaultCategory: '업무',
           conflictPolicy: 'manual_review',
@@ -357,15 +388,28 @@ export function useExternalCalendarSync({
       };
     });
 
-    showToast(`Google Calendar (${authRes.accountEmail}) 연결이 완료되었습니다.`);
-  }, [showToast]);
+    showToast(
+      lt(
+        `Google Calendar (${authRes.accountEmail}) 연결이 완료되었습니다.`,
+        `Connected Google Calendar (${authRes.accountEmail}).`,
+        `Google カレンダー (${authRes.accountEmail}) を連携しました。`
+      )
+    );
+  }, [lt, showToast]);
 
   const connectMicrosoftAccount = useCallback(async () => {
     const originParam = encodeURIComponent(window.location.origin);
     const res = await fetch(`/api/auth/microsoft/url?origin=${originParam}`);
     const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
     if (!res.ok || !data.url) {
-      throw new Error(data.error || 'Microsoft OAuth 인증 URL을 생성하지 못했습니다.');
+      throw new Error(
+        data.error ||
+          lt(
+            'Microsoft OAuth 인증 URL을 생성하지 못했습니다.',
+            'Failed to generate Microsoft OAuth URL.',
+            'Microsoft OAuth認証URLを生成できませんでした。'
+          )
+      );
     }
 
     const popup = window.open(
@@ -374,9 +418,15 @@ export function useExternalCalendarSync({
       'width=600,height=720,menubar=no,toolbar=no,status=no'
     );
     if (!popup) {
-      showToast('브라우저에서 팝업이 차단되었습니다. 팝업 허용 후 다시 시도해 주세요.');
+      showToast(
+        lt(
+          '브라우저에서 팝업이 차단되었습니다. 팝업 허용 후 다시 시도해 주세요.',
+          'Popup blocked by browser. Please allow popups and try again.',
+          'ブラウザでポップアップがブロックされました。許可してから再試行してください。'
+        )
+      );
     }
-  }, [showToast]);
+  }, [lt, showToast]);
 
   const connectCalDavAccount = useCallback(
     async (input: {
@@ -410,7 +460,14 @@ export function useExternalCalendarSync({
       };
 
       if (!res.ok || !Array.isArray(data.calendars)) {
-        throw new Error(data.error || 'CalDAV 서버 연결에 실패했습니다.');
+        throw new Error(
+          data.error ||
+            lt(
+              'CalDAV 서버 연결에 실패했습니다.',
+              'Failed to connect to CalDAV server.',
+              'CalDAVサーバーへの接続に失敗しました。'
+            )
+        );
       }
 
       const nowIso = new Date().toISOString();
@@ -441,7 +498,7 @@ export function useExternalCalendarSync({
           enabled: idx === 0,
           readOnlyRemote: rc.readOnlyRemote,
           syncMode: 'read_only_masking',
-          maskLabel: `외부 일정 (${rc.name})`,
+          maskLabel: lt(`외부 일정 (${rc.name})`, `External Event (${rc.name})`, `外部予定 (${rc.name})`),
           pushLocalProjectEvents: false,
           defaultCategory: '업무',
           conflictPolicy: 'manual_review',
@@ -454,10 +511,14 @@ export function useExternalCalendarSync({
       }));
 
       showToast(
-        `CalDAV 계정(${input.username.trim()})에서 캘린더 ${data.calendars.length}개를 검색했습니다.`
+        lt(
+          `CalDAV 계정(${input.username.trim()})에서 캘린더 ${data.calendars.length}개를 검색했습니다.`,
+          `Found ${data.calendars.length} calendar(s) on CalDAV account (${input.username.trim()}).`,
+          `CalDAVアカウント (${input.username.trim()}) で ${data.calendars.length}件のカレンダーが見つかりました。`
+        )
       );
     },
-    [showToast, vaultSyncConfig?.isEncrypted]
+    [lt, showToast, vaultSyncConfig?.isEncrypted]
   );
 
   const disconnectAccount = useCallback(
@@ -493,7 +554,11 @@ export function useExternalCalendarSync({
           (curr) => curr.filter((ev) => ev.externalSync?.accountId !== accountId),
           {
             kind: 'delete',
-            label: `'${target.displayName}' 연동 해제 및 외부 일정 정리`,
+            label: lt(
+              `'${target.displayName}' 연동 해제 및 외부 일정 정리`,
+              `Disconnected '${target.displayName}' & removed events`,
+              `'${target.displayName}' の連携解除と外部予定の削除`
+            ),
           }
         );
       } else {
@@ -506,14 +571,24 @@ export function useExternalCalendarSync({
             ),
           {
             kind: 'update',
-            label: `'${target.displayName}' 연동 해제 (로컬 사본 보존)`,
+            label: lt(
+              `'${target.displayName}' 연동 해제 (로컬 사본 보존)`,
+              `Disconnected '${target.displayName}' (kept local copies)`,
+              `'${target.displayName}' の連携解除（ローカルコピー保持）`
+            ),
           }
         );
       }
 
-      showToast(`'${target.displayName}' 연결이 해제되었습니다.`);
+      showToast(
+        lt(
+          `'${target.displayName}' 연결이 해제되었습니다.`,
+          `Disconnected '${target.displayName}'.`,
+          `'${target.displayName}' の接続を解除しました。`
+        )
+      );
     },
-    [applyEventsWithHistory, showToast]
+    [applyEventsWithHistory, lt, showToast]
   );
 
   const updateSubscribedCalendar = useCallback(
@@ -577,16 +652,28 @@ export function useExternalCalendarSync({
             ),
           {
             kind: 'update',
-            label: `'${cal.name}' 동기화 모드 전환`,
+            label: lt(
+              `'${cal.name}' 동기화 모드 전환`,
+              `Switched sync mode for '${cal.name}'`,
+              `'${cal.name}' の同期モードを変更`
+            ),
             detail:
               nextSyncMode === 'read_only_masking'
-                ? '읽기 전용 가용시간 마스킹 적용'
-                : '양방향 하이브리드 동기화 전환',
+                ? lt(
+                    '읽기 전용 가용시간 마스킹 적용',
+                    'Applied read-only availability masking',
+                    '読み取り専用の空き時間マスクを適用'
+                  )
+                : lt(
+                    '양방향 하이브리드 동기화 전환',
+                    'Switched to bidirectional hybrid sync',
+                    '双方向ハイブリッド同期に切り替え'
+                  ),
           }
         );
       }
     },
-    [applyEventsWithHistory]
+    [applyEventsWithHistory, lt]
   );
 
   const setSessionCalDavPassword = useCallback(
@@ -614,9 +701,15 @@ export function useExternalCalendarSync({
           ),
         }));
       }
-      showToast('CalDAV 앱 비밀번호가 현재 세션에 설정되었습니다.');
+      showToast(
+        lt(
+          'CalDAV 앱 비밀번호가 현재 세션에 설정되었습니다.',
+          'CalDAV app password set for this session.',
+          'CalDAVアプリパスワードを現在のセッションに設定しました。'
+        )
+      );
     },
-    [showToast, vaultSyncConfig?.isEncrypted]
+    [lt, showToast, vaultSyncConfig?.isEncrypted]
   );
 
   const recordLocalSyncedDeletion = useCallback((deletedEvent: CalendarEventItem) => {
@@ -658,7 +751,13 @@ export function useExternalCalendarSync({
         : snapshotState.accounts;
 
       if (targets.length === 0) {
-        showToast('연결된 외부 캘린더 계정이 없습니다.');
+        showToast(
+          lt(
+            '연결된 외부 캘린더 계정이 없습니다.',
+            'No external calendar accounts connected.',
+            '連携された外部カレンダーアカウントがありません。'
+          )
+        );
         return;
       }
 
@@ -666,7 +765,11 @@ export function useExternalCalendarSync({
         await enqueueOfflineSyncTask('manual-offline-sync', targetAccountId);
         await registerBackgroundSyncTags(false);
         showToast(
-          '오프라인 상태입니다. 네트워크 복구 시 Service Worker 백그라운드 동기화가 자동 실행되도록 예약했습니다.'
+          lt(
+            '오프라인 상태입니다. 네트워크 복구 시 Service Worker 백그라운드 동기화가 자동 실행되도록 예약했습니다.',
+            'You are offline. Background sync has been queued for when connectivity returns.',
+            'オフライン状態です。ネットワーク復旧時にバックグラウンド同期が自動実行されるよう予約しました。'
+          )
         );
         return;
       }
@@ -703,7 +806,13 @@ export function useExternalCalendarSync({
               if (targetAccountId) {
                 await signInWithGoogleCalendar();
               } else {
-                throw new Error('Google 재인증이 필요합니다 (메모리 보안 토큰 만료).');
+                throw new Error(
+                  lt(
+                    'Google 재인증이 필요합니다 (메모리 보안 토큰 만료).',
+                    'Google re-authentication required (in-memory token expired).',
+                    'Google再認証が必要です（セキュリティトークンの有効期限切れ）。'
+                  )
+                );
               }
             }
 
@@ -726,7 +835,13 @@ export function useExternalCalendarSync({
                 nextCursor = pullRes.nextSyncToken ?? cal.syncCursor;
               } else if (nextAccount.provider === 'microsoft') {
                 if (!nextAccount.microsoftSessionHandle) {
-                  throw new Error('Microsoft 인증 세션이 없습니다. 다시 로그인해 주세요.');
+                  throw new Error(
+                    lt(
+                      'Microsoft 인증 세션이 없습니다. 다시 로그인해 주세요.',
+                      'No Microsoft auth session. Please sign in again.',
+                      'Microsoft認証セッションがありません。再度ログインしてください。'
+                    )
+                  );
                 }
                 const msRes = await fetch('/api/sync/microsoft/pull', {
                   method: 'POST',
@@ -744,7 +859,14 @@ export function useExternalCalendarSync({
                   error?: string;
                 };
                 if (!msRes.ok) {
-                  throw new Error(msData.error || 'Microsoft 일정 동기화에 실패했습니다.');
+                  throw new Error(
+                    msData.error ||
+                      lt(
+                        'Microsoft 일정 동기화에 실패했습니다.',
+                        'Microsoft calendar sync failed.',
+                        'Microsoft予定の同期に失敗しました。'
+                      )
+                  );
                 }
                 pulledEvents = msData.events || [];
                 nextCursor = msData.nextDeltaLink ?? cal.syncCursor;
@@ -754,7 +876,11 @@ export function useExternalCalendarSync({
                   cfg?.appPassword || sessionCalDavPasswordsRef.current.get(nextAccount.id);
                 if (!cfg || !appPassword) {
                   throw new Error(
-                    '보안을 위해 일반 모드에서는 CalDAV 앱 비밀번호를 세션마다 입력해야 합니다. (AES-256-GCM 볼트 잠금 시 암호화 보관 가능)'
+                    lt(
+                      '보안을 위해 일반 모드에서는 CalDAV 앱 비밀번호를 세션마다 입력해야 합니다. (AES-256-GCM 볼트 잠금 시 암호화 보관 가능)',
+                      'For security, CalDAV app password must be entered per session in browse mode (stored encrypted when Vault lock is enabled).',
+                      'セキュリティのため、通常モードではセッションごとにCalDAVアプリパスワードの入力が必要です（Vaultロック時は暗号化保存）。'
+                    )
                   );
                 }
 
@@ -792,7 +918,14 @@ export function useExternalCalendarSync({
                   error?: string;
                 };
                 if (!davRes.ok) {
-                  throw new Error(davData.error || 'CalDAV 동기화 조회 실패');
+                  throw new Error(
+                    davData.error ||
+                      lt(
+                        'CalDAV 동기화 조회 실패',
+                        'CalDAV sync fetch failed',
+                        'CalDAV同期の取得に失敗しました'
+                      )
+                  );
                 }
                 pulledEvents = davData.upsertedEvents || [];
                 deletedHrefs = davData.deletedHrefs || [];
@@ -834,12 +967,20 @@ export function useExternalCalendarSync({
             };
           } catch (accErr) {
             const errMsg =
-              accErr instanceof Error ? accErr.message : '계정 동기화 중 오류가 발생했습니다.';
+              accErr instanceof Error
+                ? accErr.message
+                : lt(
+                    '계정 동기화 중 오류가 발생했습니다.',
+                    'Account sync failed.',
+                    'アカウント同期中にエラーが発生しました。'
+                  );
             accountErrors.push(`${nextAccount.displayName}: ${errMsg}`);
             nextAccount = {
               ...nextAccount,
               status:
-                errMsg.includes('만료') || errMsg.includes('재인증') || errMsg.includes('비밀번호')
+                /만료|재인증|비밀번호|expired|re-authentication|password|有効期限|再認証|パスワード/i.test(
+                  errMsg
+                )
                   ? 'reauth_required'
                   : 'error',
               errorMessage: errMsg,
@@ -857,7 +998,11 @@ export function useExternalCalendarSync({
         if (totalImported > 0 || totalUpdated > 0 || totalDeleted > 0) {
           applyEventsWithHistory(workingEvents, {
             kind: 'import',
-            label: `외부 캘린더 동기화 수신 (+${totalImported} · 수정 ${totalUpdated} · 삭제 ${totalDeleted})`,
+            label: lt(
+              `외부 캘린더 동기화 수신 (+${totalImported} · 수정 ${totalUpdated} · 삭제 ${totalDeleted})`,
+              `External calendar sync (+${totalImported} · updated ${totalUpdated} · deleted ${totalDeleted})`,
+              `外部カレンダー同期受信 (+${totalImported} · 更新 ${totalUpdated} · 削除 ${totalDeleted})`
+            ),
             detail: targets.map((t) => t.displayName).join(', '),
           });
         }
@@ -886,13 +1031,25 @@ export function useExternalCalendarSync({
           showToast(accountErrors[0]);
         } else if (outboundPlan.length > 0) {
           showToast(
-            `원격 수신 완료 (+${totalImported}/수정 ${totalUpdated}). 클라우드로 반영할 변경사항 ${outboundPlan.length}건을 확인해 주세요.`
+            lt(
+              `원격 수신 완료 (+${totalImported}/수정 ${totalUpdated}). 클라우드로 반영할 변경사항 ${outboundPlan.length}건을 확인해 주세요.`,
+              `Pulled remote updates (+${totalImported}/updated ${totalUpdated}). Review ${outboundPlan.length} outbound change(s) to push.`,
+              `リモート受信完了 (+${totalImported}/更新 ${totalUpdated})。クラウドへ反映する ${outboundPlan.length}件の変更を確認してください。`
+            )
           );
         } else {
           showToast(
             totalImported + totalUpdated + totalDeleted > 0
-              ? `외부 동기화 완료 · 신규 ${totalImported}건, 업데이트 ${totalUpdated}건, 정리 ${totalDeleted}건`
-              : '모든 외부 캘린더가 최신 상태입니다.'
+              ? lt(
+                  `외부 동기화 완료 · 신규 ${totalImported}건, 업데이트 ${totalUpdated}건, 정리 ${totalDeleted}건`,
+                  `Sync complete · ${totalImported} added, ${totalUpdated} updated, ${totalDeleted} removed`,
+                  `外部同期完了 · 新規 ${totalImported}件, 更新 ${totalUpdated}件, 削除 ${totalDeleted}件`
+                )
+              : lt(
+                  '모든 외부 캘린더가 최신 상태입니다.',
+                  'All external calendars are up to date.',
+                  'すべての外部カレンダーは最新です。'
+                )
           );
         }
       } finally {
@@ -900,7 +1057,7 @@ export function useExternalCalendarSync({
         setSyncingAccountId(null);
       }
     },
-    [applyEventsWithHistory, isSyncing, showToast, viewerTimeZone]
+    [applyEventsWithHistory, isSyncing, lt, showToast, viewerTimeZone]
   );
 
   const confirmAndExecuteOutboundPlan = useCallback(async () => {
@@ -1116,7 +1273,11 @@ export function useExternalCalendarSync({
             }),
           {
             kind: 'update',
-            label: `외부 클라우드 변경사항 반영 완료 (${localSyncPatches.size}건)`,
+            label: lt(
+              `외부 클라우드 변경사항 반영 완료 (${localSyncPatches.size}건)`,
+              `Pushed ${localSyncPatches.size} change(s) to cloud`,
+              `外部クラウドへ変更を反映 (${localSyncPatches.size}件)`
+            ),
           }
         );
       }
@@ -1131,22 +1292,42 @@ export function useExternalCalendarSync({
       setPendingOutboundPlan(null);
       showToast(
         failCount > 0
-          ? `원격 반영 완료 ${successCount}건 · 실패/충돌 ${failCount}건`
-          : `외부 클라우드 캘린더에 변경사항 ${successCount}건을 안전하게 반영했습니다.`
+          ? lt(
+              `원격 반영 완료 ${successCount}건 · 실패/충돌 ${failCount}건`,
+              `Pushed ${successCount} · Failed/Conflict ${failCount}`,
+              `リモート反映完了 ${successCount}件 · 失敗/競合 ${failCount}件`
+            )
+          : lt(
+              `외부 클라우드 캘린더에 변경사항 ${successCount}건을 안전하게 반영했습니다.`,
+              `Successfully pushed ${successCount} change(s) to external cloud calendar.`,
+              `外部クラウドカレンダーに ${successCount}件の変更を反映しました。`
+            )
       );
     } catch (err) {
       showToast(
-        err instanceof Error ? err.message : '원격 클라우드 반영 중 오류가 발생했습니다.'
+        err instanceof Error
+          ? err.message
+          : lt(
+              '원격 클라우드 반영 중 오류가 발생했습니다.',
+              'Failed to push changes to remote cloud.',
+              'リモートクラウドへの反映中にエラーが発生しました。'
+            )
       );
     } finally {
       setIsExecutingOutbound(false);
     }
-  }, [applyEventsWithHistory, isExecutingOutbound, pendingOutboundPlan, showToast]);
+  }, [applyEventsWithHistory, isExecutingOutbound, lt, pendingOutboundPlan, showToast]);
 
   const cancelOutboundPlan = useCallback(() => {
     setPendingOutboundPlan(null);
-    showToast('원격 클라우드 반영을 보류했습니다. 로컬 볼트 데이터는 그대로 유지됩니다.');
-  }, [showToast]);
+    showToast(
+      lt(
+        '원격 클라우드 반영을 보류했습니다. 로컬 볼트 데이터는 그대로 유지됩니다.',
+        'Deferred remote push. Your local vault data remains intact.',
+        'リモート反映を保留しました。ローカルVaultデータはそのまま保持されます。'
+      )
+    );
+  }, [lt, showToast]);
 
   const resolveSyncConflict = useCallback(
     (conflictId: string, resolution: 'keep_local' | 'accept_remote') => {
@@ -1159,7 +1340,11 @@ export function useExternalCalendarSync({
             curr.map((ev) => (ev.id === target.localEventId ? target.remoteSnapshot : ev)),
           {
             kind: 'update',
-            label: `'${target.remoteSnapshot.title}' 충돌 해결 (원격 수용)`,
+            label: lt(
+              `'${target.remoteSnapshot.title}' 충돌 해결 (원격 수용)`,
+              `Resolved conflict for '${target.remoteSnapshot.title}' (accepted remote)`,
+              `'${target.remoteSnapshot.title}' の競合を解決（リモート優先）`
+            ),
           }
         );
       } else {
@@ -1179,7 +1364,11 @@ export function useExternalCalendarSync({
             }),
           {
             kind: 'update',
-            label: `'${target.localSnapshot.title}' 충돌 해결 (로컬 유지)`,
+            label: lt(
+              `'${target.localSnapshot.title}' 충돌 해결 (로컬 유지)`,
+              `Resolved conflict for '${target.localSnapshot.title}' (kept local)`,
+              `'${target.localSnapshot.title}' の競合を解決（ローカル保持）`
+            ),
           }
         );
       }
@@ -1191,11 +1380,19 @@ export function useExternalCalendarSync({
 
       showToast(
         resolution === 'accept_remote'
-          ? '원격 캘린더 변경본을 수용했습니다.'
-          : '로컬 볼트 변경본을 유지했습니다. 다음 동기화 시 원격에 반영할 수 있습니다.'
+          ? lt(
+              '원격 캘린더 변경본을 수용했습니다.',
+              'Accepted remote calendar update.',
+              'リモートカレンダーの変更を適用しました。'
+            )
+          : lt(
+              '로컬 볼트 변경본을 유지했습니다. 다음 동기화 시 원격에 반영할 수 있습니다.',
+              'Kept local vault version. You can push it on the next sync.',
+              'ローカルVault版を保持しました。次回の同期時にリモートへ反映できます。'
+            )
       );
     },
-    [applyEventsWithHistory, showToast]
+    [applyEventsWithHistory, lt, showToast]
   );
 
   const stats = useMemo(() => {

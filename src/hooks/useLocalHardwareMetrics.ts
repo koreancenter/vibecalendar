@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { AiProviderType } from '../types';
+import { useLocaleText } from '../i18n/useLocaleText';
 import {
   fetchOllamaRuntimePs,
   getKnownOllamaModelSizeBytes,
@@ -91,6 +92,7 @@ export function useLocalHardwareMetrics({
   webllmProgress = null,
   enabled,
 }: UseLocalHardwareMetricsParams): HardwareTelemetrySnapshot {
+  const { lt } = useLocaleText();
   const effectiveLocalProvider: 'ollama' | 'webllm' =
     provider === 'ollama' ? 'ollama' : 'webllm';
 
@@ -251,7 +253,7 @@ export function useLocalHardwareMetrics({
         return {
           provider: 'webllm',
           engineLabel: 'WebGPU',
-          stateLabel: '미지원',
+          stateLabel: lt('미지원', 'Unsupported', '非対応'),
           connectionState: 'unsupported',
           vram: {
             usedMB: null,
@@ -260,13 +262,13 @@ export function useLocalHardwareMetrics({
             previewPercent: null,
             displayValue: '--',
             compactValue: '--',
-            subLabel: '브라우저 WebGPU 미지원',
+            subLabel: lt('브라우저 WebGPU 미지원', 'Browser WebGPU unavailable', 'ブラウザWebGPU非対応'),
             tone: 'muted',
           },
           cpu: {
             percent: null,
             displayValue: '--',
-            subLabel: '실행 불가 환경',
+            subLabel: lt('실행 불가 환경', 'Unavailable environment', '実行不可環境'),
             history: cpuHistory,
             tone: 'muted',
           },
@@ -296,7 +298,7 @@ export function useLocalHardwareMetrics({
         return {
           provider: 'webllm',
           engineLabel: 'WebGPU',
-          stateLabel: `적재 ${activeLoadingPct}%`,
+          stateLabel: lt(`적재 ${activeLoadingPct}%`, `Loading ${activeLoadingPct}%`, `読込 ${activeLoadingPct}%`),
           connectionState: 'loading',
           vram: {
             usedMB: currentMB,
@@ -305,13 +307,17 @@ export function useLocalHardwareMetrics({
             previewPercent: previewPct,
             displayValue: formatMemoryFromMB(currentMB),
             compactValue: formatCompactMemoryFromMB(currentMB),
-            subLabel: `목표 약 ${formatMemoryFromMB(targetMB)}`,
+            subLabel: lt(
+              `목표 약 ${formatMemoryFromMB(targetMB)}`,
+              `Target ~${formatMemoryFromMB(targetMB)}`,
+              `目標 約${formatMemoryFromMB(targetMB)}`
+            ),
             tone: resolveTone(pct),
           },
           cpu: {
             percent: clientCpuPercent,
             displayValue: `${clientCpuPercent}%`,
-            subLabel: '가중치·셰이더 적재 중',
+            subLabel: lt('가중치·셰이더 적재 중', 'Loading weights & shaders', '重み・シェーダー読込中'),
             history: cpuHistory,
             tone: resolveTone(clientCpuPercent),
           },
@@ -335,19 +341,25 @@ export function useLocalHardwareMetrics({
           : null;
 
         const vramSubLabel = previewMB
-          ? `선택 시 약 ${formatMemoryFromMB(previewMB)}`
+          ? lt(
+              `선택 시 약 ${formatMemoryFromMB(previewMB)}`,
+              `Est. ~${formatMemoryFromMB(previewMB)}`,
+              `選択時 約${formatMemoryFromMB(previewMB)}`
+            )
           : webLlmActivity.lastTokPerSec
-          ? `상주 · ${webLlmActivity.lastTokPerSec} tok/s`
-          : 'GPU 버퍼 상주 중';
+          ? `${lt('상주', 'Loaded', '常駐')} · ${webLlmActivity.lastTokPerSec} tok/s`
+          : lt('GPU 버퍼 상주 중', 'Resident in GPU buffer', 'GPUバッファ常駐中');
 
         const cpuSubLabel = webLlmActivity.isGenerating
-          ? `${coresCount}코어 · 추론 연산 중`
-          : `${coresCount}코어 스레드 · 안정`;
+          ? lt(`${coresCount}코어 · 추론 연산 중`, `${coresCount} cores · Inferencing`, `${coresCount}コア · 推論中`)
+          : lt(`${coresCount}코어 스레드 · 안정`, `${coresCount} threads · Stable`, `${coresCount}スレッド · 安定`);
 
         return {
           provider: 'webllm',
           engineLabel: 'WebGPU',
-          stateLabel: webLlmActivity.isGenerating ? '추론 중' : '상주 중',
+          stateLabel: webLlmActivity.isGenerating
+            ? lt('추론 중', 'Running', '推論中')
+            : lt('상주 중', 'Loaded', '常駐中'),
           connectionState: 'active',
           vram: {
             usedMB,
@@ -379,7 +391,7 @@ export function useLocalHardwareMetrics({
       return {
         provider: 'webllm',
         engineLabel: 'WebGPU',
-        stateLabel: '대기',
+        stateLabel: lt('대기', 'Standby', '待機'),
         connectionState: 'standby',
         vram: {
           usedMB: 0,
@@ -390,14 +402,18 @@ export function useLocalHardwareMetrics({
           compactValue: '0.0G',
           subLabel:
             estimatedMB > 0
-              ? `필요 약 ${formatMemoryFromMB(estimatedMB)}`
-              : '모델 선택 시 적재',
+              ? lt(
+                  `필요 약 ${formatMemoryFromMB(estimatedMB)}`,
+                  `Needs ~${formatMemoryFromMB(estimatedMB)}`,
+                  `必要 約${formatMemoryFromMB(estimatedMB)}`
+                )
+              : lt('모델 선택 시 적재', 'Loads on model select', 'モデル選択時に読込'),
           tone: 'nominal',
         },
         cpu: {
           percent: clientCpuPercent,
           displayValue: `${clientCpuPercent}%`,
-          subLabel: `${coresCount}코어 스레드 · 유휴`,
+          subLabel: lt(`${coresCount}코어 스레드 · 유휴`, `${coresCount} threads · Idle`, `${coresCount}スレッド · アイドル`),
           history: cpuHistory,
           tone: resolveTone(clientCpuPercent),
         },
@@ -414,7 +430,7 @@ export function useLocalHardwareMetrics({
       return {
         provider: 'ollama',
         engineLabel: 'Ollama',
-        stateLabel: '미연결',
+        stateLabel: lt('미연결', 'Offline', '未接続'),
         connectionState: 'offline',
         vram: {
           usedMB: null,
@@ -424,14 +440,14 @@ export function useLocalHardwareMetrics({
           displayValue: '--',
           compactValue: '--',
           subLabel: estMB
-            ? `예상 약 ${formatMemoryFromMB(estMB)}`
-            : '로컬 서버 연결 대기',
+            ? lt(`예상 약 ${formatMemoryFromMB(estMB)}`, `Est. ~${formatMemoryFromMB(estMB)}`, `予想 約${formatMemoryFromMB(estMB)}`)
+            : lt('로컬 서버 연결 대기', 'Waiting for local server', 'ローカルサーバー待機中'),
           tone: 'muted',
         },
         cpu: {
           percent: null,
           displayValue: '--',
-          subLabel: '로컬 데몬 오프라인',
+          subLabel: lt('로컬 데몬 오프라인', 'Local daemon offline', 'ローカルデーモン停止'),
           history: cpuHistory,
           tone: 'muted',
         },
@@ -464,27 +480,31 @@ export function useLocalHardwareMetrics({
         : null;
 
       const vramSubLabel = hoveredDiff
-        ? `선택 시 약 ${formatMemoryFromMB(Math.round(hoveredDiff / (1024 * 1024)))}`
+        ? lt(
+            `선택 시 약 ${formatMemoryFromMB(Math.round(hoveredDiff / (1024 * 1024)))}`,
+            `Est. ~${formatMemoryFromMB(Math.round(hoveredDiff / (1024 * 1024)))}`,
+            `選択時 約${formatMemoryFromMB(Math.round(hoveredDiff / (1024 * 1024)))}`
+          )
         : gpuSharePct >= 99
-        ? 'GPU 100% 할당'
+        ? lt('GPU 100% 할당', 'GPU 100% allocated', 'GPU 100% 割当')
         : gpuSharePct === 0
-        ? `CPU 메모리 ${formatMemoryFromMB(usedCpuMB)}`
+        ? lt(`CPU 메모리 ${formatMemoryFromMB(usedCpuMB)}`, `CPU RAM ${formatMemoryFromMB(usedCpuMB)}`, `CPUメモリ ${formatMemoryFromMB(usedCpuMB)}`)
         : `GPU ${gpuSharePct}% · CPU ${100 - gpuSharePct}%`;
 
       const cpuSubLabel = ollamaActivity.isGenerating
-        ? `${effectiveCores}코어 · 추론 연산 중`
+        ? lt(`${effectiveCores}코어 · 추론 연산 중`, `${effectiveCores} cores · Inferencing`, `${effectiveCores}コア · 推論中`)
         : ollamaPs.viaProxy
-        ? `${effectiveCores}코어 · 프록시 연결`
-        : `${effectiveCores}코어 · 데몬 활성`;
+        ? lt(`${effectiveCores}코어 · 프록시 연결`, `${effectiveCores} cores · Proxy linked`, `${effectiveCores}コア · プロキシ接続`)
+        : lt(`${effectiveCores}코어 · 데몬 활성`, `${effectiveCores} cores · Daemon active`, `${effectiveCores}コア · 稼働中`);
 
       return {
         provider: 'ollama',
         engineLabel: 'Ollama',
         stateLabel: ollamaActivity.isGenerating
-          ? '추론 중'
+          ? lt('추론 중', 'Running', '推論中')
           : ollamaPs.viaProxy
-          ? '프록시'
-          : '상주 중',
+          ? lt('프록시', 'Proxy', 'プロキシ')
+          : lt('상주 중', 'Loaded', '常駐中'),
         connectionState: 'active',
         vram: {
           usedMB: usedVramMB,
@@ -514,10 +534,10 @@ export function useLocalHardwareMetrics({
       provider: 'ollama',
       engineLabel: 'Ollama',
       stateLabel: ollamaActivity.isGenerating
-        ? '적재 중'
+        ? lt('적재 중', 'Loading', '読込中')
         : ollamaPs.viaProxy
-        ? '프록시'
-        : '유휴',
+        ? lt('프록시', 'Proxy', 'プロキシ')
+        : lt('유휴', 'Idle', '待機'),
       connectionState: ollamaActivity.isGenerating ? 'loading' : 'standby',
       vram: {
         usedMB: 0,
@@ -527,16 +547,16 @@ export function useLocalHardwareMetrics({
         displayValue: '0.0 GB',
         compactValue: '0.0G',
         subLabel: estMB
-          ? `적재 시 약 ${formatMemoryFromMB(estMB)}`
-          : '첫 요청 시 GPU 적재',
+          ? lt(`적재 시 약 ${formatMemoryFromMB(estMB)}`, `Loads ~${formatMemoryFromMB(estMB)}`, `読込時 約${formatMemoryFromMB(estMB)}`)
+          : lt('첫 요청 시 GPU 적재', 'Loads on first prompt', '初回実行時に読込'),
         tone: 'nominal',
       },
       cpu: {
         percent: clientCpuPercent,
         displayValue: `${clientCpuPercent}%`,
         subLabel: ollamaPs.viaProxy
-          ? `${effectiveCores}코어 · 프록시 대기`
-          : `${effectiveCores}코어 · 유휴 대기`,
+          ? lt(`${effectiveCores}코어 · 프록시 대기`, `${effectiveCores} cores · Proxy standby`, `${effectiveCores}コア · プロキシ待機`)
+          : lt(`${effectiveCores}코어 · 유휴 대기`, `${effectiveCores} cores · Standby`, `${effectiveCores}コア · 待機`),
         history: cpuHistory,
         tone: resolveTone(clientCpuPercent),
       },
@@ -554,5 +574,6 @@ export function useLocalHardwareMetrics({
     coresCount,
     ollamaPs,
     ollamaActivity.isGenerating,
+    lt,
   ]);
 }

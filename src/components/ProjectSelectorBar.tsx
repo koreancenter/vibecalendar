@@ -10,9 +10,12 @@ import {
   BarChart2,
   CalendarSearch,
 } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { useLocaleText } from '../i18n/useLocaleText';
 import { ProjectItem, CalendarEventItem, CalendarCategory } from '../types';
-import { getProjectThemeClasses, PROJECT_STATUS_MAP } from '../constants/projects';
+import {
+  getLocalizedProjectStatusLabel,
+  getProjectThemeClasses,
+} from '../constants/projects';
 import { CALENDAR_CATEGORIES, getLocalizedCategory } from '../constants/categories';
 import { calculateCompletionStats } from '../shared/scheduleUtils';
 
@@ -74,7 +77,7 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
   onOpenManageProject,
   onShareProject,
 }) => {
-  const { t } = useTranslation();
+  const { t, lang, lt } = useLocaleText();
   const [isCategoryOpen, setIsCategoryOpen] = useState(false);
   const [isComparePopoverOpen, setIsComparePopoverOpen] = useState(false);
   const [overlapCursor, setOverlapCursor] = useState(0);
@@ -196,10 +199,10 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
 
   return (
     <div className="shrink-0 z-20 select-none">
-      <div className="h-10 bg-[#0c0e14] border-b border-white/[0.05] px-3.5 sm:px-5 flex items-center justify-between gap-4">
+      <div className="h-10 bg-[#0c0e14] border-b border-white/[0.05] px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-4">
         {/* 좌측: 순수 타이포그래피 프로젝트 탭 + 무테 아이콘 액션 */}
-        <div className="flex items-center gap-2 min-w-0 h-full">
-          <div className="flex items-center gap-5 overflow-x-auto no-scrollbar h-full min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0 h-full">
+          <div className="flex items-center gap-3.5 sm:gap-5 overflow-x-auto no-scrollbar h-full min-w-0">
             <button
               type="button"
               onClick={() => onSelectProject('all')}
@@ -233,9 +236,23 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
                   }`}
                   title={
                     isMultiSelectActive
-                      ? `${proj.name} (클릭하여 비교 대상 ${isSelected ? '해제' : '추가'})`
+                      ? isSelected
+                        ? lt(
+                            `${proj.name} (클릭하여 비교 대상 해제)`,
+                            `${proj.name} (Click to remove from comparison)`,
+                            `${proj.name}（クリックして比較から除外）`
+                          )
+                        : lt(
+                            `${proj.name} (클릭하여 비교 대상 추가)`,
+                            `${proj.name} (Click to add to comparison)`,
+                            `${proj.name}（クリックして比較に追加）`
+                          )
                       : isSelected
-                      ? `${proj.name} (다시 클릭 시 전체 보기)`
+                      ? lt(
+                          `${proj.name} (다시 클릭 시 전체 보기)`,
+                          `${proj.name} (Click again to view all)`,
+                          `${proj.name}（再クリックで全表示）`
+                        )
                       : proj.name
                   }
                 >
@@ -260,7 +277,7 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
               <button
                 type="button"
                 onClick={onToggleCompareMode}
-                aria-label="프로젝트 다중 비교"
+                aria-label={lt('프로젝트 다중 비교', 'Compare Projects', 'プロジェクト比較')}
                 className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0 ${
                   isMultiSelectActive
                     ? 'bg-white/[0.09] text-white'
@@ -268,8 +285,8 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
                 }`}
                 title={
                   isMultiSelectActive
-                    ? '다중 비교 모드 종료'
-                    : '프로젝트 2개 이상 다중 비교'
+                    ? lt('다중 비교 모드 종료', 'Exit Compare Mode', '比較モードを終了')
+                    : lt('프로젝트 2개 이상 다중 비교', 'Compare 2+ Projects', '2つ以上のプロジェクトを比較')
                 }
               >
                 <Layers className="w-3.5 h-3.5" strokeWidth={1.65} />
@@ -279,9 +296,9 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
             <button
               type="button"
               onClick={onOpenCreateProject}
-              aria-label="새 프로젝트 등록"
+              aria-label={lt('새 프로젝트 등록', 'New Project', '新規プロジェクト')}
               className="w-7 h-7 rounded-lg flex items-center justify-center text-neutral-300 hover:text-white hover:bg-white/[0.05] transition-colors duration-150 cursor-pointer shrink-0"
-              title="새 프로젝트 등록"
+              title={lt('새 프로젝트 등록', 'New Project', '新規プロジェクト')}
             >
               <Plus className="w-3.5 h-3.5" strokeWidth={1.65} />
             </button>
@@ -289,9 +306,9 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
             <button
               type="button"
               onClick={onOpenManageProject}
-              aria-label="프로젝트 관리"
+              aria-label={lt('프로젝트 관리', 'Manage Projects', 'プロジェクト管理')}
               className="w-7 h-7 rounded-lg flex items-center justify-center text-neutral-300 hover:text-white hover:bg-white/[0.05] transition-colors duration-150 cursor-pointer shrink-0"
-              title="프로젝트 관리"
+              title={lt('프로젝트 관리', 'Manage Projects', 'プロジェクト管理')}
             >
               <Settings2 className="w-3.5 h-3.5" strokeWidth={1.65} />
             </button>
@@ -305,9 +322,17 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
             <button
               type="button"
               onClick={() => onShareProject(activeProject)}
-              aria-label={`${activeProject.name} 브리핑 패스 공유`}
+              aria-label={lt(
+                `${activeProject.name} 브리핑 패스 공유`,
+                `Share ${activeProject.name} Briefing Pass`,
+                `${activeProject.name} ブリーフィングパスを共有`
+              )}
               className="w-7 h-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer shrink-0"
-              title={`${activeProject.name} 브리핑 패스 공유`}
+              title={lt(
+                `${activeProject.name} 브리핑 패스 공유`,
+                `Share ${activeProject.name} Briefing Pass`,
+                `${activeProject.name} ブリーフィングパスを共有`
+              )}
             >
               <Share2 className="w-3.5 h-3.5" strokeWidth={1.65} />
             </button>
@@ -320,9 +345,13 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
                 <button
                   type="button"
                   onClick={handleJumpNextOverlap}
-                  aria-label="다음 중첩 일정일로 이동"
+                  aria-label={lt('다음 중첩 일정일로 이동', 'Jump to next overlapping date', '次の重複日へ移動')}
                   className="w-7 h-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer shrink-0"
-                  title={`중첩 일정일 순서대로 이동 (${comparisonSummary.overlapDates.length}일)`}
+                  title={lt(
+                    `중첩 일정일 순서대로 이동 (${comparisonSummary.overlapDates.length}일)`,
+                    `Cycle overlapping dates (${comparisonSummary.overlapDates.length} days)`,
+                    `重複日程を順に移動（${comparisonSummary.overlapDates.length}日）`
+                  )}
                 >
                   <CalendarSearch className="w-3.5 h-3.5" strokeWidth={1.65} />
                 </button>
@@ -331,13 +360,13 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
               <button
                 type="button"
                 onClick={() => setIsComparePopoverOpen((prev) => !prev)}
-                aria-label="선택 프로젝트 비교 지표"
+                aria-label={lt('선택 프로젝트 비교 지표', 'Selected Project Metrics', '選択プロジェクト比較指標')}
                 className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0 ${
                   isComparePopoverOpen
                     ? 'bg-white/[0.10] text-white'
                     : 'text-neutral-400 hover:text-white hover:bg-white/[0.06]'
                 }`}
-                title="선택 프로젝트 비교 지표"
+                title={lt('선택 프로젝트 비교 지표', 'Selected Project Metrics', '選択プロジェクト比較指標')}
               >
                 <BarChart2 className="w-3.5 h-3.5" strokeWidth={1.65} />
               </button>
@@ -345,29 +374,36 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectProject('all')}
-                aria-label="비교 해제"
+                aria-label={lt('비교 해제', 'Clear Comparison', '比較を解除')}
                 className="w-7 h-7 rounded-lg flex items-center justify-center text-neutral-300 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer shrink-0"
-                title="비교 모드 해제"
+                title={lt('비교 모드 해제', 'Exit Compare Mode', '比較モードを解除')}
               >
                 <X className="w-3.5 h-3.5" strokeWidth={1.65} />
               </button>
 
               {isComparePopoverOpen && (
-                <div className="luxury-glass-border absolute right-0 top-full mt-2 w-80 sm:w-96 rounded-2xl bg-gradient-to-b from-[#181c27]/88 via-[#11141d]/84 to-[#0c0e15]/92 backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.82),0_8px_20px_-4px_rgba(0,0,0,0.55),inset_0_1px_0_0_rgba(255,255,255,0.05)] p-3.5 z-50 space-y-3 overflow-hidden">
+                <div className="luxury-glass-border absolute right-0 top-full mt-2 w-[min(22rem,calc(100vw-1.5rem))] sm:w-96 rounded-2xl bg-gradient-to-b from-[#181c27]/88 via-[#11141d]/84 to-[#0c0e15]/92 backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.82),0_8px_20px_-4px_rgba(0,0,0,0.55),inset_0_1px_0_0_rgba(255,255,255,0.05)] p-3.5 z-50 space-y-3 overflow-hidden">
                   <div className="flex items-center justify-between text-[11px] text-neutral-400">
                     <span className="text-neutral-200 font-medium">
-                      프로젝트 비교 ({selectedProjects.length})
+                      {lt(
+                        `프로젝트 비교 (${selectedProjects.length})`,
+                        `Compare Projects (${selectedProjects.length})`,
+                        `プロジェクト比較 (${selectedProjects.length})`
+                      )}
                     </span>
                     <span className="font-mono tabular-nums text-neutral-400">
-                      총 {comparisonSummary.totalEvents}건 · 평균 {comparisonSummary.avgRate}%
+                      {lt(
+                        `총 ${comparisonSummary.totalEvents}건 · 평균 ${comparisonSummary.avgRate}%`,
+                        `${comparisonSummary.totalEvents} events · Avg ${comparisonSummary.avgRate}%`,
+                        `計${comparisonSummary.totalEvents}件・平均 ${comparisonSummary.avgRate}%`
+                      )}
                     </span>
                   </div>
 
                   <div className="divide-y divide-white/[0.06]">
                     {comparisonSummary.items.map(({ project: proj, stats }) => {
                       const theme = getProjectThemeClasses(proj.color);
-                      const stInfo =
-                        PROJECT_STATUS_MAP[proj.status] || PROJECT_STATUS_MAP.active;
+                      const statusLabel = getLocalizedProjectStatusLabel(proj.status, lang);
 
                       return (
                         <div key={proj.id} className="py-2.5 first:pt-1 last:pb-1 space-y-1.5">
@@ -381,7 +417,7 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
                               </span>
                             </div>
                             <span className="text-[10px] text-neutral-400 shrink-0 whitespace-nowrap">
-                              {stInfo.label}
+                              {statusLabel}
                             </span>
                           </div>
 
@@ -391,7 +427,11 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
                               {proj.endDate ? proj.endDate.slice(5) : '--'}
                             </span>
                             <span>
-                              완료 {stats.completed}/{stats.total}건 ·{' '}
+                              {lt(
+                                `완료 ${stats.completed}/${stats.total}건 · `,
+                                `Done ${stats.completed}/${stats.total} · `,
+                                `完了 ${stats.completed}/${stats.total}件 · `
+                              )}
                               <strong className="text-neutral-200 font-semibold">
                                 {stats.rate}%
                               </strong>
@@ -412,9 +452,13 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
 
                   <div className="pt-2 border-t border-white/[0.06] space-y-1.5">
                     <div className="flex items-center justify-between text-[10px] text-neutral-400">
-                      <span>프로젝트 간 일정 중첩일</span>
+                      <span>{lt('프로젝트 간 일정 중첩일', 'Overlapping Schedule Days', 'プロジェクト間の重複日程')}</span>
                       <span className="font-mono tabular-nums text-neutral-300">
-                        {comparisonSummary.overlapDates.length}일
+                        {lt(
+                          `${comparisonSummary.overlapDates.length}일`,
+                          `${comparisonSummary.overlapDates.length}d`,
+                          `${comparisonSummary.overlapDates.length}日`
+                        )}
                       </span>
                     </div>
 
@@ -429,7 +473,7 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
                               setIsComparePopoverOpen(false);
                             }}
                             className="h-6 px-2 rounded-md bg-white/[0.05] hover:bg-white/[0.11] text-[10px] font-mono tabular-nums text-neutral-200 hover:text-white transition-colors cursor-pointer"
-                            title={`${dt} 일자로 달력 이동`}
+                            title={lt(`${dt} 일자로 달력 이동`, `Jump to ${dt}`, `${dt}へ移動`)}
                           >
                             {dt}
                           </button>
@@ -437,7 +481,11 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
                       </div>
                     ) : (
                       <p className="text-[11px] text-neutral-500">
-                        선택한 프로젝트 간 동일 일자에 겹치는 일정이 없습니다.
+                        {lt(
+                          '선택한 프로젝트 간 동일 일자에 겹치는 일정이 없습니다.',
+                          'No overlapping dates across selected projects.',
+                          '選択したプロジェクト間で同じ日に重なる予定はありません。'
+                        )}
                       </p>
                     )}
                   </div>
@@ -451,7 +499,7 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
             <button
               type="button"
               onClick={() => setIsCategoryOpen((prev) => !prev)}
-              aria-label="일정 분류 필터"
+              aria-label={t('calendar.filterCategory', '일정 분류 필터')}
               aria-expanded={isCategoryOpen}
               className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0 ${
                 isCategoryOpen || isCategoryFiltered

@@ -5,6 +5,7 @@ import {
   PERIODIC_SYNC_TAG,
   ScheduledAlertRecord,
 } from '../../shared/notificationSchema';
+import { pickLocaleText } from '../../i18n/useLocaleText';
 
 const CLIENT_ID_STORAGE_KEY = 'vibe_push_client_id_v1';
 
@@ -149,24 +150,44 @@ export async function getExistingPushSubscription(): Promise<PushSubscription | 
 
 export async function subscribeBrowserWebPush(): Promise<PushSubscription> {
   if (typeof window === 'undefined' || typeof Notification === 'undefined') {
-    throw new Error('이 브라우저는 시스템 알림 API를 지원하지 않습니다.');
+    throw new Error(
+      pickLocaleText(
+        '이 브라우저는 시스템 알림 API를 지원하지 않습니다.',
+        'This browser does not support the System Notifications API.',
+        'このブラウザはシステム通知 API に対応していません。'
+      )
+    );
   }
 
   if (Notification.permission === 'default') {
     const perm = await Notification.requestPermission();
     if (perm !== 'granted') {
-      throw new Error('브라우저 알림 권한이 허용되어야 백그라운드 푸시를 활성화할 수 있습니다.');
+      throw new Error(
+        pickLocaleText(
+          '브라우저 알림 권한이 허용되어야 백그라운드 푸시를 활성화할 수 있습니다.',
+          'Browser notification permission is required to enable background push alerts.',
+          'バックグラウンドプッシュ通知を有効にするにはブラウザの通知許可が必要です。'
+        )
+      );
     }
   } else if (Notification.permission === 'denied') {
     throw new Error(
-      '브라우저 주소창의 사이트 권한 설정에서 알림(Notifications) 차단을 해제해 주세요.'
+      pickLocaleText(
+        '브라우저 주소창의 사이트 권한 설정에서 알림(Notifications) 차단을 해제해 주세요.',
+        'Please unblock Notifications in your browser address bar site permissions.',
+        'ブラウザのアドレスバーのサイト権限設定から通知（Notifications）のブロックを解除してください。'
+      )
     );
   }
 
   const reg = await getActiveServiceWorkerRegistration(4500);
   if (!reg || !reg.pushManager) {
     throw new Error(
-      '활성화된 PWA Service Worker 또는 PushManager를 찾을 수 없습니다. 새 탭 또는 설치된 앱에서 다시 시도해 주세요.'
+      pickLocaleText(
+        '활성화된 PWA Service Worker 또는 PushManager를 찾을 수 없습니다. 새 탭 또는 설치된 앱에서 다시 시도해 주세요.',
+        'Active PWA Service Worker or PushManager not found. Please retry in a standalone tab or installed app.',
+        '有効な PWA Service Worker または PushManager が見つかりません。新しいタブまたはインストール済みアプリでお試しください。'
+      )
     );
   }
 
@@ -181,7 +202,14 @@ export async function subscribeBrowserWebPush(): Promise<PushSubscription> {
     error?: string;
   };
   if (!keyRes.ok || !keyData.publicKey) {
-    throw new Error(keyData.error || '서버 VAPID 공개키를 불러오지 못했습니다.');
+    throw new Error(
+      keyData.error ||
+        pickLocaleText(
+          '서버 VAPID 공개키를 불러오지 못했습니다.',
+          'Failed to retrieve the server VAPID public key.',
+          'サーバーの VAPID 公開鍵を取得できませんでした。'
+        )
+    );
   }
 
   const applicationServerKey = urlBase64ToUint8Array(keyData.publicKey);
@@ -193,8 +221,16 @@ export async function subscribeBrowserWebPush(): Promise<PushSubscription> {
   } catch (err) {
     throw new Error(
       err instanceof Error && err.message
-        ? `Web Push 구독 등록 실패: ${err.message}`
-        : '브라우저 푸시 서비스 구독에 실패했습니다 (독립 탭이나 설치된 PWA에서 지원됩니다).'
+        ? pickLocaleText(
+            `Web Push 구독 등록 실패: ${err.message}`,
+            `Failed to subscribe to Web Push: ${err.message}`,
+            `Web Push 購読登録に失敗しました: ${err.message}`
+          )
+        : pickLocaleText(
+            '브라우저 푸시 서비스 구독에 실패했습니다 (독립 탭이나 설치된 PWA에서 지원됩니다).',
+            'Failed to subscribe to browser push service (supported in standalone tabs or installed PWA).',
+            'ブラウザのプッシュ通知購読に失敗しました（独立タブまたはインストール済み PWA で利用可能）。'
+          )
     );
   }
 }
@@ -355,11 +391,21 @@ export async function triggerBackgroundTestAlert(options: {
     if (Notification.permission === 'default') {
       const perm = await Notification.requestPermission();
       if (perm !== 'granted') {
-        throw new Error('테스트 알림을 받으려면 브라우저 알림 권한을 허용해 주세요.');
+        throw new Error(
+          pickLocaleText(
+            '테스트 알림을 받으려면 브라우저 알림 권한을 허용해 주세요.',
+            'Please allow browser notification permissions to receive the test alert.',
+            'テスト通知を受け取るにはブラウザの通知権限を許可してください。'
+          )
+        );
       }
     } else if (Notification.permission === 'denied') {
       throw new Error(
-        '브라우저 알림 권한이 차단되어 있습니다. 주소창 좌측 권한 아이콘에서 알림을 허용해 주세요.'
+        pickLocaleText(
+          '브라우저 알림 권한이 차단되어 있습니다. 주소창 좌측 권한 아이콘에서 알림을 허용해 주세요.',
+          'Browser notifications are blocked. Please allow notifications from the address bar permission icon.',
+          'ブラウザの通知権限がブロックされています。アドレスバー左側の権限アイコンから通知を許可してください。'
+        )
       );
     }
   }
@@ -389,8 +435,16 @@ export async function triggerBackgroundTestAlert(options: {
       type: 'SW_DELAYED_LOCAL_TEST',
       delayMs,
       clientId: options.clientId,
-      title: '바이브 행사 · 로컬 백그라운드 알림 검증',
-      body: 'Service Worker 알림 엔진이 정상 작동 중입니다. 10분 스누즈 및 딥링크 열기를 지원합니다.',
+      title: pickLocaleText(
+        '바이브 캘린더 · 로컬 백그라운드 알림 검증',
+        'Vibe Calendar · Background Alert Check',
+        'バイブカレンダー · バックグラウンド通知検証'
+      ),
+      body: pickLocaleText(
+        'Service Worker 알림 엔진이 정상 작동 중입니다. 10분 스누즈 및 딥링크 열기를 지원합니다.',
+        'Service Worker notification engine is active. Supports 10m snooze and deep-link open.',
+        'Service Worker 通知エンジンが正常に稼働しています。10分スヌーズとディープリンクに対応しています。'
+      ),
     });
     return 'sw-local';
   }
@@ -398,10 +452,21 @@ export async function triggerBackgroundTestAlert(options: {
   window.setTimeout(() => {
     try {
       if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        new Notification('바이브 행사 · 로컬 알림 검증', {
-          body: '지정된 리드타임에 맞춰 로컬 알림이 정상적으로 표시됩니다.',
-          icon: '/pwa-192x192.png',
-        });
+        new Notification(
+          pickLocaleText(
+            '바이브 캘린더 · 로컬 알림 검증',
+            'Vibe Calendar · Local Alert Check',
+            'バイブカレンダー · ローカル通知検証'
+          ),
+          {
+            body: pickLocaleText(
+              '지정된 리드타임에 맞춰 로컬 알림이 정상적으로 표시됩니다.',
+              'Local notifications will appear according to your configured lead time.',
+              '設定されたリードタイムに合わせてローカル通知が正常に表示されます。'
+            ),
+            icon: '/pwa-192x192.png',
+          }
+        );
       }
     } catch {
       // ignore restricted iframe errors

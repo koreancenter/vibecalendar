@@ -16,6 +16,8 @@ import {
   LuxuryEventBlock,
   LuxuryTimelineDragPreview,
 } from './common/LuxuryEventBlock';
+import { useLocaleText } from '../i18n/useLocaleText';
+import { formatLocalizedEventTitle } from '../utils/eventLocalization';
 
 export interface TimeGridColumn {
   date: string;
@@ -66,6 +68,7 @@ const TimeGridCanvasComponent: React.FC<TimeGridCanvasProps> = ({
   onQuickCreateSlot,
   onDragHoverDateChange,
 }) => {
+  const { lang } = useLocaleText();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const columnsGridRef = useRef<HTMLDivElement>(null);
   const totalHeight = (endHour - startHour) * pxPerHour;
@@ -162,7 +165,9 @@ const TimeGridCanvasComponent: React.FC<TimeGridCanvasProps> = ({
   }, [columns, byEventId, getViewModel, startHour, pxPerHour]);
 
   const hasTodayColumn = useMemo(() => columns.some((col) => col.isToday), [columns]);
-  const viewerNowClock = hasTodayColumn ? formatClockInTimeZone(new Date(), viewerTimeZone) : null;
+  const viewerNowClock = hasTodayColumn
+    ? formatClockInTimeZone(new Date(), viewerTimeZone, lang)
+    : null;
   const nowMinutes = viewerNowClock ? viewerNowClock.hour24 * 60 + viewerNowClock.minute : -1;
   const isNowInGrid =
     viewerNowClock !== null && nowMinutes >= startHour * 60 && nowMinutes <= endHour * 60;
@@ -195,6 +200,18 @@ const TimeGridCanvasComponent: React.FC<TimeGridCanvasProps> = ({
               );
               const displayHour = hasDualAxis
                 ? `${String(h).padStart(2, '0')}:00`
+                : lang === 'en'
+                ? h < 12
+                  ? `${h} AM`
+                  : h === 12
+                  ? '12 PM'
+                  : `${h - 12} PM`
+                : lang === 'ja'
+                ? h < 12
+                  ? `午前 ${h}時`
+                  : h === 12
+                  ? '12時'
+                  : `午後 ${h - 12}時`
                 : h < 12
                 ? `오전 ${h}시`
                 : h === 12
@@ -250,7 +267,11 @@ const TimeGridCanvasComponent: React.FC<TimeGridCanvasProps> = ({
         <div
           ref={columnsGridRef}
           className={`flex-1 relative ${
-            isDayMode ? '' : 'grid grid-cols-7 divide-x divide-white/[0.055]'
+            isDayMode
+              ? ''
+              : columns.length === 3
+              ? 'grid grid-cols-3 divide-x divide-white/[0.055]'
+              : 'grid grid-cols-7 divide-x divide-white/[0.055]'
           }`}
         >
           {columns.map((col) => {
@@ -265,8 +286,8 @@ const TimeGridCanvasComponent: React.FC<TimeGridCanvasProps> = ({
             return (
               <div
                 key={col.date}
-                onMouseMove={(e) => {
-                  if (activeInteraction || !onQuickCreateSlot) {
+                onPointerMove={(e) => {
+                  if (e.pointerType !== 'mouse' || activeInteraction || !onQuickCreateSlot) {
                     if (hoveredSlot) setHoveredSlot(null);
                     return;
                   }
@@ -287,7 +308,7 @@ const TimeGridCanvasComponent: React.FC<TimeGridCanvasProps> = ({
                       : { date: col.date, startMinutes: snappedStart }
                   );
                 }}
-                onMouseLeave={() => {
+                onPointerLeave={() => {
                   setHoveredSlot((prev) => (prev?.date === col.date ? null : prev));
                 }}
                 onClick={(e) => {
@@ -377,7 +398,9 @@ const TimeGridCanvasComponent: React.FC<TimeGridCanvasProps> = ({
                         activeInteraction.currentDate !== activeInteraction.originalEvent.date
                       }
                       columnDate={col.date}
-                      eventTitle={activeInteraction.originalEvent.title}
+                      eventTitle={formatLocalizedEventTitle(activeInteraction.originalEvent, {
+                        locale: lang,
+                      })}
                       startTimeLabel={minutesToTime(activeInteraction.startMinutes)}
                       endTimeLabel={minutesToTime(activeInteraction.endMinutes)}
                       topPx={

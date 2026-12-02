@@ -14,18 +14,45 @@
 }
 
 @layer base {
+  /* Obsidian Dark Theme Tokens */
   :root {
-    --workbench-bg: #0f1115;
-    --surface-sidebar: #15171c;
-    --surface-editor: #121418;
-    --surface-inspector: #15171c;
-    --border-subtle: rgba(255, 255, 255, 0.08);
-    --border-medium: rgba(255, 255, 255, 0.14);
+    color-scheme: dark;
+    --bg-canvas: #0a0c10;
+    --bg-surface: #0e1017;
+    --bg-elevated: #151822;
+    --bg-surface-muted: #0c0e13;
+    --bg-hover: rgba(255, 255, 255, 0.06);
+    --bg-active: rgba(255, 255, 255, 0.12);
+    --border-subtle: rgba(255, 255, 255, 0.07);
+    --border-strong: rgba(255, 255, 255, 0.15);
+    --text-primary: #f4f6fa;
+    --text-secondary: #a1abbf;
+    --text-muted: #6f798e;
+    --accent-primary: #e2e8f0;
+    --glass-popover-bg: linear-gradient(180deg, rgba(24, 28, 39, 0.94) 0%, rgba(17, 20, 29, 0.92) 55%, rgba(12, 14, 21, 0.96) 100%);
+    --chip-surface-bg: rgba(23, 27, 38, 0.68);
+    --block-surface-bg: linear-gradient(180deg, rgba(24, 28, 39, 0.80) 0%, rgba(18, 21, 30, 0.86) 100%);
+    --selected-surface-bg: rgba(27, 32, 46, 0.92);
+    --scrollbar-thumb: rgba(255, 255, 255, 0.13);
+    --scrollbar-thumb-hover: rgba(255, 255, 255, 0.25);
+
+    --workbench-bg: var(--bg-canvas);
+    --surface-sidebar: var(--bg-surface);
+    --surface-editor: var(--bg-canvas);
+    --surface-inspector: var(--bg-surface);
+    --border-medium: var(--border-strong);
+  }
+
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
   }
 
   body {
-    background-color: var(--workbench-bg);
-    color: #f4f6fa;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -47,12 +74,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--scrollbar-thumb);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.24);
+  background: var(--scrollbar-thumb-hover);
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -137,6 +164,22 @@
 }
 
 /* 미니멀리스트 이벤트 카드 · 칩: 현대적 1px 방향성 그라데이션 테두리 (입체감) + 단일 호버 트랜지션 */
+.luxury-chip-surface {
+  background: var(--chip-surface-bg);
+}
+
+.luxury-block-surface {
+  background: var(--block-surface-bg);
+}
+
+.luxury-selected-surface {
+  background: var(--selected-surface-bg) !important;
+}
+
+.luxury-popover-surface {
+  background: var(--glass-popover-bg);
+}
+
 .luxury-event-card,
 .luxury-event-chip {
   --card-accent: 203 213 225;

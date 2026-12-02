@@ -512,7 +512,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
         className={
           isPanel
             ? 'h-11 px-5 border-b border-white/[0.06] flex items-center justify-between gap-2 shrink-0 bg-[#11131a]'
-            : 'px-6 py-3.5 border-b border-white/[0.06] flex items-center justify-between gap-3 shrink-0 bg-[#13161f]'
+            : 'px-4 py-3 sm:px-6 sm:py-3.5 border-b border-white/[0.06] flex items-center justify-between gap-2 sm:gap-3 shrink-0 bg-[#13161f]'
         }
       >
         <div className="flex items-center gap-1.5 text-xs text-neutral-400 min-w-0 truncate">
@@ -669,7 +669,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
       </div>
 
       {/* 본문 스크롤 영역 (에디토리얼 헤어라인 브리핑 시트) */}
-      <div className="flex-1 px-6 py-5 overflow-y-auto select-text">
+      <div className="flex-1 px-4 py-4 sm:px-6 sm:py-5 overflow-y-auto select-text">
         {/* 선택된 일정 전용 단계별 수정 히스토리 패널 */}
         {isHistoryExpanded && historyApi && (
           <div className="mb-5 pb-4 border-b border-white/[0.07] select-none">
@@ -919,7 +919,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                   onDoubleClick={() => {
                     if (effectiveUpdateEventFields) setIsEditingCore(true);
                   }}
-                  className={`text-base sm:text-[18px] font-semibold tracking-tight leading-snug break-words ${
+                  className={`text-base sm:text-[18px] font-semibold tracking-tight leading-snug break-keep ${
                     event.isCompleted ? 'line-through text-neutral-400' : 'text-white'
                   }`}
                 >
@@ -1335,7 +1335,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                             <Square className="w-4 h-4 text-neutral-400 group-hover:text-neutral-200 shrink-0 mt-0.5" />
                           )}
                           <span
-                            className={`text-[13px] leading-snug break-words ${
+                            className={`text-[13px] leading-snug break-keep ${
                               item.done ? 'line-through text-neutral-400' : 'text-neutral-100'
                             }`}
                           >
@@ -1344,7 +1344,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                         </button>
 
                         {(effectiveUpdateChecklistItemText || effectiveDeleteChecklistItem) && (
-                          <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                          <div className="flex items-center gap-0.5 opacity-75 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0">
                             {effectiveUpdateChecklistItemText && (
                               <button
                                 type="button"

@@ -31,7 +31,7 @@ import {
   CalendarEventViewModel,
   useCalendarEventViewModels,
 } from '../hooks/useCalendarEventViewModels';
-import { useTranslation } from 'react-i18next';
+import { useLocaleText } from '../i18n/useLocaleText';
 import { getEventChecklistStats } from './common/LuxuryEventChip';
 import { DayInspectorPanel } from './DayInspectorPanel';
 import { EventDetailContent } from './EventDetailContent';
@@ -123,7 +123,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
   onQuickAiPromptForDate,
   onRequestReverseMilestones,
 }) => {
-  const { t, i18n } = useTranslation();
+  const { t, lang, lt } = useLocaleText();
   const [filterKey, setFilterKey] = useState<OpsFilterKey>('all');
   const [subLayout, setSubLayout] = useState<OpsSubLayout>('table');
   const [searchQuery, setSearchQuery] = useState('');
@@ -219,7 +219,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
     );
     if (upcomingMilestone) {
       return {
-        label: upcomingMilestone.event.title,
+        label: formatLocalizedEventTitle(upcomingMilestone.event, { locale: lang }),
         date: upcomingMilestone.timing.localDate,
         ddayText: formatSignedDday(upcomingMilestone.timing.localDate, todayStr),
       };
@@ -230,14 +230,14 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
     );
     if (nextAny) {
       return {
-        label: nextAny.event.title,
+        label: formatLocalizedEventTitle(nextAny.event, { locale: lang }),
         date: nextAny.timing.localDate,
         ddayText: formatSignedDday(nextAny.timing.localDate, todayStr),
       };
     }
 
     return null;
-  }, [activeProject, sortedViewModels, todayStr]);
+  }, [activeProject, sortedViewModels, todayStr, lang]);
 
   const stats = useMemo(() => {
     let total = 0;
@@ -359,32 +359,37 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
     return [
       {
         id: 'overdue',
-        title: '기한 경과 · 즉시 점검',
-        subtitle: '미완료 지연 공정',
+        title: lt('기한 경과 · 즉시 점검', 'Overdue · Immediate Action', '期限超過・要即時対応'),
+        subtitle: lt('미완료 지연 공정', 'Incomplete delayed tasks', '未完了の遅延タスク'),
         items: overdueCol,
         accentClass: overdueCol.length > 0 ? 'text-rose-300' : 'text-neutral-300',
       },
       {
         id: 'this_week',
-        title: '이번 주 실행 (7일 이내)',
+        title: lt('이번 주 실행 (7일 이내)', 'This Week (Within 7 Days)', '今週実行（7日以内）'),
         subtitle: `${todayStr.slice(5)} – ${sevenDaysOutStr.slice(5)}`,
         items: weekCol,
         accentClass: 'text-white',
       },
       {
         id: 'upcoming_done',
-        title: '예정 및 완료 공정',
-        subtitle: '차주 이후 · 완료 항목',
+        title: lt('예정 및 완료 공정', 'Upcoming & Completed', '予定および完了済み'),
+        subtitle: lt('차주 이후 · 완료 항목', 'Next week+ · Done', '来週以降・完了項目'),
         items: upcomingOrDoneCol,
         accentClass: 'text-neutral-300',
       },
     ];
-  }, [filteredViewModels, todayStr, sevenDaysOutStr]);
+  }, [filteredViewModels, todayStr, sevenDaysOutStr, lt]);
 
   const handleTriggerReverseMilestones = () => {
     const targetDate = ddayAnchor?.date || selectedDate;
-    const subjectName = activeProject?.name || ddayAnchor?.label || '신규 본행사';
-    const prompt = `${targetDate} 개최 예정인 '${subjectName}' D-Day를 기준으로 D-30 기획 확정, D-21 연사·장소 계약, D-14 초청·홍보 발송, D-7 장비·케이터링 최종 점검, D-1 현장 리허설, D+2 사후 정산까지 핵심 준비 마일스톤과 사전 체크리스트를 역산하여 일괄 등록해 줘`;
+    const subjectName =
+      activeProject?.name || ddayAnchor?.label || lt('신규 본행사', 'Main Event', '新規本イベント');
+    const prompt = lt(
+      `${targetDate} 개최 예정인 '${subjectName}' D-Day를 기준으로 D-30 기획 확정, D-21 연사·장소 계약, D-14 초청·홍보 발송, D-7 장비·케이터링 최종 점검, D-1 현장 리허설, D+2 사후 정산까지 핵심 준비 마일스톤과 사전 체크리스트를 역산하여 일괄 등록해 줘`,
+      `Based on the D-Day of '${subjectName}' scheduled for ${targetDate}, calculate backward and batch-create core preparation milestones with pre-event checklists from D-30 Planning Lock, D-21 Speaker & Venue Contract, D-14 Invitations & PR, D-7 AV & Catering Final Check, D-1 On-site Rehearsal, to D+2 Post-event Settlement.`,
+      `${targetDate} 開催予定の「${subjectName}」D-Dayを基準に、D-30企画確定、D-21登壇者・会場契約、D-14招待・広報送付、D-7機材・ケータリング最終確認、D-1現地リハーサル、D+2事後精算までの主要準備マイルストーンと事前チェックリストを逆算して一括登録してください。`
+    );
     onRequestReverseMilestones(prompt);
   };
 
@@ -401,11 +406,15 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
   }, [selectedEvent, conflictingEventIds]);
 
   const filterTabs: Array<{ key: OpsFilterKey; label: string; count: number }> = [
-    { key: 'all', label: '전체', count: stats.total },
-    { key: 'pending', label: '미완료', count: stats.pending },
-    { key: 'overdue', label: '기한 경과', count: stats.overdue },
-    { key: 'checklist', label: '체크 잔여', count: stats.withPendingChecklist },
-    { key: 'conflict', label: '시간 중첩', count: stats.conflictCount },
+    { key: 'all', label: t('common.all', '전체'), count: stats.total },
+    { key: 'pending', label: lt('미완료', 'Pending', '未完了'), count: stats.pending },
+    { key: 'overdue', label: lt('기한 경과', 'Overdue', '期限超過'), count: stats.overdue },
+    {
+      key: 'checklist',
+      label: lt('체크 잔여', 'Checklist Left', '未完了チェック'),
+      count: stats.withPendingChecklist,
+    },
+    { key: 'conflict', label: lt('시간 중첩', 'Conflicts', '重複'), count: stats.conflictCount },
   ];
 
   return (
@@ -416,7 +425,9 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
         <div className="h-10 px-4 border-b border-white/[0.06] bg-[#101218] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2 text-xs min-w-0 truncate">
             <span className="font-medium text-white tracking-tight truncate">
-              {activeProject ? activeProject.name : '전체 행사 공정 런시트'}
+              {activeProject
+                ? activeProject.name
+                : lt('전체 행사 공정 런시트', 'Operations Runsheet', '全体イベント工程ランシート')}
             </span>
             {ddayAnchor && (
               <>
@@ -438,14 +449,14 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
             <div
               className="flex items-center gap-0.5 p-0.5 rounded-lg bg-white/[0.04] border border-white/[0.06]"
               role="tablist"
-              aria-label="공정 표시 방식"
+              aria-label={lt('공정 표시 방식', 'Runsheet Layout', '工程表示形式')}
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={subLayout === 'table'}
-                aria-label="런시트 표"
-                title="런시트 표"
+                aria-label={lt('런시트 표', 'Table View', 'テーブル表示')}
+                title={lt('런시트 표', 'Table View', 'テーブル表示')}
                 onClick={() => setSubLayout('table')}
                 className={`w-7 h-6 rounded-md inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
                   subLayout === 'table'
@@ -459,8 +470,8 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                 type="button"
                 role="tab"
                 aria-selected={subLayout === 'board'}
-                aria-label="준비 보드"
-                title="준비 보드"
+                aria-label={lt('준비 보드', 'Readiness Board', '準備ボード')}
+                title={lt('준비 보드', 'Readiness Board', '準備ボード')}
                 onClick={() => setSubLayout('board')}
                 className={`w-7 h-6 rounded-md inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
                   subLayout === 'board'
@@ -512,13 +523,16 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
           <div className="flex items-center gap-3 ml-auto">
             <div className="hidden xl:flex items-center gap-2 text-[11px] text-neutral-400 font-mono tabular-nums whitespace-nowrap">
               <span>
-                달성률 <strong className="text-neutral-200 font-medium">{stats.completionRate}%</strong> ({stats.completed}/{stats.total})
+                {lt('달성률', 'Rate', '達成率')}{' '}
+                <strong className="text-neutral-200 font-medium">{stats.completionRate}%</strong> ({stats.completed}/{stats.total})
               </span>
               <span aria-hidden="true" className="text-neutral-600">
                 ·
               </span>
               <span>
-                잔여 체크 <strong className="text-neutral-200 font-medium">{stats.remainingChecklistItems}</strong>건
+                {lt('잔여 체크', 'Remaining', '残チェック')}{' '}
+                <strong className="text-neutral-200 font-medium">{stats.remainingChecklistItems}</strong>
+                {lt('건', '', '件')}
               </span>
             </div>
 
@@ -528,7 +542,11 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="공정 · 장소 · 체크항목 필터..."
+                placeholder={lt(
+                  '공정 · 장소 · 체크항목 필터...',
+                  'Filter tasks, venue, checklist...',
+                  '工程・場所・チェック項目で絞り込み...'
+                )}
                 className="h-7 w-44 sm:w-52 pl-8 pr-6 rounded-lg bg-[#0b0d13] border border-white/[0.08] focus:border-white/22 text-xs text-neutral-100 placeholder:text-neutral-500 outline-hidden transition-colors"
               />
               {searchQuery && (
@@ -536,7 +554,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                   type="button"
                   onClick={() => setSearchQuery('')}
                   className="absolute right-1.5 p-0.5 text-neutral-500 hover:text-neutral-200 cursor-pointer"
-                  title="필터 초기화"
+                  title={lt('필터 초기화', 'Clear filter', 'フィルターをリセット')}
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -550,7 +568,12 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
           <div className="flex-1 flex items-center justify-center p-6">
             <div className="luxury-glass-border relative rounded-xl bg-gradient-to-b from-[#181c27]/78 via-[#11141d]/76 to-[#0c0e15]/84 backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.78),0_8px_20px_-4px_rgba(0,0,0,0.5),inset_0_1px_0_0_rgba(255,255,255,0.05)] px-6 py-5 text-center space-y-3.5 overflow-hidden">
               <p className="text-[13px] font-medium text-neutral-100 tracking-tight">
-                {emptyGuideText || '등록된 행사 공정 일정이 없습니다'}
+                {emptyGuideText ||
+                  lt(
+                    '등록된 행사 공정 일정이 없습니다',
+                    'No operational tasks scheduled',
+                    '登録された工程スケジュールがありません'
+                  )}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <button
@@ -559,7 +582,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                   className="h-9 px-4 rounded-lg bg-white text-neutral-950 hover:bg-neutral-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                  <span>D-Day 역산 공정 설계</span>
+                  <span>{lt('D-Day 역산 공정 설계', 'Reverse-Plan D-Day', 'D-Day逆算工程設計')}</span>
                 </button>
                 {onOpenCreateEvent && (
                   <button
@@ -568,7 +591,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                     className="h-9 px-4 rounded-lg bg-white/[0.08] hover:bg-white/[0.13] border border-white/[0.09] text-xs font-medium text-neutral-200 hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5 shrink-0" />
-                    <span>새 일정 등록</span>
+                    <span>{lt('새 일정 등록', 'New Event', '新規予定登録')}</span>
                   </button>
                 )}
                 {isWorkspaceEmpty && onLoadSampleData && (
@@ -578,7 +601,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                     className="h-9 px-4 rounded-lg bg-white/[0.08] hover:bg-white/[0.13] border border-white/[0.09] text-xs font-medium text-neutral-200 hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <Sparkles className="w-3.5 h-3.5 text-neutral-300 shrink-0" />
-                    <span>샘플 데이터 불러오기</span>
+                    <span>{lt('샘플 데이터 불러오기', 'Load Sample Data', 'サンプルデータを読み込む')}</span>
                   </button>
                 )}
               </div>
@@ -586,7 +609,13 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
           </div>
         ) : filteredViewModels.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center p-6 text-center gap-2">
-            <p className="text-xs text-neutral-400">선택한 필터 조건에 해당하는 공정이 없습니다.</p>
+            <p className="text-xs text-neutral-400">
+              {lt(
+                '선택한 필터 조건에 해당하는 공정이 없습니다.',
+                'No tasks match the selected filters.',
+                '選択した条件に一致する工程がありません。'
+              )}
+            </p>
             <button
               type="button"
               onClick={() => {
@@ -595,18 +624,18 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
               }}
               className="h-7 px-3 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] text-xs text-neutral-200 transition-colors cursor-pointer whitespace-nowrap"
             >
-              전체 공정 보기
+              {lt('전체 공정 보기', 'Show All Tasks', 'すべての工程を表示')}
             </button>
           </div>
         ) : subLayout === 'table' ? (
           <div className="flex-1 overflow-y-auto">
             {/* 컬럼 헤더 */}
             <div className="sticky top-0 z-10 h-8 px-4 bg-[#0e1118]/95 backdrop-blur-xs border-b border-white/[0.06] grid grid-cols-[28px_98px_1fr_92px] md:grid-cols-[28px_106px_1fr_168px_104px] items-center gap-3 text-[11px] text-neutral-500 font-medium">
-              <span className="sr-only">완료</span>
-              <span>시간</span>
-              <span>공정 · 분류 · 프로젝트</span>
-              <span className="hidden md:block">장소</span>
-              <span className="text-right">체크리스트</span>
+              <span className="sr-only">{t('common.completed', '완료')}</span>
+              <span>{t('calendar.time', '시간')}</span>
+              <span>{lt('공정 · 분류 · 프로젝트', 'Task · Category · Project', '工程・分類・プロジェクト')}</span>
+              <span className="hidden md:block">{t('calendar.location', '장소')}</span>
+              <span className="text-right">{t('calendar.checklist', '체크리스트')}</span>
             </div>
 
             {groupedByDate.map((group) => {
@@ -624,7 +653,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                           isTodayGroup ? 'text-white' : 'text-neutral-200'
                         }`}
                       >
-                        {formatKoreanDateWithDay(group.date, false)}
+                        {formatKoreanDateWithDay(group.date, false, lang)}
                       </button>
                       <span aria-hidden="true" className="text-neutral-600">
                         ·
@@ -643,7 +672,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                     </div>
 
                     <span className="text-[11px] font-mono tabular-nums text-neutral-500 whitespace-nowrap shrink-0">
-                      {group.items.length}건
+                      {lt(`${group.items.length}건`, `${group.items.length}`, `${group.items.length}件`)}
                     </span>
                   </div>
 
@@ -656,7 +685,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                       const isOverdue = !isDone && vm.timing.localDate < todayStr;
                       const hasConflict = conflictingEventIds.has(ev.id);
                       const chk = getEventChecklistStats(ev);
-                      const recShort = formatRecurrenceShortLabel(ev.recurrence);
+                      const recShort = formatRecurrenceShortLabel(ev.recurrence, lang);
                       const proj = vm.theme.project;
 
                       return (
@@ -677,7 +706,11 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                               onToggleComplete(ev.id);
                             }}
                             className="text-neutral-500 hover:text-emerald-400 transition-colors cursor-pointer flex items-center justify-center"
-                            title={isDone ? '완료 해제' : '공정 완료 처리'}
+                            title={
+                              isDone
+                                ? lt('완료 해제', 'Mark incomplete', '完了を解除')
+                                : lt('공정 완료 처리', 'Mark complete', '完了にする')
+                            }
                           >
                             {isDone ? (
                               <CheckCircle className="w-4 h-4 text-emerald-400" />
@@ -704,7 +737,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                                   isDone ? 'line-through text-neutral-500' : 'text-neutral-100'
                                 }`}
                               >
-                                {formatLocalizedEventTitle(ev, { locale: i18n.language })}
+                                {formatLocalizedEventTitle(ev, { locale: lang })}
                               </span>
                             </div>
 
@@ -718,7 +751,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                                 </>
                               )}
                               <span className="shrink-0">
-                                {formatLocalizedEventCategory(ev.category, i18n.language)}
+                                {formatLocalizedEventCategory(ev.category, lang)}
                               </span>
                               {recShort && (
                                 <>
@@ -732,7 +765,9 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                               {isOverdue && (
                                 <>
                                   <span aria-hidden="true">·</span>
-                                  <span className="text-rose-300 shrink-0">기한 경과</span>
+                                  <span className="text-rose-300 shrink-0">
+                                    {lt('기한 경과', 'Overdue', '期限超過')}
+                                  </span>
                                 </>
                               )}
                               {hasConflict && (
@@ -740,7 +775,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                                   <span aria-hidden="true">·</span>
                                   <span className="inline-flex items-center gap-0.5 text-amber-300 shrink-0">
                                     <AlertTriangle className="w-2.5 h-2.5" />
-                                    <span>시간 중첩</span>
+                                    <span>{lt('시간 중첩', 'Conflict', '時間重複')}</span>
                                   </span>
                                 </>
                               )}
@@ -814,7 +849,11 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
 
                 {col.items.length === 0 ? (
                   <div className="py-10 px-4 text-center text-[11px] text-neutral-500">
-                    해당 상태의 공정이 없습니다
+                    {lt(
+                      '해당 상태의 공정이 없습니다',
+                      'No tasks in this status',
+                      'この状態の工程はありません'
+                    )}
                   </div>
                 ) : (
                   <div className="divide-y divide-white/[0.05]">
@@ -823,7 +862,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                       const isSelected = selectedEvent?.id === ev.id;
                       const isDone = Boolean(ev.isCompleted);
                       const chk = getEventChecklistStats(ev);
-                      const recShort = formatRecurrenceShortLabel(ev.recurrence);
+                      const recShort = formatRecurrenceShortLabel(ev.recurrence, lang);
 
                       return (
                         <div
@@ -854,7 +893,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                                   isDone ? 'line-through text-neutral-500' : 'text-neutral-100'
                                 }`}
                               >
-                                {formatLocalizedEventTitle(ev, { locale: i18n.language })}
+                                {formatLocalizedEventTitle(ev, { locale: lang })}
                               </span>
                             </div>
                           </div>
@@ -881,7 +920,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                                   ·
                                 </span>
                                 <span>
-                                  체크 {chk.done}/{chk.total}
+                                  {lt('체크', 'Check', 'チェック')} {chk.done}/{chk.total}
                                 </span>
                               </>
                             )}
@@ -923,18 +962,22 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
         />
       </div>
 
-      {/* 모바일·태블릿(< lg)에서 항목 선택 시 인라인 상세 오버레이 */}
+      {/* 모바일·태블릿(< lg)에서 항목 선택 시 인라인 상세 바텀 시트 */}
       {selectedEvent && (
         <div
           onClick={() => onSelectEvent(null)}
-          className="lg:hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs"
+          className="lg:hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg bg-[#12151e] border border-white/[0.10] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]"
+            className="w-full max-w-lg bg-[#12151e] border border-white/[0.10] rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh]"
           >
+            <div
+              aria-hidden="true"
+              className="sm:hidden w-9 h-1 rounded-full bg-white/20 mx-auto mt-2.5 mb-0.5 shrink-0"
+            />
             <EventDetailContent
               event={
                 (byEventId.get(selectedEvent.id) ?? getViewModel(selectedEvent)).event
@@ -959,6 +1002,15 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
               }}
               onClose={() => onSelectEvent(null)}
             />
+            <div className="p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3 bg-[#0f121a] border-t border-white/[0.07] flex items-center justify-end gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => onSelectEvent(null)}
+                className="w-full sm:w-auto px-4 py-2.5 sm:py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                {t('common.close', '닫기')}
+              </button>
+            </div>
           </div>
         </div>
       )}

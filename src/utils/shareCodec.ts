@@ -7,7 +7,15 @@ import {
   normalizeCoordinates,
   normalizePlaceAndAddress,
 } from '../shared/locationUtils';
-import { detectBrowserTimeZone, getTimeZoneMeta, isValidTimeZone, resolveEventTimeZone } from '../shared/timeZoneUtils';
+import {
+  detectBrowserTimeZone,
+  getLocalizedTimeZoneCity,
+  getTimeZoneMeta,
+  isValidTimeZone,
+  resolveEventTimeZone,
+} from '../shared/timeZoneUtils';
+import { getActiveLocaleCode, pickLocaleText } from '../i18n/useLocaleText';
+import { formatLocalizedEventCategory } from './eventLocalization';
 
 export type ShareCardTheme = 'obsidian' | 'editorial';
 
@@ -161,7 +169,7 @@ function fromWireEvent(wire: CompactWireEvent, index: number): SharedEventPassDa
   const normalizedCoords = normalizeCoordinates(wire.lt, wire.lg);
   return {
     id: `shared-ev-${index}-${wire.d}`,
-    title: String(wire.t || '일정').slice(0, 160),
+    title: String(wire.t || pickLocaleText('일정', 'Event', '予定')).slice(0, 160),
     date: String(wire.d || '2026-01-01'),
     endDate: wire.ed ? String(wire.ed) : undefined,
     startTime: String(wire.s || '09:00'),
@@ -251,7 +259,7 @@ function fromCompactWire(wire: CompactWirePayload): SharedPassPayload | null {
       issuedAt,
       project: {
         id: 'shared-project',
-        name: String(wire.pr.nm || '프로젝트 일정'),
+        name: String(wire.pr.nm || pickLocaleText('프로젝트 일정', 'Project Schedule', 'プロジェクト予定')),
         code: wire.pr.cd ? String(wire.pr.cd) : undefined,
         clientOrOrg: wire.pr.co ? String(wire.pr.co) : undefined,
         description: wire.pr.ds ? String(wire.pr.ds) : undefined,
@@ -520,83 +528,124 @@ export function sharedEventToCalendarItem(ev: SharedEventPassData): CalendarEven
 /**
  * 카카오톡·문자·슬랙 붙여넣기용 정제된 브리핑 텍스트 포맷
  */
-export function formatPassPlainText(payload: SharedPassPayload, shareUrl?: string): string {
+export function formatPassPlainText(
+  payload: SharedPassPayload,
+  shareUrl?: string,
+  locale?: string
+): string {
+  const activeLocale = getActiveLocaleCode(locale);
+  const L = (ko: string, en: string, ja?: string) => pickLocaleText(ko, en, ja, activeLocale);
   const lines: string[] = [];
 
   if (payload.kind === 'event' && payload.event) {
     const ev = payload.event;
     const tzMeta = getTimeZoneMeta(ev.timeZone);
-    const dateLabel = formatKoreanDateWithDay(ev.date, false);
+    const cityLabel = getLocalizedTimeZoneCity(tzMeta, activeLocale);
+    const dateLabel = formatKoreanDateWithDay(ev.date, false, activeLocale);
     const timeLabel = ev.isAllDay
-      ? '종일'
-      : `${ev.startTime} – ${ev.endTime} ${tzMeta.shortCode} (${tzMeta.cityKo} 기준)`;
+      ? L('종일', 'All Day', '終日')
+      : L(
+          `${ev.startTime} – ${ev.endTime} ${tzMeta.shortCode} (${cityLabel} 기준)`,
+          `${ev.startTime} – ${ev.endTime} ${tzMeta.shortCode} (${cityLabel})`,
+          `${ev.startTime} – ${ev.endTime} ${tzMeta.shortCode} (${cityLabel}基準)`
+        );
+    const catLabel = formatLocalizedEventCategory(ev.category, activeLocale);
 
     if (ev.projectName) {
-      lines.push(`${ev.projectName} · ${ev.category}`);
+      lines.push(`${ev.projectName} · ${catLabel}`);
     } else {
-      lines.push(`일정 브리핑 · ${ev.category}`);
+      lines.push(`${L('일정 브리핑', 'Event Briefing', '予定ブリーフィング')} · ${catLabel}`);
     }
     lines.push(ev.title);
     lines.push('');
-    lines.push(`일시: ${dateLabel} ${timeLabel}`);
+    lines.push(`${L('일시', 'When', '日時')}: ${dateLabel} ${timeLabel}`);
     if (ev.location) {
-      lines.push(`장소: ${ev.location}`);
+      lines.push(`${L('장소', 'Location', '場所')}: ${ev.location}`);
     }
     if (ev.locationAddress) {
-      lines.push(`주소: ${ev.locationAddress}`);
+      lines.push(`${L('주소', 'Address', '住所')}: ${ev.locationAddress}`);
     }
     if (hasValidCoordinates(ev.locationLat, ev.locationLng)) {
-      lines.push(`위경도: ${formatCoordinatePairPlain(ev.locationLat!, ev.locationLng!)}`);
+      lines.push(
+        `${L('위경도', 'Coordinates', '座標')}: ${formatCoordinatePairPlain(ev.locationLat!, ev.locationLng!)}`
+      );
     }
     if (payload.senderNote) {
-      lines.push(`안내: ${payload.senderNote}`);
+      lines.push(`${L('안내', 'Note', '案内')}: ${payload.senderNote}`);
     }
     if (ev.content) {
-      lines.push(`메모: ${ev.content}`);
+      lines.push(`${L('메모', 'Memo', 'メモ')}: ${ev.content}`);
     }
     if (ev.checklist && ev.checklist.length > 0) {
       lines.push('');
-      lines.push('체크리스트:');
+      lines.push(`${L('체크리스트', 'Checklist', 'チェックリスト')}:`);
       for (const item of ev.checklist) {
         lines.push(`- [${item.done ? 'v' : ' '}] ${item.text}`);
       }
     }
     if (ev.proposedSlots && ev.proposedSlots.length > 0) {
       lines.push('');
-      lines.push(`후보 시간 제안 (${tzMeta.shortCode} 기준):`);
+      lines.push(
+        L(
+          `후보 시간 제안 (${tzMeta.shortCode} 기준):`,
+          `Proposed Times (${tzMeta.shortCode}):`,
+          `候補日時 (${tzMeta.shortCode}基準):`
+        )
+      );
       ev.proposedSlots.forEach((slot, idx) => {
         const suffix = slot.label ? ` (${slot.label})` : '';
-        lines.push(`- 후보 ${idx + 1}: ${slot.date} ${slot.startTime} – ${slot.endTime}${suffix}`);
+        lines.push(
+          `- ${L(`후보 ${idx + 1}`, `Option ${idx + 1}`, `候補 ${idx + 1}`)}: ${slot.date} ${slot.startTime} – ${slot.endTime}${suffix}`
+        );
       });
     }
   } else if (payload.kind === 'project' && payload.project) {
     const pr = payload.project;
     const headerMeta = [pr.clientOrOrg, pr.code].filter(Boolean).join(' · ');
     lines.push(headerMeta ? `${pr.name} (${headerMeta})` : pr.name);
+    const tbdText = L('미정', 'TBD', '未定');
     if (pr.startDate || pr.endDate) {
-      lines.push(`기간: ${pr.startDate || '미정'} – ${pr.endDate || '미정'} · 총 ${pr.events.length}건`);
+      lines.push(
+        L(
+          `기간: ${pr.startDate || tbdText} – ${pr.endDate || tbdText} · 총 ${pr.events.length}건`,
+          `Period: ${pr.startDate || tbdText} – ${pr.endDate || tbdText} · ${pr.events.length} events`,
+          `期間: ${pr.startDate || tbdText} – ${pr.endDate || tbdText} · 全${pr.events.length}件`
+        )
+      );
     } else {
-      lines.push(`전체 일정 ${pr.events.length}건`);
+      lines.push(
+        L(
+          `전체 일정 ${pr.events.length}건`,
+          `Total ${pr.events.length} events`,
+          `全予定 ${pr.events.length}件`
+        )
+      );
     }
     if (payload.senderNote) {
-      lines.push(`안내: ${payload.senderNote}`);
+      lines.push(`${L('안내', 'Note', '案内')}: ${payload.senderNote}`);
     }
     lines.push('');
     for (const ev of pr.events.slice(0, 12)) {
       const tzMeta = getTimeZoneMeta(ev.timeZone);
-      const timePart = ev.isAllDay ? '종일' : `${ev.startTime} ${tzMeta.shortCode}`;
+      const timePart = ev.isAllDay ? L('종일', 'All Day', '終日') : `${ev.startTime} ${tzMeta.shortCode}`;
       const combinedLoc = formatCombinedLocation(ev.location, ev.locationAddress);
       const locPart = combinedLoc ? ` · ${combinedLoc}` : '';
       lines.push(`${ev.date.slice(5)}  ${timePart}  ${ev.title}${locPart}`);
     }
     if (pr.events.length > 12) {
-      lines.push(`외 ${pr.events.length - 12}건 일정 포함`);
+      lines.push(
+        L(
+          `외 ${pr.events.length - 12}건 일정 포함`,
+          `+${pr.events.length - 12} more events included`,
+          `他 ${pr.events.length - 12}件の予定を含む`
+        )
+      );
     }
   }
 
   if (shareUrl) {
     lines.push('');
-    lines.push(`브리핑 패스 열기: ${shareUrl}`);
+    lines.push(`${L('브리핑 패스 열기', 'Open Briefing Pass', 'ブリーフィングパスを開く')}: ${shareUrl}`);
   }
 
   return lines.join('\n');

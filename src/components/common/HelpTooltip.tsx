@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { HelpCircle } from 'lucide-react';
+import { useLocaleText } from '../../i18n/useLocaleText';
 
 interface HelpTooltipProps {
   content: React.ReactNode;
@@ -22,6 +23,7 @@ export const HelpTooltip: React.FC<HelpTooltipProps> = ({
   placement = 'top',
   className = '',
 }) => {
+  const { lt } = useLocaleText();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -55,7 +57,7 @@ export const HelpTooltip: React.FC<HelpTooltipProps> = ({
     >
       <button
         type="button"
-        aria-label={title || '도움말 확인'}
+        aria-label={title || lt('도움말 확인', 'Show help', 'ヘルプを表示')}
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Send, X } from 'lucide-react';
+import { useLocaleText } from '../../i18n/useLocaleText';
 
 interface VoiceWaveformBarProps {
   prompt: string;
@@ -19,6 +20,7 @@ export const VoiceWaveformBar: React.FC<VoiceWaveformBarProps> = ({
   onSendNow,
   onCancel,
 }) => {
+  const { lt } = useLocaleText();
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -147,7 +149,9 @@ export const VoiceWaveformBar: React.FC<VoiceWaveformBarProps> = ({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="inline-flex h-2 w-2 rounded-full bg-rose-500 animate-pulse" />
-          <span className="text-[11px] font-semibold text-rose-300">실시간 음성 감지 중</span>
+          <span className="text-[11px] font-semibold text-rose-300">
+            {lt('실시간 음성 감지 중', 'Listening to voice input...', '音声認識中...')}
+          </span>
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -158,14 +162,14 @@ export const VoiceWaveformBar: React.FC<VoiceWaveformBarProps> = ({
               className="px-2 py-0.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-[10px] font-semibold text-white transition-colors cursor-pointer flex items-center gap-1"
             >
               <Send className="w-3 h-3" />
-              <span>전송</span>
+              <span>{lt('전송', 'Send', '送信')}</span>
             </button>
           )}
           <button
             type="button"
             onClick={onCancel}
             className="p-1 rounded-md text-neutral-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-            title="음성 인식 취소"
+            title={lt('음성 인식 취소', 'Cancel voice input', '音声入力をキャンセル')}
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -178,12 +182,16 @@ export const VoiceWaveformBar: React.FC<VoiceWaveformBarProps> = ({
 
       {prompt ? (
         <div className="text-[11px] text-neutral-200 bg-black/30 px-2.5 py-1 rounded-md truncate border border-white/[0.06]">
-          <span className="text-neutral-400 mr-1.5">인식:</span>
+          <span className="text-neutral-400 mr-1.5">{lt('인식', 'Heard', '認識')}:</span>
           <span>{prompt}</span>
         </div>
       ) : (
         <div className="text-[10px] text-neutral-400 text-center">
-          마이크에 말씀해 주세요 (예: &quot;10월 22일 10시 고려대 방문&quot;)
+          {lt(
+            '마이크에 말씀해 주세요 (예: "10월 22일 10시 고려대 방문")',
+            'Speak into the microphone (e.g., "Schedule partner meeting Oct 22 at 10 AM")',
+            'マイクに向かって話してください（例：「10月22日 10時 打ち合わせ」）'
+          )}
         </div>
       )}
     </div>

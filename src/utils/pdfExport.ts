@@ -3,6 +3,7 @@ import { CalendarCategory, CalendarEventItem, ProjectItem } from '../types';
 import {
   getCalendarGrid,
   getDayOfWeekShort,
+  getLocalizedMonthLabel,
   getTodayDateString,
   getWeekDays,
   getWeekRangeLabel,
@@ -11,6 +12,9 @@ import {
 import { calculateCompletionStats, timeToMinutes } from '../shared/scheduleUtils';
 import { formatCombinedLocation } from '../shared/locationUtils';
 import { layoutTimeEvents } from './timeGridLayout';
+import i18n from '../i18n';
+import { pickLocaleText } from '../i18n/useLocaleText';
+import { formatLocalizedEventCategory, normalizeAppLocale } from './eventLocalization';
 
 export type PdfExportScope = 'month' | 'week' | 'both';
 export type PdfThemeMode = 'obsidian' | 'editorial';
@@ -25,6 +29,7 @@ export interface PdfExportOptions {
   projects: ProjectItem[];
   selectedProjectIds: string[];
   selectedCategory: CalendarCategory | '전체';
+  locale?: string;
 }
 
 export interface PdfExportResult {
@@ -130,7 +135,11 @@ const FONT_SANS =
 const FONT_MONO =
   '"JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 
-const WEEKDAYS_KO = ['일', '월', '화', '수', '목', '금', '토'] as const;
+const WEEKDAYS_BY_LANG = {
+  ko: ['일', '월', '화', '수', '목', '금', '토'],
+  en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  ja: ['日', '月', '火', '水', '木', '金', '土'],
+} as const;
 
 function hexToRgba(hex: string, alpha: number): string {
   const clean = (hex || '#64748b').replace('#', '').trim();
@@ -245,10 +254,12 @@ function computeChecklistStats(events: CalendarEventItem[]): {
 function buildFilterContextLabel(
   projects: ProjectItem[],
   selectedProjectIds: string[],
-  selectedCategory: CalendarCategory | '전체'
+  selectedCategory: CalendarCategory | '전체',
+  locale?: string
 ): string {
-  const byId = new Map(projects.map((p) => [p.id, p]));
-  let projectPart = '전체 프로젝트';
+  const p = (ko: string, en: string, ja: string) => pickLocaleText(ko, en, ja, locale);
+  const byId = new Map(projects.map((pr) => [pr.id, pr]));
+  let projectPart = p('전체 프로젝트', 'All Projects', 'すべてのプロジェクト');
   if (selectedProjectIds.length === 1) {
     const single = byId.get(selectedProjectIds[0]);
     if (single) {
@@ -257,14 +268,19 @@ function buildFilterContextLabel(
   } else if (selectedProjectIds.length >= 2) {
     const names = selectedProjectIds
       .map((id) => byId.get(id))
-      .filter((p): p is ProjectItem => Boolean(p))
-      .map((p) => p.code || p.name);
-    projectPart = `프로젝트 비교 (${selectedProjectIds.length}개: ${names.slice(0, 3).join(' · ')}${
-      names.length > 3 ? ' 외' : ''
-    })`;
+      .filter((pr): pr is ProjectItem => Boolean(pr))
+      .map((pr) => pr.code || pr.name);
+    projectPart = p(
+      `프로젝트 비교 (${selectedProjectIds.length}개: ${names.slice(0, 3).join(' · ')}${names.length > 3 ? ' 외' : ''})`,
+      `Comparing ${selectedProjectIds.length} projects (${names.slice(0, 3).join(' · ')}${names.length > 3 ? '...' : ''})`,
+      `プロジェクト比較 (${selectedProjectIds.length}件: ${names.slice(0, 3).join(' · ')}${names.length > 3 ? ' 他' : ''})`
+    );
   }
 
-  const categoryPart = selectedCategory === '전체' ? '전체 분류' : `분류: ${selectedCategory}`;
+  const categoryPart =
+    selectedCategory === '전체'
+      ? p('전체 분류', 'All Categories', 'すべて')
+      : `${p('분류', 'Category', 'カテゴリー')}: ${formatLocalizedEventCategory(selectedCategory, locale)}`;
   return `${projectPart}  ·  ${categoryPart}`;
 }
 
@@ -350,8 +366,10 @@ function drawExecutiveHeader(
 
 function stampPageFooters(
   pages: Array<{ canvas: HTMLCanvasElement; sectionLabel: string }>,
-  palette: ThemePalette
+  palette: ThemePalette,
+  locale?: string
 ) {
+  const p = (ko: string, en: string, ja: string) => pickLocaleText(ko, en, ja, locale);
   const now = new Date();
   const stamp = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(
     now.getDate()
@@ -359,6 +377,8 @@ function stampPageFooters(
     now.getMinutes()
   ).padStart(2, '0')}`;
   const total = pages.length;
+  const brand = p('바이브 캘린더', 'Vibe Calendar', 'バイブカレンダー');
+  const genLabel = p('생성', 'Generated', '生成');
 
   pages.forEach(({ canvas, sectionLabel }, idx) => {
     const ctx = canvas.getContext('2d');
@@ -375,13 +395,13 @@ function stampPageFooters(
     ctx.textAlign = 'left';
     ctx.font = `500 18px ${FONT_SANS}`;
     ctx.fillStyle = palette.textMuted;
-    ctx.fillText(`바이브 캘린더  ·  ${sectionLabel}`, MARGIN_X, FOOTER_Y + 4);
+    ctx.fillText(`${brand}  ·  ${sectionLabel}`, MARGIN_X, FOOTER_Y + 4);
 
     ctx.textAlign = 'right';
     ctx.font = `500 18px ${FONT_MONO}`;
     ctx.fillStyle = palette.textMuted;
     const pageNo = `${String(idx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
-    ctx.fillText(`생성 ${stamp}  ·  PAGE ${pageNo}`, PAGE_W - MARGIN_X, FOOTER_Y + 4);
+    ctx.fillText(`${genLabel} ${stamp}  ·  PAGE ${pageNo}`, PAGE_W - MARGIN_X, FOOTER_Y + 4);
   });
 }
 
@@ -394,10 +414,12 @@ function renderMonthGridCanvas(
   monthEvents: CalendarEventItem[]
 ): HTMLCanvasElement {
   const { canvas, ctx } = createPageCanvas(palette);
-  const { currentYear, currentMonth, selectedDate, events, projects, selectedProjectIds, selectedCategory } =
+  const { currentYear, currentMonth, selectedDate, events, projects, selectedProjectIds, selectedCategory, locale } =
     options;
+  const lang = normalizeAppLocale(locale || i18n.language);
+  const p = (ko: string, en: string, ja: string) => pickLocaleText(ko, en, ja, lang);
 
-  const projectById = new Map(projects.map((p) => [p.id, p]));
+  const projectById = new Map(projects.map((pr) => [pr.id, pr]));
   const stats = calculateCompletionStats(monthEvents);
   const checkStats = computeChecklistStats(monthEvents);
 
@@ -408,21 +430,27 @@ function renderMonthGridCanvas(
     selectedProjectIds.length > 0
       ? selectedProjectIds
           .map((id) => projectById.get(id))
-          .filter((p): p is ProjectItem => Boolean(p))
-      : projects.filter((p) => usedProjectIds.has(p.id));
+          .filter((pr): pr is ProjectItem => Boolean(pr))
+      : projects.filter((pr) => usedProjectIds.has(pr.id));
 
   const metricsLine = [
-    `일정 ${stats.total}건`,
-    `완료 ${stats.completed}건 (${stats.rate}%)`,
-    checkStats.total > 0 ? `체크리스트 ${checkStats.done}/${checkStats.total}` : null,
+    p(`일정 ${stats.total}건`, `${stats.total} events`, `予定 ${stats.total}件`),
+    p(`완료 ${stats.completed}건 (${stats.rate}%)`, `Done ${stats.completed} (${stats.rate}%)`, `完了 ${stats.completed}件 (${stats.rate}%)`),
+    checkStats.total > 0
+      ? `${p('체크리스트', 'Checklist', 'チェックリスト')} ${checkStats.done}/${checkStats.total}`
+      : null,
   ]
     .filter(Boolean)
     .join('  ·  ');
 
   const gridTop = drawExecutiveHeader(ctx, palette, {
-    kicker: '바이브 캘린더  ·  월간 공정 캘린더',
-    title: `${currentYear}년 ${currentMonth + 1}월`,
-    filterSummary: buildFilterContextLabel(projects, selectedProjectIds, selectedCategory),
+    kicker: p(
+      '바이브 캘린더  ·  월간 공정 캘린더',
+      'VIBE CALENDAR  ·  MONTHLY SCHEDULE',
+      'バイブカレンダー  ·  月間工程カレンダー'
+    ),
+    title: getLocalizedMonthLabel(currentYear, currentMonth, lang),
+    filterSummary: buildFilterContextLabel(projects, selectedProjectIds, selectedCategory, lang),
     metricsLine,
     legendProjects,
   });
@@ -442,6 +470,7 @@ function renderMonthGridCanvas(
   ctx.fillStyle = palette.headerStripBg;
   ctx.fill();
 
+  const weekdayList = WEEKDAYS_BY_LANG[lang] || WEEKDAYS_BY_LANG.ko;
   for (let col = 0; col < 7; col++) {
     const cx = MARGIN_X + col * colW + colW / 2;
     ctx.font = `600 20px ${FONT_SANS}`;
@@ -452,7 +481,7 @@ function renderMonthGridCanvas(
         : col === 6
         ? palette.textSaturday
         : palette.textSecondary;
-    ctx.fillText(WEEKDAYS_KO[col], cx, gridTop + weekdayHeaderH / 2);
+    ctx.fillText(weekdayList[col], cx, gridTop + weekdayHeaderH / 2);
   }
 
   // 날짜별 이벤트 매핑 (전체 필터 이벤트 기준)
@@ -560,7 +589,7 @@ function renderMonthGridCanvas(
       ctx.fill();
 
       // 시간 텍스트
-      const timeLabel = ev.isAllDay ? '종일' : ev.startTime || '';
+      const timeLabel = ev.isAllDay ? p('종일', 'All Day', '終日') : ev.startTime || '';
       ctx.font = `500 16px ${FONT_MONO}`;
       ctx.fillStyle = palette.textSecondary;
       ctx.textAlign = 'left';
@@ -587,7 +616,15 @@ function renderMonthGridCanvas(
       ctx.font = `500 16px ${FONT_MONO}`;
       ctx.fillStyle = palette.textMuted;
       ctx.textAlign = 'left';
-      ctx.fillText(`+${moreCount}건 더보기 (명세 참조)`, x + 16, oy);
+      ctx.fillText(
+        p(
+          `+${moreCount}건 더보기 (명세 참조)`,
+          `+${moreCount} more (see ledger)`,
+          `+${moreCount}件 (詳細参照)`
+        ),
+        x + 16,
+        oy
+      );
     }
   });
 
@@ -603,11 +640,13 @@ function renderWeekTimelineCanvas(
   weekEvents: CalendarEventItem[]
 ): HTMLCanvasElement {
   const { canvas, ctx } = createPageCanvas(palette);
-  const { selectedDate, projects, selectedProjectIds, selectedCategory } = options;
+  const { selectedDate, projects, selectedProjectIds, selectedCategory, locale } = options;
+  const lang = normalizeAppLocale(locale || i18n.language);
+  const p = (ko: string, en: string, ja: string) => pickLocaleText(ko, en, ja, lang);
 
-  const weekDays = getWeekDays(selectedDate);
+  const weekDays = getWeekDays(selectedDate, lang);
   const weekYear = parseLocalDate(weekDays[0].date).getFullYear();
-  const projectById = new Map(projects.map((p) => [p.id, p]));
+  const projectById = new Map(projects.map((pr) => [pr.id, pr]));
 
   const stats = calculateCompletionStats(weekEvents);
   const checkStats = computeChecklistStats(weekEvents);
@@ -620,22 +659,36 @@ function renderWeekTimelineCanvas(
     selectedProjectIds.length > 0
       ? selectedProjectIds
           .map((id) => projectById.get(id))
-          .filter((p): p is ProjectItem => Boolean(p))
-      : projects.filter((p) => usedProjectIds.has(p.id));
+          .filter((pr): pr is ProjectItem => Boolean(pr))
+      : projects.filter((pr) => usedProjectIds.has(pr.id));
 
   const metricsLine = [
-    `주간 일정 ${stats.total}건`,
-    allDayTotal > 0 ? `종일 ${allDayTotal}건` : null,
-    `완료 ${stats.completed}건 (${stats.rate}%)`,
-    checkStats.total > 0 ? `체크리스트 ${checkStats.done}/${checkStats.total}` : null,
+    p(`주간 일정 ${stats.total}건`, `${stats.total} weekly events`, `週間予定 ${stats.total}件`),
+    allDayTotal > 0 ? p(`종일 ${allDayTotal}건`, `All Day ${allDayTotal}`, `終日 ${allDayTotal}件`) : null,
+    p(`완료 ${stats.completed}건 (${stats.rate}%)`, `Done ${stats.completed} (${stats.rate}%)`, `完了 ${stats.completed}件 (${stats.rate}%)`),
+    checkStats.total > 0
+      ? `${p('체크리스트', 'Checklist', 'チェックリスト')} ${checkStats.done}/${checkStats.total}`
+      : null,
   ]
     .filter(Boolean)
     .join('  ·  ');
 
+  const weekRangeText = getWeekRangeLabel(selectedDate, lang);
+  const weekTitleText =
+    lang === 'en'
+      ? `${weekRangeText}, ${weekYear}`
+      : lang === 'ja'
+      ? `${weekYear}年 ${weekRangeText}`
+      : `${weekYear}년 ${weekRangeText}`;
+
   const gridTop = drawExecutiveHeader(ctx, palette, {
-    kicker: '바이브 캘린더  ·  주간 타임라인 브리프',
-    title: `${weekYear}년 ${getWeekRangeLabel(selectedDate)}`,
-    filterSummary: buildFilterContextLabel(projects, selectedProjectIds, selectedCategory),
+    kicker: p(
+      '바이브 캘린더  ·  주간 타임라인 브리프',
+      'VIBE CALENDAR  ·  WEEKLY TIMELINE BRIEF',
+      'バイブカレンダー  ·  週間タイムライン'
+    ),
+    title: weekTitleText,
+    filterSummary: buildFilterContextLabel(projects, selectedProjectIds, selectedCategory, lang),
     metricsLine,
     legendProjects,
   });
@@ -738,7 +791,7 @@ function renderWeekTimelineCanvas(
     ctx.font = `500 17px ${FONT_SANS}`;
     ctx.fillStyle = palette.textMuted;
     ctx.textAlign = 'center';
-    ctx.fillText('종일', MARGIN_X + timeGutterW / 2, currentY + allDayRowH / 2);
+    ctx.fillText(p('종일', 'ALL DAY', '終日'), MARGIN_X + timeGutterW / 2, currentY + allDayRowH / 2);
 
     weekDays.forEach((day, colIdx) => {
       const colX = dayAreaX + colIdx * dayColW;
@@ -907,7 +960,7 @@ function renderWeekTimelineCanvas(
           const combinedLoc = formatCombinedLocation(ev.location, ev.locationAddress);
           const subMeta = [
             combinedLoc || null,
-            checkTotal > 0 ? `체크리스트 ${checkDone}/${checkTotal}` : null,
+            checkTotal > 0 ? `${p('체크리스트', 'Checklist', 'チェックリスト')} ${checkDone}/${checkTotal}` : null,
           ]
             .filter(Boolean)
             .join(' · ');
@@ -930,7 +983,11 @@ function renderWeekTimelineCanvas(
     ctx.fillStyle = palette.textMuted;
     ctx.textAlign = 'center';
     ctx.fillText(
-      '선택된 주간 및 필터 조건에 등록된 일정이 없습니다.',
+      p(
+        '선택된 주간 및 필터 조건에 등록된 일정이 없습니다.',
+        'No events found for the selected week and filter criteria.',
+        '選択された週とフィルター条件に一致する予定はありません。'
+      ),
       dayAreaX + (contentW - timeGutterW) / 2,
       currentY + timelineH / 2
     );
@@ -958,8 +1015,10 @@ function renderScheduleLedgerCanvases(
     pageChunks.push(sorted.slice(i, i + ROWS_PER_PAGE));
   }
 
-  const { projects, selectedProjectIds, selectedCategory } = options;
-  const projectById = new Map(projects.map((p) => [p.id, p]));
+  const { projects, selectedProjectIds, selectedCategory, locale } = options;
+  const lang = normalizeAppLocale(locale || i18n.language);
+  const p = (ko: string, en: string, ja: string) => pickLocaleText(ko, en, ja, lang);
+  const projectById = new Map(projects.map((pr) => [pr.id, pr]));
   const stats = calculateCompletionStats(sorted);
   const checkStats = computeChecklistStats(sorted);
 
@@ -969,9 +1028,11 @@ function renderScheduleLedgerCanvases(
     const subPageSuffix =
       pageChunks.length > 1 ? ` (${chunkIdx + 1}/${pageChunks.length})` : '';
     const metricsLine = [
-      `총 ${stats.total}건`,
-      `완료 ${stats.completed}건 (${stats.rate}%)`,
-      checkStats.total > 0 ? `체크리스트 ${checkStats.done}/${checkStats.total}` : null,
+      p(`총 ${stats.total}건`, `Total ${stats.total}`, `合計 ${stats.total}件`),
+      p(`완료 ${stats.completed}건 (${stats.rate}%)`, `Done ${stats.completed} (${stats.rate}%)`, `完了 ${stats.completed}件 (${stats.rate}%)`),
+      checkStats.total > 0
+        ? `${p('체크리스트', 'Checklist', 'チェックリスト')} ${checkStats.done}/${checkStats.total}`
+        : null,
     ]
       .filter(Boolean)
       .join('  ·  ');
@@ -979,7 +1040,7 @@ function renderScheduleLedgerCanvases(
     const tableTop = drawExecutiveHeader(ctx, palette, {
       kicker: ledgerKicker,
       title: `${ledgerTitle}${subPageSuffix}`,
-      filterSummary: buildFilterContextLabel(projects, selectedProjectIds, selectedCategory),
+      filterSummary: buildFilterContextLabel(projects, selectedProjectIds, selectedCategory, lang),
       metricsLine,
       legendProjects: [],
     });
@@ -1011,12 +1072,12 @@ function renderScheduleLedgerCanvases(
     ctx.font = `600 18px ${FONT_SANS}`;
     ctx.fillStyle = palette.textSecondary;
     ctx.textAlign = 'left';
-    ctx.fillText('일자 · 요일', colX.date + 20, tableTop + thH / 2);
-    ctx.fillText('시간', colX.time + 16, tableTop + thH / 2);
-    ctx.fillText('일정명 · 장소 및 준비 사항', colX.title + 16, tableTop + thH / 2);
-    ctx.fillText('프로젝트 · 분류', colX.project + 16, tableTop + thH / 2);
+    ctx.fillText(p('일자 · 요일', 'Date · Day', '日付・曜日'), colX.date + 20, tableTop + thH / 2);
+    ctx.fillText(p('시간', 'Time', '時間'), colX.time + 16, tableTop + thH / 2);
+    ctx.fillText(p('일정명 · 장소 및 준비 사항', 'Event · Venue & Prep', '予定名・場所・準備事項'), colX.title + 16, tableTop + thH / 2);
+    ctx.fillText(p('프로젝트 · 분류', 'Project · Category', 'プロジェクト・カテゴリー'), colX.project + 16, tableTop + thH / 2);
     ctx.textAlign = 'right';
-    ctx.fillText('진행 상태 · 체크리스트', MARGIN_X + contentW - 20, tableTop + thH / 2);
+    ctx.fillText(p('진행 상태 · 체크리스트', 'Status · Checklist', '進捗・チェックリスト'), MARGIN_X + contentW - 20, tableTop + thH / 2);
 
     const bodyTop = tableTop + thH + 8;
     const availableH = FOOTER_Y - 40 - bodyTop;
@@ -1040,7 +1101,7 @@ function renderScheduleLedgerCanvases(
 
       const accentHex = getEventAccentHex(ev, projectById);
       const proj = ev.projectId ? projectById.get(ev.projectId) : undefined;
-      const dow = getDayOfWeekShort(ev.date);
+      const dow = getDayOfWeekShort(ev.date, lang);
 
       // 1) 일자 · 요일
       ctx.font = `600 19px ${FONT_MONO}`;
@@ -1051,13 +1112,13 @@ function renderScheduleLedgerCanvases(
       // 2) 시간
       ctx.font = `500 18px ${FONT_MONO}`;
       ctx.fillStyle = palette.textSecondary;
-      const timeStr = ev.isAllDay ? '종일' : `${ev.startTime} – ${ev.endTime}`;
+      const timeStr = ev.isAllDay ? p('종일', 'All Day', '終日') : `${ev.startTime} – ${ev.endTime}`;
       ctx.fillText(timeStr, colX.time + 16, midY);
 
       // 3) 일정명 + 보조 정보(장소/체크리스트 요약)
       const subParts: string[] = [];
       const fullLoc = formatCombinedLocation(ev.location, ev.locationAddress);
-      if (fullLoc) subParts.push(`장소: ${fullLoc}`);
+      if (fullLoc) subParts.push(`${p('장소', 'Venue', '場所')}: ${fullLoc}`);
       if (ev.checklist && ev.checklist.length > 0) {
         const previewItems = ev.checklist
           .slice(0, 3)
@@ -1102,9 +1163,10 @@ function renderScheduleLedgerCanvases(
 
       ctx.font = `500 18px ${FONT_SANS}`;
       ctx.fillStyle = palette.textSecondary;
+      const catText = formatLocalizedEventCategory(ev.category, lang);
       const projLabel = proj
-        ? `${proj.code ? `${proj.code} · ` : ''}${proj.name}  ·  ${ev.category}`
-        : `미지정  ·  ${ev.category}`;
+        ? `${proj.code ? `${proj.code} · ` : ''}${proj.name}  ·  ${catText}`
+        : `${p('미지정', 'Unassigned', '未指定')}  ·  ${catText}`;
       ctx.fillText(
         truncateText(ctx, projLabel, colWidths.project - 48),
         colX.project + 38,
@@ -1114,7 +1176,9 @@ function renderScheduleLedgerCanvases(
       // 5) 진행 상태 · 체크리스트 수치
       const cTotal = ev.checklist?.length || 0;
       const cDone = ev.checklist?.filter((c) => c.done).length || 0;
-      const statusText = ev.isCompleted ? '완료됨' : '진행 예정';
+      const statusText = ev.isCompleted
+        ? p('완료됨', 'Completed', '完了')
+        : p('진행 예정', 'Scheduled', '予定');
       const checkLabel = cTotal > 0 ? `  ·  ${cDone}/${cTotal}` : '';
 
       ctx.textAlign = 'right';
@@ -1180,14 +1244,18 @@ export async function exportCalendarViewToPdf(
     }
   }
 
+  const lang = normalizeAppLocale(options.locale || i18n.language);
+  const p = (ko: string, en: string, ja: string) => pickLocaleText(ko, en, ja, lang);
+
   const palette = PALETTES[options.theme] || PALETTES.obsidian;
   const monthPrefix = `${options.currentYear}-${String(options.currentMonth + 1).padStart(
     2,
     '0'
   )}`;
   const monthEvents = options.events.filter((e) => e.date.startsWith(monthPrefix));
+  const monthLabel = getLocalizedMonthLabel(options.currentYear, options.currentMonth, lang);
 
-  const weekDays = getWeekDays(options.selectedDate);
+  const weekDays = getWeekDays(options.selectedDate, lang);
   const weekDateSet = new Set(weekDays.map((d) => d.date));
   const weekEvents = options.events.filter((e) => weekDateSet.has(e.date));
 
@@ -1197,48 +1265,77 @@ export async function exportCalendarViewToPdf(
     const monthGridCanvas = renderMonthGridCanvas(options, palette, monthEvents);
     renderedPages.push({
       canvas: monthGridCanvas,
-      sectionLabel: `${options.currentYear}년 ${options.currentMonth + 1}월 월간 캘린더`,
+      sectionLabel: p(
+        `${monthLabel} 월간 캘린더`,
+        `${monthLabel} Monthly Calendar`,
+        `${monthLabel} 月間カレンダー`
+      ),
     });
 
+    const monthLedgerTitle = p(
+      `${monthLabel} 상세 일정 명세`,
+      `${monthLabel} Detailed Ledger`,
+      `${monthLabel} 詳細予定リスト`
+    );
     const monthLedgerPages = renderScheduleLedgerCanvases(
       options,
       palette,
       monthEvents,
-      `${options.currentYear}년 ${options.currentMonth + 1}월 상세 일정 명세`,
-      '바이브 캘린더  ·  월간 세부 공정 및 체크리스트'
+      monthLedgerTitle,
+      p(
+        '바이브 캘린더  ·  월간 세부 공정 및 체크리스트',
+        'VIBE CALENDAR  ·  MONTHLY LEDGER & CHECKLIST',
+        'バイブカレンダー  ·  月間詳細工程・チェックリスト'
+      )
     );
     monthLedgerPages.forEach((c) => {
       renderedPages.push({
         canvas: c,
-        sectionLabel: `${options.currentYear}년 ${options.currentMonth + 1}월 상세 일정 명세`,
+        sectionLabel: monthLedgerTitle,
       });
     });
   }
 
   if (options.scope === 'week' || options.scope === 'both') {
-    const weekLabel = getWeekRangeLabel(options.selectedDate);
+    const weekLabel = getWeekRangeLabel(options.selectedDate, lang);
     const weekGridCanvas = renderWeekTimelineCanvas(options, palette, weekEvents);
     renderedPages.push({
       canvas: weekGridCanvas,
-      sectionLabel: `주간 타임라인 (${weekLabel})`,
+      sectionLabel: p(
+        `주간 타임라인 (${weekLabel})`,
+        `Weekly Timeline (${weekLabel})`,
+        `週間タイムライン (${weekLabel})`
+      ),
     });
 
     const weekLedgerPages = renderScheduleLedgerCanvases(
       options,
       palette,
       weekEvents,
-      `주간 상세 공정 및 체크리스트 (${weekLabel})`,
-      '바이브 캘린더  ·  주간 실행 명세표'
+      p(
+        `주간 상세 공정 및 체크리스트 (${weekLabel})`,
+        `Weekly Operations & Checklist (${weekLabel})`,
+        `週間詳細工程・チェックリスト (${weekLabel})`
+      ),
+      p(
+        '바이브 캘린더  ·  주간 실행 명세표',
+        'VIBE CALENDAR  ·  WEEKLY EXECUTION LEDGER',
+        'バイブカレンダー  ·  週間実行リスト'
+      )
     );
     weekLedgerPages.forEach((c) => {
       renderedPages.push({
         canvas: c,
-        sectionLabel: `주간 실행 명세표 (${weekLabel})`,
+        sectionLabel: p(
+          `주간 실행 명세표 (${weekLabel})`,
+          `Weekly Ledger (${weekLabel})`,
+          `週間実行リスト (${weekLabel})`
+        ),
       });
     });
   }
 
-  stampPageFooters(renderedPages, palette);
+  stampPageFooters(renderedPages, palette, lang);
 
   const { jsPDF } = await import('jspdf');
   const pdf = new jsPDF({
@@ -1250,15 +1347,31 @@ export async function exportCalendarViewToPdf(
 
   const docTitle =
     options.scope === 'month'
-      ? `바이브 캘린더 월간 일정표 (${monthPrefix})`
+      ? p(
+          `바이브 캘린더 월간 일정표 (${monthPrefix})`,
+          `Vibe Calendar Monthly Schedule (${monthPrefix})`,
+          `バイブカレンダー 月間スケジュール (${monthPrefix})`
+        )
       : options.scope === 'week'
-      ? `바이브 캘린더 주간 타임라인 (${weekDays[0].date} ~ ${weekDays[6].date})`
-      : `바이브 캘린더 월간·주간 통합 브리프 (${monthPrefix})`;
+      ? p(
+          `바이브 캘린더 주간 타임라인 (${weekDays[0].date} ~ ${weekDays[6].date})`,
+          `Vibe Calendar Weekly Timeline (${weekDays[0].date} ~ ${weekDays[6].date})`,
+          `バイブカレンダー 週間タイムライン (${weekDays[0].date} ~ ${weekDays[6].date})`
+        )
+      : p(
+          `바이브 캘린더 월간·주간 통합 브리프 (${monthPrefix})`,
+          `Vibe Calendar Monthly & Weekly Brief (${monthPrefix})`,
+          `バイブカレンダー 月間・週間統合ブリーフ (${monthPrefix})`
+        );
 
   pdf.setProperties({
     title: docTitle,
-    subject: '행사 준비 공정 및 일정 리포트',
-    creator: '바이브 캘린더',
+    subject: p(
+      '행사 준비 공정 및 일정 리포트',
+      'Event Operations & Schedule Report',
+      'イベント準備工程・スケジュールレポート'
+    ),
+    creator: p('바이브 캘린더', 'Vibe Calendar', 'バイブカレンダー'),
   });
 
   renderedPages.forEach(({ canvas }, index) => {
@@ -1272,10 +1385,22 @@ export async function exportCalendarViewToPdf(
   const todayStr = getTodayDateString();
   const filename =
     options.scope === 'month'
-      ? `바이브행사_월간일정_${monthPrefix}.pdf`
+      ? p(
+          `바이브행사_월간일정_${monthPrefix}.pdf`,
+          `VibeCalendar_Monthly_${monthPrefix}.pdf`,
+          `バイブカレンダー_月間予定_${monthPrefix}.pdf`
+        )
       : options.scope === 'week'
-      ? `바이브행사_주간일정_${weekDays[0].date}_${weekDays[6].date}.pdf`
-      : `바이브행사_월간주간통합_${monthPrefix}_${todayStr}.pdf`;
+      ? p(
+          `바이브행사_주간일정_${weekDays[0].date}_${weekDays[6].date}.pdf`,
+          `VibeCalendar_Weekly_${weekDays[0].date}_${weekDays[6].date}.pdf`,
+          `バイブカレンダー_週間予定_${weekDays[0].date}_${weekDays[6].date}.pdf`
+        )
+      : p(
+          `바이브행사_월간주간통합_${monthPrefix}_${todayStr}.pdf`,
+          `VibeCalendar_Complete_${monthPrefix}_${todayStr}.pdf`,
+          `バイブカレンダー_統合_${monthPrefix}_${todayStr}.pdf`
+        );
 
   downloadPdfBlob(pdf, filename);
 

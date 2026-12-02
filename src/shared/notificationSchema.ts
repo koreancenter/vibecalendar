@@ -46,6 +46,35 @@ export const LEAD_TIME_PRESET_OPTIONS: LeadTimePresetOption[] = [
   { minutes: 1440, label: '하루 전 (24시간)', shortLabel: '1일 전' },
 ];
 
+export function getLocalizedLeadTimePresetOptions(locale: string = 'ko'): LeadTimePresetOption[] {
+  const lower = locale.toLowerCase();
+  if (lower.startsWith('en')) {
+    return [
+      { minutes: 0, label: 'At start time', shortLabel: 'On time' },
+      { minutes: 5, label: '5 mins before', shortLabel: '5m before' },
+      { minutes: 10, label: '10 mins before', shortLabel: '10m before' },
+      { minutes: 15, label: '15 mins before', shortLabel: '15m before' },
+      { minutes: 30, label: '30 mins before', shortLabel: '30m before' },
+      { minutes: 60, label: '1 hour before', shortLabel: '1h before' },
+      { minutes: 120, label: '2 hours before', shortLabel: '2h before' },
+      { minutes: 1440, label: '1 day before (24h)', shortLabel: '1d before' },
+    ];
+  }
+  if (lower.startsWith('ja')) {
+    return [
+      { minutes: 0, label: '定刻 (開始時刻)', shortLabel: '定刻' },
+      { minutes: 5, label: '5分前', shortLabel: '5分前' },
+      { minutes: 10, label: '10分前', shortLabel: '10分前' },
+      { minutes: 15, label: '15分前', shortLabel: '15分前' },
+      { minutes: 30, label: '30分前', shortLabel: '30分前' },
+      { minutes: 60, label: '1時間前', shortLabel: '1時間前' },
+      { minutes: 120, label: '2時間前', shortLabel: '2時間前' },
+      { minutes: 1440, label: '1日前 (24時間)', shortLabel: '1日前' },
+    ];
+  }
+  return LEAD_TIME_PRESET_OPTIONS;
+}
+
 export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationEnginePreferences = {
   enabled: false,
   defaultLeadMinutes: [10],
@@ -116,8 +145,41 @@ export function normalizeLeadMinutesList(raw: unknown): number[] {
     .slice(0, MAX_LEAD_TIMES_PER_ITEM);
 }
 
-export function formatLeadMinutesLabel(minutes: number, compact = false): string {
+export function formatLeadMinutesLabel(
+  minutes: number,
+  compact = false,
+  locale: string = 'ko'
+): string {
   const safe = Math.max(0, Math.round(minutes));
+  const lower = locale.toLowerCase();
+  if (lower.startsWith('en')) {
+    if (safe === 0) return compact ? 'On time' : 'At start time';
+    if (safe < 60) return compact ? `${safe}m before` : `${safe} mins before`;
+    if (safe % 1440 === 0) {
+      const days = safe / 1440;
+      return days === 1 && !compact ? '1 day before (24h)' : `${days}d before`;
+    }
+    if (safe % 60 === 0) {
+      return compact ? `${safe / 60}h before` : `${safe / 60} hr before`;
+    }
+    const hours = Math.floor(safe / 60);
+    const mins = safe % 60;
+    return `${hours}h ${mins}m before`;
+  }
+  if (lower.startsWith('ja')) {
+    if (safe === 0) return compact ? '定刻' : '定刻 (開始時刻)';
+    if (safe < 60) return `${safe}分前`;
+    if (safe % 1440 === 0) {
+      const days = safe / 1440;
+      return days === 1 && !compact ? '1日前 (24時間)' : `${days}日前`;
+    }
+    if (safe % 60 === 0) {
+      return `${safe / 60}時間前`;
+    }
+    const hours = Math.floor(safe / 60);
+    const mins = safe % 60;
+    return `${hours}時間${mins}分前`;
+  }
   if (safe === 0) return compact ? '정각' : '정각 (시작 시각)';
   if (safe < 60) return `${safe}분 전`;
   if (safe % 1440 === 0) {
@@ -129,13 +191,16 @@ export function formatLeadMinutesLabel(minutes: number, compact = false): string
   }
   const hours = Math.floor(safe / 60);
   const mins = safe % 60;
-  return compact ? `${hours}시간 ${mins}분 전` : `${hours}시간 ${mins}분 전`;
+  return `${hours}시간 ${mins}분 전`;
 }
 
-export function summarizeLeadMinutesList(leads: number[]): string {
+export function summarizeLeadMinutesList(leads: number[], locale: string = 'ko'): string {
   const normalized = normalizeLeadMinutesList(leads);
-  if (normalized.length === 0) return '알림 없음';
-  return normalized.map((m) => formatLeadMinutesLabel(m, true)).join(' · ');
+  const lower = locale.toLowerCase();
+  if (normalized.length === 0) {
+    return lower.startsWith('en') ? 'No alerts' : lower.startsWith('ja') ? '通知なし' : '알림 없음';
+  }
+  return normalized.map((m) => formatLeadMinutesLabel(m, true, locale)).join(' · ');
 }
 
 /**
@@ -244,10 +309,10 @@ export function computeUpcomingAlertSchedule({
         seenTriggerIds.add(triggerId);
 
         const notificationTitle = isEventMasked
-          ? '바이브 행사 · 예정된 종일 일정'
+          ? '바이브 캘린더 · 예정된 종일 일정'
           : leadMin === 0
-          ? '바이브 행사 · 오늘 종일 일정 브리핑'
-          : `바이브 행사 · 종일 일정 (${formatLeadMinutesLabel(leadMin, true)})`;
+          ? '바이브 캘린더 · 오늘 종일 일정 브리핑'
+          : `바이브 캘린더 · 종일 일정 (${formatLeadMinutesLabel(leadMin, true)})`;
 
         const locSuffix = !isEventMasked && ev.location ? ` · ${ev.location}` : '';
         const notificationBody = isEventMasked
@@ -305,8 +370,8 @@ export function computeUpcomingAlertSchedule({
         leadMin === 0 ? '지금 시작' : `${formatLeadMinutesLabel(leadMin, true).replace(' 전', '')} 후 시작`;
 
       const notificationTitle = isEventMasked
-        ? `바이브 행사 · ${leadPhrase}`
-        : `바이브 행사 · ${leadPhrase}`;
+        ? `바이브 캘린더 · ${leadPhrase}`
+        : `바이브 캘린더 · ${leadPhrase}`;
 
       const notificationBody = isEventMasked
         ? `${timing.localStartTime} 예정된 보안 볼트 일정이 시작됩니다.`

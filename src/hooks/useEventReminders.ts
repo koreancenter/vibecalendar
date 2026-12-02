@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { CalendarEventItem, NotificationEnginePreferences } from '../types';
+import { useLocaleText } from '../i18n/useLocaleText';
 import {
   computeUpcomingAlertSchedule,
   DEFAULT_NOTIFICATION_PREFERENCES,
@@ -131,6 +132,7 @@ export function useEventReminders({
   onCompleteEvent,
   onExecuteBackgroundSync,
 }: UseEventRemindersParams) {
+  const { lang, lt } = useLocaleText();
   const clientId = useMemo(() => getOrCreatePushClientId(), []);
   const capabilities = useMemo<NotificationPlatformCapabilities>(
     () => detectNotificationCapabilities(),
@@ -420,7 +422,11 @@ export function useEventReminders({
       (ev) => ev.id === alert.masterEventId || ev.id === alert.eventId
     );
     const inAppText = alert.isMasked
-      ? `${alert.localStartTime} 예정된 보안 일정이 곧 시작됩니다.`
+      ? lt(
+          `${alert.localStartTime} 예정된 보안 일정이 곧 시작됩니다.`,
+          `Secure vault event at ${alert.localStartTime} starts soon.`,
+          `${alert.localStartTime} 予定のセキュリティ予定がまもなく開始します。`
+        )
       : `${alert.notificationTitle.replace('바이브 캘린더 · ', '')}: ${alert.notificationBody}`;
 
     onInAppReminderRef.current?.(inAppText, matchedEvent);
@@ -457,8 +463,8 @@ export function useEventReminders({
             clientId: alert.clientId,
           },
           actions: [
-            { action: 'snooze-10', title: '10분 후 다시 알림' },
-            { action: 'complete-event', title: '완료 처리' },
+            { action: 'snooze-10', title: lt('10분 후 다시 알림', 'Snooze 10m', '10分後に再通知') },
+            { action: 'complete-event', title: lt('완료 처리', 'Complete', '完了') },
           ],
         };
         await reg.showNotification(alert.notificationTitle, notificationOptions);
@@ -477,7 +483,7 @@ export function useEventReminders({
     } catch {
       // ignore embedded iframe notification restrictions
     }
-  }, []);
+  }, [lt]);
 
   // 드리프트 보정(Drift-Compensating) 정밀 타이머 + 탭 복귀 스윕
   useEffect(() => {
@@ -557,7 +563,11 @@ export function useEventReminders({
         triggerId: `snooze:${alert.eventId}:${Math.floor(snoozeAtMs / 1000)}`,
         leadMinutes: delayMinutes,
         triggerAtMs: snoozeAtMs,
-        notificationTitle: `바이브 캘린더 · 다시 알림 (${delayMinutes}분 연장)`,
+        notificationTitle: lt(
+          `바이브 캘린더 · 다시 알림 (${delayMinutes}분 연장)`,
+          `Vibe Calendar · Snoozed (${delayMinutes}m)`,
+          `バイブカレンダー · スヌーズ (${delayMinutes}分後)`
+        ),
         isSnoozed: true,
         updatedAtMs: Date.now(),
       };
@@ -575,7 +585,7 @@ export function useEventReminders({
         await scheduleServerSnoozeWake(clientId, snoozedRecord.triggerId, delayMinutes);
       }
     },
-    [clientId]
+    [clientId, lt]
   );
 
   const dismissScheduledAlert = useCallback(async (triggerId: string) => {
@@ -722,10 +732,12 @@ export function useEventReminders({
   );
 
   const summaryLabel = useMemo(() => {
-    if (!prefs.enabled) return '꺼짐';
-    const base = summarizeLeadMinutesList(prefs.defaultLeadMinutes);
-    return prefs.webPushEnabled && isWebPushSubscribed ? `${base} · 푸시` : base;
-  }, [isWebPushSubscribed, prefs.defaultLeadMinutes, prefs.enabled, prefs.webPushEnabled]);
+    if (!prefs.enabled) return lt('꺼짐', 'Off', 'オフ');
+    const base = summarizeLeadMinutesList(prefs.defaultLeadMinutes, lang);
+    return prefs.webPushEnabled && isWebPushSubscribed
+      ? `${base} · ${lt('푸시', 'Push', 'プッシュ')}`
+      : base;
+  }, [isWebPushSubscribed, lang, lt, prefs.defaultLeadMinutes, prefs.enabled, prefs.webPushEnabled]);
 
   return {
     prefs,

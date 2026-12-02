@@ -43,6 +43,7 @@ import {
   readLocalEncryptedYjsCache,
   writeLocalEncryptedYjsCache,
 } from '../services/sharePassWorkspaceClient';
+import { pickLocaleText } from '../i18n/useLocaleText';
 
 const ORIGIN_REMOTE = 'e2ee-ws-remote';
 const ORIGIN_BROADCAST = 'e2ee-bc-remote';
@@ -114,7 +115,11 @@ export function useYjsE2eeWorkspace({
     if (!masterKeyB64u) {
       setSyncStatus('error');
       setErrorMessage(
-        '종단간 암호화(E2EE) 마스터 키(#sk=)가 링크에 포함되어 있지 않습니다. 전체 초대 주소를 확인해 주세요.'
+        pickLocaleText(
+          '종단간 암호화(E2EE) 마스터 키(#sk=)가 링크에 포함되어 있지 않습니다. 전체 초대 주소를 확인해 주세요.',
+          'End-to-end encryption key (#sk=) is missing from the link. Please verify the full invite URL.',
+          'エンドツーエンド暗号化キー (#sk=) がリンクに含まれていません。招待URL全体をご確認ください。'
+        )
       );
       return;
     }
@@ -436,7 +441,11 @@ export function useYjsE2eeWorkspace({
                   } catch {
                     setSyncStatus('error');
                     setErrorMessage(
-                      '종단간 암호화 복호화에 실패했습니다. 공유 링크의 #sk= 키가 손상되지 않았는지 확인해 주세요.'
+                      pickLocaleText(
+                        '종단간 암호화 복호화에 실패했습니다. 공유 링크의 #sk= 키가 손상되지 않았는지 확인해 주세요.',
+                        'E2EE decryption failed. Please verify the #sk= key in the share link is intact.',
+                        'E2EE復号に失敗しました。共有リンクの #sk= キーが破損していないかご確認ください。'
+                      )
                     );
                   }
                   break;
@@ -539,7 +548,11 @@ export function useYjsE2eeWorkspace({
           setErrorMessage(
             err instanceof Error
               ? err.message
-              : '암호화 키 파생 중 오류가 발생했습니다.'
+              : pickLocaleText(
+                  '암호화 키 파생 중 오류가 발생했습니다.',
+                  'Failed to derive encryption key.',
+                  '暗号化キーの導出中にエラーが発生しました。'
+                )
           );
         }
       }

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Camera, RefreshCw, Image, Check, AlertCircle } from 'lucide-react';
 import { HelpTooltip } from './common/HelpTooltip';
+import { useLocaleText } from '../i18n/useLocaleText';
 
 export interface CapturedPhoto {
   dataUrl: string;
@@ -22,6 +23,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
   onCapture,
   showToast,
 }) => {
+  const { t, lt } = useLocaleText();
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [capturedPreview, setCapturedPreview] = useState<string | null>(null);
@@ -43,7 +45,13 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
 
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('브라우저에서 카메라 접근 API를 지원하지 않습니다.');
+        throw new Error(
+          lt(
+            '브라우저에서 카메라 접근 API를 지원하지 않습니다.',
+            'Your browser does not support camera access.',
+            'お使いのブラウザはカメラアクセスに対応していません。'
+          )
+        );
       }
 
       // 후면 카메라 우선 시도 (스마트폰 촬영 최적화), 실패 시 일반 카메라
@@ -71,11 +79,23 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
       }
     } catch (err: any) {
       console.warn('카메라 스트림 시작 실패:', err);
-      let msg = '카메라를 시작할 수 없습니다.';
+      let msg = lt(
+        '카메라를 시작할 수 없습니다.',
+        'Unable to start camera.',
+        'カメラを起動できません。'
+      );
       if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-        msg = '카메라 권한이 차단되었습니다. 브라우저 설정에서 카메라 권한을 허용해 주세요.';
+        msg = lt(
+          '카메라 권한이 차단되었습니다. 브라우저 설정에서 카메라 권한을 허용해 주세요.',
+          'Camera permission denied. Please allow camera access in browser settings.',
+          'カメラ権限が拒否されました。ブラウザ設定から許可してください。'
+        );
       } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
-        msg = '연결된 카메라 장치를 찾을 수 없습니다.';
+        msg = lt(
+          '연결된 카메라 장치를 찾을 수 없습니다.',
+          'No camera device found.',
+          '接続されたカメラデバイスが見つかりません。'
+        );
       } else {
         msg = err.message || msg;
       }
@@ -155,9 +175,15 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
       dataUrl: capturedPreview,
       base64,
       mimeType,
-      fileName: `촬영사진_${new Date().toISOString().slice(5, 10).replace('-', '')}_${Date.now().toString().slice(-4)}.jpg`,
+      fileName: `photo_${new Date().toISOString().slice(5, 10).replace('-', '')}_${Date.now().toString().slice(-4)}.jpg`,
     });
-    showToast('사진이 첨부되었습니다. AI가 일정을 분석합니다.');
+    showToast(
+      lt(
+        '사진이 첨부되었습니다. AI가 일정을 분석합니다.',
+        'Photo attached. Ready for schedule analysis.',
+        '写真を添付しました。予定の解析準備が完了しました。'
+      )
+    );
     onClose();
   };
 
@@ -168,7 +194,13 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
 
     const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
     if (!allowedTypes.has(file.type)) {
-      showToast('JPG, PNG, WEBP 형식의 이미지 파일만 첨부할 수 있습니다.');
+      showToast(
+        lt(
+          'JPG, PNG, WEBP 형식의 이미지 파일만 첨부할 수 있습니다.',
+          'Only JPG, PNG, or WEBP image files are supported.',
+          'JPG、PNG、WEBP形式の画像ファイルのみ添付できます。'
+        )
+      );
       e.target.value = '';
       return;
     }
@@ -207,7 +239,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
               mimeType: 'image/jpeg',
               fileName: file.name,
             });
-            showToast('이미지가 첨부되었습니다.');
+            showToast(lt('이미지가 첨부되었습니다.', 'Image attached.', '画像を添付しました。'));
             onClose();
           }
         };
@@ -227,10 +259,14 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
         <div className="px-4 py-3 border-b border-white/[0.08] flex items-center justify-between bg-[#171a24]">
           <div className="flex items-center gap-2 text-white font-semibold text-sm">
             <Camera className="w-4 h-4 text-indigo-400" />
-            <span>사진 촬영 및 문서 판독</span>
+            <span>{lt('사진 촬영 및 문서 판독', 'Camera Capture & Document Scan', '写真撮影・文書スキャン')}</span>
             <HelpTooltip
-              title="사진 촬영 및 AI 스마트 문서 판독"
-              content="포스터, 티켓, 초대장 등을 촬영하면 Gemini 비전 엔진이 일정명, 일시, 장소를 자동으로 인식하여 캘린더에 추가합니다."
+              title={lt('사진 촬영 및 AI 스마트 문서 판독', 'Camera Scan & Document Extraction', '写真撮影・AIスマート文書解析')}
+              content={lt(
+                '포스터, 티켓, 초대장 등을 촬영하면 비전 엔진이 일정명, 일시, 장소를 자동으로 인식하여 캘린더에 추가합니다.',
+                'Capture posters, tickets, or invitations to automatically extract event titles, times, and venues.',
+                'ポスターやチケット、招待状を撮影すると、予定名・日時・場所を自動で読み取ります。'
+              )}
               align="left"
               placement="bottom"
             />
@@ -242,7 +278,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
           {capturedPreview ? (
             <img
               src={capturedPreview}
-              alt="촬영된 사진 미리보기"
+              alt={lt('촬영된 사진 미리보기', 'Captured photo preview', '撮影写真のプレビュー')}
               className="w-full h-full object-contain"
             />
           ) : cameraError ? (
@@ -255,14 +291,14 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
                   onClick={startCamera}
                   className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs text-white flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <RefreshCw className="w-3.5 h-3.5" /> 다시 시도
+                  <RefreshCw className="w-3.5 h-3.5" /> {lt('다시 시도', 'Retry', '再試行')}
                 </button>
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <Image className="w-3.5 h-3.5" /> 사진 파일 업로드
+                  <Image className="w-3.5 h-3.5" /> {lt('사진 파일 업로드', 'Upload Image', '画像を選択')}
                 </button>
               </div>
             </div>
@@ -278,14 +314,24 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
               {/* 뷰파인더 그리드 가이드 */}
               <div className="absolute inset-4 border border-white/25 rounded-xl pointer-events-none flex flex-col justify-between p-2">
                 <div className="text-[10px] text-white/70 font-mono tracking-wider">
-                  [일정표 / 안내문 / 명함 중앙 정렬]
+                  {lt(
+                    '[일정표 / 안내문 / 명함 중앙 정렬]',
+                    '[Align schedule / flyer / card in center]',
+                    '[予定表・案内文・名刺を中央に配置]'
+                  )}
                 </div>
                 <div className="self-end text-[10px] text-white/50 font-mono">AI VISION</div>
               </div>
               {isLoadingCamera && (
                 <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-xs text-neutral-300 gap-2">
                   <RefreshCw className="w-4 h-4 animate-spin text-indigo-400" />
-                  <span>카메라를 활성화하고 있습니다...</span>
+                  <span>
+                    {lt(
+                      '카메라를 활성화하고 있습니다...',
+                      'Starting camera...',
+                      'カメラを起動しています...'
+                    )}
+                  </span>
                 </div>
               )}
             </>
@@ -311,7 +357,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
                 className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/10 text-xs text-neutral-300 hover:text-white transition-colors cursor-pointer flex items-center gap-1.5"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                <span>다시 촬영</span>
+                <span>{lt('다시 촬영', 'Retake', '撮り直す')}</span>
               </button>
 
               <button
@@ -320,7 +366,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
                 className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-md shadow-indigo-600/30 transition-all cursor-pointer flex items-center gap-1.5"
               >
                 <Check className="w-4 h-4" />
-                <span>이 사진 사용하기</span>
+                <span>{lt('이 사진 사용하기', 'Use Photo', 'この写真を使う')}</span>
               </button>
             </>
           ) : (
@@ -332,7 +378,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
                 className="px-3 py-2 rounded-xl text-xs text-neutral-300 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer flex items-center gap-1.5"
               >
                 <Image className="w-4 h-4 text-indigo-400" />
-                <span>앨범/파일 선택</span>
+                <span>{lt('앨범/파일 선택', 'Choose File', 'アルバム・ファイル')}</span>
               </button>
 
               {/* 셔터 버튼 */}
@@ -342,7 +388,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
                   onClick={handleTakeSnapshot}
                   disabled={isLoadingCamera || Boolean(cameraError)}
                   className="w-12 h-12 rounded-full border-4 border-white/20 bg-indigo-600 hover:bg-indigo-500 active:scale-95 disabled:opacity-40 transition-all flex items-center justify-center cursor-pointer shadow-lg shadow-indigo-600/40"
-                  title="사진 촬영"
+                  title={lt('사진 촬영', 'Take Photo', '写真を撮影')}
                 >
                   <div className="w-5 h-5 rounded-full bg-white" />
                 </button>
@@ -354,7 +400,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
                 onClick={onClose}
                 className="px-3 py-2 rounded-xl text-xs text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
               >
-                닫기
+                {t('common.close', '닫기')}
               </button>
             </>
           )}

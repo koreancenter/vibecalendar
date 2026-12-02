@@ -5,6 +5,7 @@ import {
   normalizeLocalModelOutput,
   prepareLocalPromptPayload,
 } from './localAgentNormalizer';
+import { pickLocaleText } from '../i18n/useLocaleText';
 
 export const DEFAULT_OLLAMA_BASE_URL = 'http://127.0.0.1:11434';
 export const OLLAMA_HEALTH_TIMEOUT_MS = 5000;
@@ -212,7 +213,13 @@ async function requestViaBackendProxy<T>(
         ok: false,
         viaProxy: true,
         diagnosticKind: 'http_error',
-        error: envelope.error || `Ollama 응답 오류 (${envelope.status || proxyRes.status})`,
+        error:
+          envelope.error ||
+          pickLocaleText(
+            `Ollama 응답 오류 (${envelope.status || proxyRes.status})`,
+            `Ollama error response (${envelope.status || proxyRes.status})`,
+            `Ollama 応答エラー (${envelope.status || proxyRes.status})`
+          ),
         hostMetrics: envelope.hostMetrics ?? null,
       };
     }
@@ -222,7 +229,11 @@ async function requestViaBackendProxy<T>(
         ok: false,
         viaProxy: true,
         diagnosticKind: 'timeout',
-        error: '로컬 Ollama 응답 시간이 초과되었습니다 (5초)',
+        error: pickLocaleText(
+          '로컬 Ollama 응답 시간이 초과되었습니다 (5초)',
+          'Local Ollama timed out (5s)',
+          'ローカル Ollama がタイムアウトしました (5秒)'
+        ),
         hostMetrics: envelope.hostMetrics ?? null,
       };
     }
@@ -266,7 +277,13 @@ async function requestOllamaWithDiagnostics<T>(
         ok: false,
         viaProxy: false,
         diagnosticKind: 'http_error',
-        error: errText.trim().slice(0, 120) || `응답 오류 (${directRes.status})`,
+        error:
+          errText.trim().slice(0, 120) ||
+          pickLocaleText(
+            `응답 오류 (${directRes.status})`,
+            `Response error (${directRes.status})`,
+            `応答エラー (${directRes.status})`
+          ),
       };
     }
 
@@ -286,7 +303,11 @@ async function requestOllamaWithDiagnostics<T>(
         ok: false,
         viaProxy: false,
         diagnosticKind: 'timeout',
-        error: '응답 시간 초과 (5초) · Ollama 실행 상태를 확인해 주세요',
+        error: pickLocaleText(
+          '응답 시간 초과 (5초) · Ollama 실행 상태를 확인해 주세요',
+          'Timed out (5s) · Check if Ollama is running',
+          'タイムアウト (5秒) · Ollama の起動状態を確認してください'
+        ),
       };
     }
 
@@ -322,7 +343,11 @@ async function requestOllamaWithDiagnostics<T>(
         ok: false,
         viaProxy: false,
         diagnosticKind: 'cors_blocked',
-        error: '브라우저 CORS 정책으로 차단되었거나 로컬 서버가 꺼져 있습니다',
+        error: pickLocaleText(
+          '브라우저 CORS 정책으로 차단되었거나 로컬 서버가 꺼져 있습니다',
+          'Blocked by browser CORS policy or local server is offline',
+          'ブラウザの CORS ポリシーで遮断されたか、ローカルサーバーが停止しています'
+        ),
         corsCommand: 'OLLAMA_ORIGINS="*" ollama serve',
         hostMetrics: proxyAttempt?.hostMetrics ?? null,
       };
@@ -334,8 +359,16 @@ async function requestOllamaWithDiagnostics<T>(
       viaProxy: false,
       diagnosticKind: sawCorsTypeError ? 'cors_blocked' : 'offline',
       error: sawCorsTypeError
-        ? '로컬 서버 미실행 또는 CORS 허용(OLLAMA_ORIGINS="*")이 필요합니다'
-        : '로컬 Ollama 서버가 연결되지 않았습니다',
+        ? pickLocaleText(
+            '로컬 서버 미실행 또는 CORS 허용(OLLAMA_ORIGINS="*")이 필요합니다',
+            'Local server not running or CORS allowance (OLLAMA_ORIGINS="*") required',
+            'ローカルサーバー未起動または CORS 許可 (OLLAMA_ORIGINS="*") が必要です'
+          )
+        : pickLocaleText(
+            '로컬 Ollama 서버가 연결되지 않았습니다',
+            'Local Ollama server is not connected',
+            'ローカル Ollama サーバーに接続されていません'
+          ),
       corsCommand: 'OLLAMA_ORIGINS="*" ollama serve',
       hostMetrics: proxyAttempt?.hostMetrics ?? null,
     };
@@ -396,7 +429,13 @@ export async function fetchOllamaModels(baseUrl: string): Promise<{
       viaProxy: res.viaProxy,
       diagnosticKind: res.diagnosticKind,
       corsCommand: res.corsCommand,
-      error: res.error || '로컬 서버가 연결되지 않았습니다',
+      error:
+        res.error ||
+        pickLocaleText(
+          '로컬 서버가 연결되지 않았습니다',
+          'Local server is not connected',
+          'ローカルサーバーに接続されていません'
+        ),
     };
   }
 
@@ -559,21 +598,41 @@ export async function executeOllamaAgentCommand(
     if (!res.ok || !res.data) {
       if (res.diagnosticKind === 'cors_blocked') {
         throw new Error(
-          `로컬 Ollama 서버(${cleanUrl}) 연결이 브라우저 CORS 정책에 의해 차단되었습니다. 터미널에서 OLLAMA_ORIGINS="*" ollama serve 로 실행해 주세요.`
+          pickLocaleText(
+            `로컬 Ollama 서버(${cleanUrl}) 연결이 브라우저 CORS 정책에 의해 차단되었습니다. 터미널에서 OLLAMA_ORIGINS="*" ollama serve 로 실행해 주세요.`,
+            `Connection to local Ollama (${cleanUrl}) was blocked by browser CORS policy. Please run: OLLAMA_ORIGINS="*" ollama serve`,
+            `ローカル Ollama (${cleanUrl}) への接続がブラウザの CORS ポリシーにより遮断されました。ターミナルで OLLAMA_ORIGINS="*" ollama serve を実行してください。`
+          )
         );
       }
       if (res.diagnosticKind === 'timeout') {
-        throw new Error(`로컬 Ollama 모델 응답 시간이 초과되었습니다 (${cleanUrl}).`);
+        throw new Error(
+          pickLocaleText(
+            `로컬 Ollama 모델 응답 시간이 초과되었습니다 (${cleanUrl}).`,
+            `Local Ollama model response timed out (${cleanUrl}).`,
+            `ローカル Ollama モデルの応答がタイムアウトしました (${cleanUrl})。`
+          )
+        );
       }
       throw new Error(
         res.error ||
-          `로컬 Ollama 서버(${cleanUrl})에 연결할 수 없습니다. 실행 상태와 OLLAMA_ORIGINS="*" 설정을 확인해 주세요.`
+          pickLocaleText(
+            `로컬 Ollama 서버(${cleanUrl})에 연결할 수 없습니다. 실행 상태와 OLLAMA_ORIGINS="*" 설정을 확인해 주세요.`,
+            `Unable to connect to local Ollama (${cleanUrl}). Check server status and OLLAMA_ORIGINS="*".`,
+            `ローカル Ollama (${cleanUrl}) に接続できません。起動状態と OLLAMA_ORIGINS="*" 設定を確認してください。`
+          )
       );
     }
 
     const rawOutput = res.data.message?.content || res.data.response || '';
     if (!rawOutput.trim()) {
-      throw new Error('Ollama 모델로부터 응답을 받지 못했습니다.');
+      throw new Error(
+        pickLocaleText(
+          'Ollama 모델로부터 응답을 받지 못했습니다.',
+          'No response received from the Ollama model.',
+          'Ollama モデルから応答を受け取れませんでした。'
+        )
+      );
     }
 
     return normalizeLocalModelOutput(rawOutput, prompt, context);

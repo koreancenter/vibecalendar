@@ -215,6 +215,50 @@ export const PROJECT_STATUS_MAP: Record<
   },
 };
 
+const PROJECT_STATUS_LOCALIZED: Record<
+  ProjectStatus,
+  { ko: string; en: string; ja: string }
+> = {
+  active: { ko: '진행 중', en: 'Active', ja: '進行中' },
+  planning: { ko: '기획 중', en: 'Planning', ja: '企画中' },
+  on_hold: { ko: '보류·대기', en: 'On Hold', ja: '保留・待機' },
+  completed: { ko: '완료', en: 'Completed', ja: '完了' },
+};
+
+export function getLocalizedProjectStatusLabel(
+  status: ProjectStatus,
+  locale: string = 'ko'
+): string {
+  const entry = PROJECT_STATUS_LOCALIZED[status] || PROJECT_STATUS_LOCALIZED.active;
+  const lower = locale.toLowerCase();
+  if (lower.startsWith('en')) return entry.en;
+  if (lower.startsWith('ja')) return entry.ja;
+  return entry.ko;
+}
+
+const PROJECT_COLOR_LOCALIZED: Record<string, { ko: string; en: string; ja: string }> = {
+  gold: { ko: '샴페인 골드', en: 'Champagne Gold', ja: 'シャンパンゴールド' },
+  indigo: { ko: '임페리얼 인디고', en: 'Imperial Indigo', ja: 'インペリアルインディゴ' },
+  emerald: { ko: '세이지 에메랄드', en: 'Sage Emerald', ja: 'セージエメラルド' },
+  sapphire: { ko: '미드나잇 사파이어', en: 'Midnight Sapphire', ja: 'ミッドナイトサファイア' },
+  bronze: { ko: '로즈 브론즈', en: 'Rose Bronze', ja: 'ローズブロンズ' },
+  amethyst: { ko: '리걸 아메시스트', en: 'Regal Amethyst', ja: 'リーガルアメジスト' },
+  amber: { ko: '에스프레소 앰버', en: 'Espresso Amber', ja: 'エスプレッソアンバー' },
+  platinum: { ko: '플래티넘 슬레이트', en: 'Platinum Slate', ja: 'プラチナストレート' },
+};
+
+export function getLocalizedProjectColorName(
+  colorId: string,
+  locale: string = 'ko'
+): string {
+  const entry = PROJECT_COLOR_LOCALIZED[colorId];
+  if (!entry) return colorId;
+  const lower = locale.toLowerCase();
+  if (lower.startsWith('en')) return entry.en;
+  if (lower.startsWith('ja')) return entry.ja;
+  return entry.ko;
+}
+
 /**
  * 최초 앱 진입 시에는 빈 상태를 유지하며, 샘플 데이터는 사용자가 명시적으로 불러올 때만 주입됩니다.
  */

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { ProjectItem, ProjectStatus } from '../types';
 import { INITIAL_PROJECTS, PROJECT_STATUS_MAP } from '../constants/projects';
 import { LEGACY_REAL_NAME_PROJECT_IDS } from '../data/sampleEvents';
+import { useLocaleText } from '../i18n/useLocaleText';
 
 const STORAGE_KEY = 'vibe_calendar_projects_v2';
 const LEGACY_STORAGE_KEY_V1 = 'vibe_calendar_projects_v1';
@@ -35,6 +36,7 @@ export const useProjects = (
   showToast?: (msg: string) => void,
   vaultProjectsConfig?: VaultProjectsSyncConfig
 ) => {
+  const { lt } = useLocaleText();
   const [projects, setProjects] = useState<ProjectItem[]>(() => {
     if (vaultProjectsConfig?.isEncrypted) {
       return vaultProjectsConfig.initialProjects.filter(
@@ -209,23 +211,37 @@ export const useProjects = (
         createdAt: new Date().toISOString(),
       };
       setProjects((prev) => [newProject, ...prev]);
-      showToast?.(`새 프로젝트 '${newProject.name}'이(가) 등록되었습니다.`);
+      showToast?.(
+        lt(
+          `새 프로젝트 '${newProject.name}'이(가) 등록되었습니다.`,
+          `Created project '${newProject.name}'.`,
+          `新規プロジェクト '${newProject.name}' を作成しました。`
+        )
+      );
       return newProject;
     },
-    [showToast]
+    [lt, showToast]
   );
 
   const updateProject = useCallback(
     (id: string, updates: Partial<ProjectItem>) => {
       setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, ...updates } : p)));
-      showToast?.('프로젝트 정보가 수정되었습니다.');
+      showToast?.(
+        lt(
+          '프로젝트 정보가 수정되었습니다.',
+          'Updated project details.',
+          'プロジェクト情報を更新しました。'
+        )
+      );
     },
-    [showToast]
+    [lt, showToast]
   );
 
   const deleteProject = useCallback(
     (id: string) => {
       const target = projects.find((p) => p.id === id);
+      const fallbackName = lt('프로젝트', 'Project', 'プロジェクト');
+      const targetName = target?.name || fallbackName;
       setProjects((prev) => prev.filter((p) => p.id !== id));
       setSelectedProjectIds((prev) => {
         const next = prev.filter((item) => item !== id);
@@ -234,9 +250,15 @@ export const useProjects = (
         }
         return next;
       });
-      showToast?.(`'${target?.name || '프로젝트'}'이(가) 삭제되었습니다.`);
+      showToast?.(
+        lt(
+          `'${targetName}'이(가) 삭제되었습니다.`,
+          `Deleted project '${targetName}'.`,
+          `'${targetName}' を削除しました。`
+        )
+      );
     },
-    [projects, showToast]
+    [lt, projects, showToast]
   );
 
   return {

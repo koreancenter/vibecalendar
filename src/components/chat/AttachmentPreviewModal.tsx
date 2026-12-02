@@ -16,6 +16,7 @@ import {
   PromptAttachmentKind,
 } from '../../types';
 import { formatFileSize } from '../../utils/attachmentProcessor';
+import { useLocaleText } from '../../i18n/useLocaleText';
 
 export function AttachmentKindIcon({
   kind,
@@ -53,6 +54,7 @@ export const AttachmentPreviewModal: React.FC<AttachmentPreviewModalProps> = ({
   onClose,
   onExpandToPrompt,
 }) => {
+  const { lt } = useLocaleText();
   useEffect(() => {
     if (!attachment) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -95,7 +97,7 @@ export const AttachmentPreviewModal: React.FC<AttachmentPreviewModalProps> = ({
             type="button"
             onClick={onClose}
             className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
-            title="닫기 (Esc)"
+            title={lt('닫기 (Esc)', 'Close (Esc)', '閉じる (Esc)')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -118,7 +120,11 @@ export const AttachmentPreviewModal: React.FC<AttachmentPreviewModalProps> = ({
                 <Volume2 className="w-6 h-6" />
               </div>
               <p className="text-xs text-neutral-300 text-center">
-                첨부된 오디오 음성을 AI가 직접 청취하여 일정 및 준비 사항을 추출합니다.
+                {lt(
+                  '첨부된 오디오 음성을 AI가 직접 청취하여 일정 및 준비 사항을 추출합니다.',
+                  'The concierge will listen to the attached audio and extract events and action items.',
+                  '添付された音声をAIが解析し、予定と準備項目を抽出します。'
+                )}
               </p>
               <audio controls src={attachment.previewUrl} className="w-full max-w-md" />
             </div>
@@ -130,11 +136,23 @@ export const AttachmentPreviewModal: React.FC<AttachmentPreviewModalProps> = ({
             <div className="py-12 px-6 rounded-xl bg-[#12151e] border border-white/[0.06] text-center space-y-2">
               <p className="text-xs font-medium text-neutral-200">
                 {attachment.kind === 'pdf'
-                  ? 'PDF 원본 문서가 멀티모달 분석 대기 중입니다.'
-                  : '첨부 파일이 준비되었습니다.'}
+                  ? lt(
+                      'PDF 원본 문서가 멀티모달 분석 대기 중입니다.',
+                      'PDF document is ready for multimodal analysis.',
+                      'PDF原本ドキュメントはマルチモーダル解析の待機中です。'
+                    )
+                  : lt(
+                      '첨부 파일이 준비되었습니다.',
+                      'Attachment is ready.',
+                      '添付ファイルの準備が整いました。'
+                    )}
               </p>
               <p className="text-[11px] text-neutral-500">
-                전송 시 문서 내 표, 일시, 장소, 참석자 정보를 자동으로 판독합니다.
+                {lt(
+                  '전송 시 문서 내 표, 일시, 장소, 참석자 정보를 자동으로 판독합니다.',
+                  'Tables, dates, venues, and attendees will be extracted automatically when sent.',
+                  '送信時に文書内の表・日時・場所・出席者情報を自動で読み取ります。'
+                )}
               </p>
             </div>
           )}
@@ -143,7 +161,11 @@ export const AttachmentPreviewModal: React.FC<AttachmentPreviewModalProps> = ({
         {/* 하단 액션 바 */}
         <div className="px-5 py-3 border-t border-white/[0.07] bg-[#12151f] flex items-center justify-between gap-3 shrink-0">
           <span className="text-[11px] text-neutral-500">
-            AI 컨시어지가 첨부 데이터를 문맥으로 함께 참조합니다
+            {lt(
+              'AI 컨시어지가 첨부 데이터를 문맥으로 함께 참조합니다',
+              'The concierge will reference this attachment as context.',
+              'AIコンシェルジュが添付データをコンテキストとして参照します。'
+            )}
           </span>
 
           <div className="flex items-center gap-2">
@@ -157,7 +179,7 @@ export const AttachmentPreviewModal: React.FC<AttachmentPreviewModalProps> = ({
                 className="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-xs font-medium text-neutral-200 hover:text-white transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
                 <ArrowDownToLine className="w-3.5 h-3.5" />
-                <span>입력창 본문으로 펼치기</span>
+                <span>{lt('입력창 본문으로 펼치기', 'Expand into Prompt', '入力欄に展開')}</span>
               </button>
             )}
             <button
@@ -165,7 +187,7 @@ export const AttachmentPreviewModal: React.FC<AttachmentPreviewModalProps> = ({
               onClick={onClose}
               className="px-4 py-1.5 rounded-lg bg-white text-neutral-950 hover:bg-neutral-200 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              확인
+              {lt('확인', 'OK', '確認')}
             </button>
           </div>
         </div>
@@ -185,6 +207,7 @@ export const DirectPasteSnippetModal: React.FC<DirectPasteSnippetModalProps> = (
   onClose,
   onAttachSnippet,
 }) => {
+  const { t, lt } = useLocaleText();
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
 
@@ -228,7 +251,7 @@ export const DirectPasteSnippetModal: React.FC<DirectPasteSnippetModalProps> = (
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="문서 제목 (선택)"
+            placeholder={lt('문서 제목 (선택)', 'Document title (optional)', '文書タイトル（任意）')}
             className="w-full bg-[#141722] border border-white/[0.08] rounded-xl px-3.5 py-2 text-white placeholder-neutral-500 text-xs outline-none"
           />
 
@@ -237,7 +260,11 @@ export const DirectPasteSnippetModal: React.FC<DirectPasteSnippetModalProps> = (
             rows={8}
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            placeholder="클립보드 텍스트나 표를 붙여넣으세요 (Ctrl+V / ⌘V)..."
+            placeholder={lt(
+              '클립보드 텍스트나 표를 붙여넣으세요 (Ctrl+V / ⌘V)...',
+              'Paste clipboard text or table (Ctrl+V / ⌘V)...',
+              'クリップボードのテキストや表を貼り付けてください (Ctrl+V / ⌘V)...'
+            )}
             className="w-full bg-[#141722] border border-white/[0.08] rounded-xl p-3.5 text-neutral-100 placeholder-neutral-500 text-xs font-mono leading-relaxed resize-none outline-none"
           />
         </div>
@@ -248,7 +275,7 @@ export const DirectPasteSnippetModal: React.FC<DirectPasteSnippetModalProps> = (
             onClick={onClose}
             className="px-3.5 py-1.5 rounded-lg text-xs font-medium text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            취소
+            {t('common.cancel', '취소')}
           </button>
           <button
             type="submit"
@@ -256,7 +283,7 @@ export const DirectPasteSnippetModal: React.FC<DirectPasteSnippetModalProps> = (
             className="px-4 py-1.5 rounded-lg bg-white text-neutral-950 hover:bg-neutral-200 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
             <Check className="w-3.5 h-3.5" />
-            <span>컨텍스트로 첨부</span>
+            <span>{lt('컨텍스트로 첨부', 'Attach as Context', 'コンテキストとして添付')}</span>
           </button>
         </div>
       </form>

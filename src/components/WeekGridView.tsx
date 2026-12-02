@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useLocaleText } from '../i18n/useLocaleText';
 import { CalendarEventItem, ProjectItem } from '../types';
 import { getEventDateSpan, getWeekDays, WeekDayItem } from '../shared/dateUtils';
 import { expandRecurringEventsForRange } from '../shared/recurrenceUtils';
@@ -48,14 +48,33 @@ const WeekGridViewComponent: React.FC<WeekGridViewProps> = ({
   projects = [],
   comparedProjectIds = [],
 }) => {
-  const { t, i18n } = useTranslation();
+  const { t, lang, lt } = useLocaleText();
   const weekDays: WeekDayItem[] = useMemo(
-    () => getWeekDays(selectedDate, i18n.language),
-    [selectedDate, i18n.language]
+    () => getWeekDays(selectedDate, lang),
+    [selectedDate, lang]
   );
   const isComparing = comparedProjectIds.length >= 2;
 
   const [timelineHoverDate, setTimelineHoverDate] = useState<string | null>(null);
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobileViewport(window.innerWidth < 768);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const visibleWeekDays = useMemo(() => {
+    if (!isMobileViewport || weekDays.length <= 3) return weekDays;
+    const selectedIdx = weekDays.findIndex((d) => d.date === selectedDate);
+    const anchor = selectedIdx >= 0 ? selectedIdx : 0;
+    const startIdx = Math.max(0, Math.min(weekDays.length - 3, anchor - 1));
+    return weekDays.slice(startIdx, startIdx + 3);
+  }, [isMobileViewport, weekDays, selectedDate]);
 
   const {
     draggedEventId: draggedAllDayId,
@@ -124,18 +143,58 @@ const WeekGridViewComponent: React.FC<WeekGridViewProps> = ({
 
   const columns: TimeGridColumn[] = useMemo(
     () =>
-      weekDays.map((day) => ({
+      visibleWeekDays.map((day) => ({
         date: day.date,
         isSelected: day.date === selectedDate,
         isToday: day.isToday,
         events: (eventsByDate.get(day.date) || []).filter((e) => !e.isAllDay),
       })),
-    [weekDays, selectedDate, eventsByDate]
+    [visibleWeekDays, selectedDate, eventsByDate]
   );
 
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden select-none bg-[#0c0e14]">
-      {/* 1. 주간 요일 헤더 */}
+      {/* 0. 모바일(< md) 7일 주간 빠른 이동 스트립 (어느 요일이든 1탭으로 3일 포커스 창 전환) */}
+      {isMobileViewport && (
+        <div className="grid grid-cols-7 border-b border-white/[0.06] bg-[#0e1017] px-1.5 py-1.5 gap-1 shrink-0">
+          {weekDays.map((day, idx) => {
+            const isSelected = day.date === selectedDate;
+            const isWeekend = idx === 0 || idx === 6;
+            const dayCount = (eventsByDate.get(day.date) || []).length;
+            return (
+              <button
+                key={`strip-${day.date}`}
+                type="button"
+                onClick={() => onSelectDate(day.date)}
+                className={`py-1 rounded-lg flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'bg-white text-neutral-950 font-semibold shadow-xs'
+                    : day.isToday
+                    ? 'bg-white/[0.08] text-white font-medium'
+                    : isWeekend
+                    ? 'text-white/60 hover:bg-white/[0.04]'
+                    : 'text-white/80 hover:bg-white/[0.04]'
+                }`}
+              >
+                <span className="text-[10px] leading-none">{day.dayOfWeek}</span>
+                <span className="text-[12px] tabular-nums leading-tight">{day.dayNumber}</span>
+                <span
+                  aria-hidden="true"
+                  className={`w-1 h-1 rounded-full ${
+                    dayCount > 0
+                      ? isSelected
+                        ? 'bg-neutral-950'
+                        : 'bg-sky-400'
+                      : 'bg-transparent'
+                  }`}
+                />
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* 1. 주간 요일 헤더 (데스크톱 7일 / 모바일 3일 포커스) */}
       <div className="h-10 flex bg-[#101218] border-b border-white/[0.06] shrink-0 z-10 items-stretch">
         <div
           className={`${
@@ -160,10 +219,15 @@ const WeekGridViewComponent: React.FC<WeekGridViewProps> = ({
           )}
         </div>
 
-        <div className="flex-1 grid grid-cols-7 divide-x divide-white/[0.06]">
-          {weekDays.map((day, idx) => {
+        <div
+          className={`flex-1 grid ${
+            visibleWeekDays.length === 3 ? 'grid-cols-3' : 'grid-cols-7'
+          } divide-x divide-white/[0.06]`}
+        >
+          {visibleWeekDays.map((day) => {
             const isSelected = day.date === selectedDate;
-            const isWeekend = idx === 0 || idx === 6;
+            const dayOfWeekIdx = weekDays.findIndex((w) => w.date === day.date);
+            const isWeekend = dayOfWeekIdx === 0 || dayOfWeekIdx === 6;
             const isDropTarget =
               timelineHoverDate === day.date || allDayDropDate === day.date;
 
@@ -177,7 +241,15 @@ const WeekGridViewComponent: React.FC<WeekGridViewProps> = ({
                 onDragOver={(e) => handleCellDragOver(e, day.date)}
                 onDragLeave={(e) => handleCellDragLeave(e, day.date)}
                 onDrop={(e) => handleCellDrop(e, day.date)}
-                title={onOpenCreateEvent ? `${day.date} 새 일정 등록` : undefined}
+                title={
+                  onOpenCreateEvent
+                    ? lt(
+                        `${day.date} 새 일정 등록`,
+                        `Create event on ${day.date}`,
+                        `${day.date} に予定を登録`
+                      )
+                    : undefined
+                }
                 className={`flex items-center justify-center px-1 text-center transition-colors duration-150 cursor-pointer ${
                   isDropTarget
                     ? 'bg-white/[0.07] ring-1 ring-inset ring-white/25'
@@ -230,8 +302,12 @@ const WeekGridViewComponent: React.FC<WeekGridViewProps> = ({
           >
             {t('calendar.allDay', '종일')}
           </div>
-          <div className="flex-1 grid grid-cols-7 divide-x divide-white/[0.06]">
-            {weekDays.map((day) => {
+          <div
+            className={`flex-1 grid ${
+              visibleWeekDays.length === 3 ? 'grid-cols-3' : 'grid-cols-7'
+            } divide-x divide-white/[0.06]`}
+          >
+            {visibleWeekDays.map((day) => {
               const allDayList = allDayEventsByDate.get(day.date) || [];
               const isCellDropOver = allDayDropDate === day.date;
 
@@ -276,7 +352,7 @@ const WeekGridViewComponent: React.FC<WeekGridViewProps> = ({
                         isDragging={isBeingDragged}
                         isAnyDragging={isCellDragging}
                         draggable
-                        titleAttr={formatLocalizedEventTitle(ev, { locale: i18n.language })}
+                        titleAttr={formatLocalizedEventTitle(ev, { locale: lang })}
                         onDragStart={(e) => handleCellDragStart(e, ev.id)}
                         onDragEnd={handleCellDragEnd}
                         onClick={(e) => {
