@@ -26,6 +26,7 @@ import {
   inferRegionalMapAnchor,
   isInternalOrVirtualLocation,
 } from '../shared/locationUtils';
+import { useLocaleText } from '../i18n/useLocaleText';
 
 interface LocationPinPreviewCardProps {
   event: CalendarEventItem;
@@ -75,10 +76,11 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
   onEdit,
   onAutoResolve,
 }) => {
+  const { lt, lang } = useLocaleText();
   const exactCoords = hasValidCoordinates(event.locationLat, event.locationLng);
   const regionalAnchor = useMemo(
-    () => inferRegionalMapAnchor(event.location, event.locationAddress),
-    [event.location, event.locationAddress]
+    () => inferRegionalMapAnchor(event.location, event.locationAddress, lang),
+    [event.location, event.locationAddress, lang]
   );
 
   const displayLat = exactCoords ? event.locationLat! : regionalAnchor.lat;
@@ -275,7 +277,7 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
 
   return (
     <section
-      aria-label="장소 위치 미리보기 및 좌표 정보"
+      aria-label={lt('장소 위치 미리보기 및 좌표 정보', 'Location preview and coordinates', '場所プレビューと座標情報')}
       className="space-y-3"
     >
       {/* 상단 섹션 헤더 & 편집/자동보완 액션 */}
@@ -283,7 +285,7 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
         <div className="flex items-center gap-1.5 min-w-0">
           <MapPin className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
           <span className="text-xs font-medium text-neutral-300 truncate">
-            장소 위치 및 상세 명세
+            {lt('장소 위치 및 상세 명세', 'Location & Venue Details', '場所と会場詳細')}
           </span>
         </div>
 
@@ -294,14 +296,18 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
               onClick={onAutoResolve}
               disabled={isAutoResolving}
               className="h-6 px-2 rounded-md text-[11px] text-neutral-300 hover:text-white hover:bg-white/[0.06] disabled:opacity-50 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-              title="검색을 통해 정확한 도로명 주소와 WGS84 위경도를 자동 보완합니다"
+              title={lt(
+                '검색을 통해 정확한 도로명 주소와 WGS84 위경도를 자동 보완합니다',
+                'Look up street address and WGS84 coordinates automatically',
+                '検索により正確な住所とWGS84座標を自動補完します'
+              )}
             >
               {isAutoResolving ? (
                 <Loader2 className="w-3 h-3 animate-spin shrink-0" />
               ) : (
                 <Search className="w-3 h-3 shrink-0" />
               )}
-              <span>{isAutoResolving ? '탐색 중' : '주소·좌표 탐색'}</span>
+              <span>{isAutoResolving ? lt('탐색 중', 'Searching', '検索中') : lt('주소·좌표 탐색', 'Lookup Address', '住所・座標検索')}</span>
             </button>
           )}
 
@@ -310,10 +316,10 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
               type="button"
               onClick={onEdit}
               className="h-6 px-2 rounded-md text-[11px] text-neutral-300 hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-              title="장소명 · 상세 주소 · 위경도 직접 편집"
+              title={lt('장소명 · 상세 주소 · 위경도 직접 편집', 'Edit venue, address & coordinates', '場所名・住所・座標を編集')}
             >
               <Pencil className="w-3 h-3 shrink-0" />
-              <span>편집</span>
+              <span>{lt('편집', 'Edit', '編集')}</span>
             </button>
           )}
         </div>
@@ -532,9 +538,9 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             className="h-6.5 px-2.5 rounded-md bg-[#0e121b]/88 backdrop-blur-xs hover:bg-[#192030] border border-white/[0.11] hover:border-emerald-500/40 text-[11px] font-medium text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1 shadow-md transition-colors whitespace-nowrap shrink-0"
-            title="네이버 지도에서 해당 위치 열기"
+            title={lt('네이버 지도에서 해당 위치 열기', 'Open in Naver Map', 'Naverマップで開く')}
           >
-            <span>네이버 지도</span>
+            <span>{lt('네이버 지도', 'Naver Map', 'Naver Map')}</span>
             <ExternalLink className="w-2.5 h-2.5 text-emerald-400/80 shrink-0" />
           </a>
           <a
@@ -542,9 +548,9 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             className="h-6.5 px-2.5 rounded-md bg-[#0e121b]/88 backdrop-blur-xs hover:bg-[#192030] border border-white/[0.11] hover:border-amber-400/40 text-[11px] font-medium text-amber-300 hover:text-amber-200 inline-flex items-center gap-1 shadow-md transition-colors whitespace-nowrap shrink-0"
-            title="카카오맵에서 해당 위치 열기"
+            title={lt('카카오맵에서 해당 위치 열기', 'Open in KakaoMap', 'KakaoMapで開く')}
           >
-            <span>카카오맵</span>
+            <span>{lt('카카오맵', 'KakaoMap', 'KakaoMap')}</span>
             <ExternalLink className="w-2.5 h-2.5 text-amber-300/80 shrink-0" />
           </a>
           <a
@@ -552,9 +558,9 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             className="h-6.5 px-2.5 rounded-md bg-[#0e121b]/88 backdrop-blur-xs hover:bg-[#192030] border border-white/[0.11] hover:border-white/[0.24] text-[11px] font-medium text-neutral-100 inline-flex items-center gap-1 shadow-md transition-colors whitespace-nowrap shrink-0"
-            title="Google 지도에서 해당 위치 열기"
+            title={lt('Google 지도에서 해당 위치 열기', 'Open in Google Maps', 'Googleマップで開く')}
           >
-            <span>Google 지도</span>
+            <span>{lt('Google 지도', 'Google Maps', 'Googleマップ')}</span>
             <ExternalLink className="w-2.5 h-2.5 text-neutral-300 shrink-0" />
           </a>
         </div>
@@ -582,8 +588,8 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
               type="button"
               onClick={handleResetView}
               className="w-7 h-7 rounded-md bg-[#0e121b]/90 hover:bg-[#1a2030] border border-white/[0.12] text-neutral-200 hover:text-white flex items-center justify-center shadow-md transition-colors cursor-pointer"
-              title="핀 중심으로 화면 정렬"
-              aria-label="핀 중심으로 화면 정렬"
+              title={lt('핀 중심으로 화면 정렬', 'Center on pin', 'ピンを中心に揃える')}
+              aria-label={lt('핀 중심으로 화면 정렬', 'Center on pin', 'ピンを中心に揃える')}
             >
               <Crosshair className="w-3.5 h-3.5" />
             </button>
@@ -595,8 +601,8 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
               onClick={() => setZoom((z) => Math.min(18, z + 1))}
               disabled={zoom >= 18}
               className="w-7 h-6 hover:bg-white/[0.08] disabled:opacity-35 text-neutral-200 flex items-center justify-center transition-colors cursor-pointer"
-              title="지도 확대"
-              aria-label="지도 확대"
+              title={lt('지도 확대', 'Zoom in', '拡大')}
+              aria-label={lt('지도 확대', 'Zoom in', '拡大')}
             >
               <Plus className="w-3.5 h-3.5" />
             </button>
@@ -605,8 +611,8 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
               onClick={() => setZoom((z) => Math.max(14, z - 1))}
               disabled={zoom <= 14}
               className="w-7 h-6 hover:bg-white/[0.08] disabled:opacity-35 text-neutral-200 flex items-center justify-center transition-colors cursor-pointer"
-              title="지도 축소"
-              aria-label="지도 축소"
+              title={lt('지도 축소', 'Zoom out', '縮小')}
+              aria-label={lt('지도 축소', 'Zoom out', '縮小')}
             >
               <Minus className="w-3.5 h-3.5" />
             </button>
@@ -626,12 +632,12 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
         {/* 1. 공식 장소명 */}
         <div className="py-2.5 flex items-start justify-between gap-4">
           <span className="text-[11px] font-medium text-neutral-300 shrink-0 pt-0.5">
-            공식 장소명
+            {lt('공식 장소명', 'Venue Name', '会場名')}
           </span>
           <div className="flex items-center gap-1.5 min-w-0 text-right">
             <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${accentDotClass}`} />
             <p className="text-[13px] font-medium text-white leading-snug break-keep">
-              {event.location || '장소명 미기재'}
+              {event.location || lt('장소명 미기재', 'Venue unspecified', '場所未設定')}
             </p>
           </div>
         </div>
@@ -640,7 +646,7 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
         <div className="py-2.5 space-y-1">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-medium text-neutral-300">
-              상세 주소
+              {lt('상세 주소', 'Street Address', '住所')}
             </span>
 
             {(event.locationAddress || event.location) && (
@@ -648,14 +654,14 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
                 type="button"
                 onClick={handleCopyAddress}
                 className="text-[11px] text-neutral-300 hover:text-white inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0 select-none"
-                title="상세 주소 복사"
+                title={lt('상세 주소 복사', 'Copy address', '住所をコピー')}
               >
                 {isAddressCopied ? (
                   <Check className="w-3 h-3 text-emerald-400 shrink-0" />
                 ) : (
                   <Copy className="w-3 h-3 shrink-0" />
                 )}
-                <span>{isAddressCopied ? '복사됨' : '주소 복사'}</span>
+                <span>{isAddressCopied ? lt('복사됨', 'Copied', 'コピー済み') : lt('주소 복사', 'Copy Address', '住所をコピー')}</span>
               </button>
             )}
           </div>
@@ -666,7 +672,7 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
             </p>
           ) : (
             <p className="text-xs text-neutral-400 leading-relaxed">
-              상세 도로명·지번 주소 미입력
+              {lt('상세 도로명·지번 주소 미입력', 'No street address entered', '詳細住所未入力')}
             </p>
           )}
         </div>
@@ -677,17 +683,17 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-medium text-neutral-300">
-                  현장 연락처
+                  {lt('현장 연락처', 'On-site Contact', '現地連絡先')}
                 </span>
                 {onEdit && (
                   <button
                     type="button"
                     onClick={onEdit}
                     className="text-[11px] text-neutral-300 hover:text-white inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0 select-none"
-                    title="전화번호 및 위치 편집"
+                    title={lt('전화번호 및 위치 편집', 'Edit contact & location', '電話番号・場所を編集')}
                   >
                     <Pencil className="w-2.5 h-2.5 shrink-0" />
-                    <span>연락처 관리</span>
+                    <span>{lt('연락처 관리', 'Edit Contacts', '連絡先管理')}</span>
                   </button>
                 )}
               </div>
@@ -697,7 +703,9 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
                   <div className="py-1.5 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2 min-w-0">
                       <Phone className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                      <span className="text-[11px] text-neutral-300 shrink-0">대표 유선</span>
+                      <span className="text-[11px] text-neutral-300 shrink-0">
+                        {lt('대표 유선', 'Main Phone', '代表電話')}
+                      </span>
                       <span className="text-xs font-medium font-mono tabular-nums text-white truncate">
                         {formatPhoneDisplay(event.locationPhone)}
                       </span>
@@ -706,16 +714,16 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
                       <a
                         href={`tel:${cleanTelHref(event.locationPhone)}`}
                         className="text-[11px] font-medium text-sky-300 hover:text-sky-200 inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer"
-                        title="대표 유선 전화 걸기"
+                        title={lt('대표 유선 전화 걸기', 'Call main number', '代表電話に発信')}
                       >
                         <PhoneCall className="w-3 h-3 shrink-0" />
-                        <span>통화</span>
+                        <span>{lt('통화', 'Call', '発信')}</span>
                       </a>
                       <button
                         type="button"
                         onClick={() => handleCopyPhone(event.locationPhone!, 'landline')}
                         className="p-1 text-neutral-300 hover:text-white transition-colors cursor-pointer shrink-0"
-                        title="대표 유선 번호 복사"
+                        title={lt('대표 유선 번호 복사', 'Copy main number', '代表番号をコピー')}
                       >
                         {copiedPhoneType === 'landline' ? (
                           <Check className="w-3 h-3 text-emerald-400" />
@@ -731,7 +739,9 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
                   <div className="py-1.5 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2 min-w-0">
                       <Smartphone className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                      <span className="text-[11px] text-neutral-300 shrink-0">담당자 모바일</span>
+                      <span className="text-[11px] text-neutral-300 shrink-0">
+                        {lt('담당자 모바일', 'Mobile', '担当者携帯')}
+                      </span>
                       <span className="text-xs font-medium font-mono tabular-nums text-white truncate">
                         {formatPhoneDisplay(event.locationMobilePhone)}
                       </span>
@@ -740,16 +750,16 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
                       <a
                         href={`tel:${cleanTelHref(event.locationMobilePhone)}`}
                         className="text-[11px] font-medium text-emerald-300 hover:text-emerald-200 inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer"
-                        title="담당자 휴대전화 걸기"
+                        title={lt('담당자 휴대전화 걸기', 'Call mobile number', '携帯番号に発信')}
                       >
                         <PhoneCall className="w-3 h-3 shrink-0" />
-                        <span>통화</span>
+                        <span>{lt('통화', 'Call', '発信')}</span>
                       </a>
                       <button
                         type="button"
                         onClick={() => handleCopyPhone(event.locationMobilePhone!, 'mobile')}
                         className="p-1 text-neutral-300 hover:text-white transition-colors cursor-pointer shrink-0"
-                        title="휴대전화 번호 복사"
+                        title={lt('휴대전화 번호 복사', 'Copy mobile number', '携帯番号をコピー')}
                       >
                         {copiedPhoneType === 'mobile' ? (
                           <Check className="w-3 h-3 text-emerald-400" />
@@ -765,7 +775,7 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
           ) : (
             <div className="flex items-center justify-between gap-2 text-xs select-none">
               <span className="text-[11px] text-neutral-400">
-                등록된 유선·담당자 연락처 없음
+                {lt('등록된 유선·담당자 연락처 없음', 'No contact numbers saved', '連絡先番号が登録されていません')}
               </span>
               {onEdit && (
                 <button
@@ -774,7 +784,7 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
                   className="text-[11px] font-medium text-neutral-200 hover:text-white cursor-pointer inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0"
                 >
                   <Plus className="w-3 h-3" />
-                  <span>연락처 등록</span>
+                  <span>{lt('연락처 등록', 'Add Contact', '連絡先を追加')}</span>
                 </button>
               )}
             </div>

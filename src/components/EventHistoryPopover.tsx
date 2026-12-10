@@ -3,6 +3,7 @@ import { History, Redo2, RotateCcw, Undo2 } from 'lucide-react';
 import { useEventHistoryOptional } from '../hooks/useEventHistory';
 import { formatHistoryTimestamp } from '../utils/eventHistoryDiff';
 import { TopBarTooltip } from './common/TopBarTooltip';
+import { useLocaleText } from '../i18n/useLocaleText';
 
 interface EventHistoryPopoverProps {
   externalOpenRequest?: number;
@@ -16,6 +17,7 @@ interface EventHistoryPopoverProps {
 export const EventHistoryPopover: React.FC<EventHistoryPopoverProps> = ({
   externalOpenRequest,
 }) => {
+  const { lt, lang } = useLocaleText();
   const historyApi = useEventHistoryOptional();
   const [isOpen, setIsOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -61,7 +63,11 @@ export const EventHistoryPopover: React.FC<EventHistoryPopoverProps> = ({
   return (
     <div ref={popoverRef} className="relative flex items-center shrink-0">
       <TopBarTooltip
-        label={canUndo ? `수정 히스토리 · ${past.length}단계` : '수정 히스토리'}
+        label={
+          canUndo
+            ? lt(`수정 히스토리 · ${past.length}단계`, `Edit History · ${past.length} steps`, `変更履歴 · ${past.length}段階`)
+            : lt('수정 히스토리', 'Edit History', '変更履歴')
+        }
         shortcut="⌘Z"
         align="right"
         disabled={isOpen}
@@ -69,7 +75,7 @@ export const EventHistoryPopover: React.FC<EventHistoryPopoverProps> = ({
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          aria-label="일정 수정 히스토리"
+          aria-label={lt('일정 수정 히스토리', 'Event edit history', '予定の変更履歴')}
           aria-expanded={isOpen}
           className={`relative h-7 w-7 rounded-lg flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/25 ${
             isOpen
@@ -95,7 +101,7 @@ export const EventHistoryPopover: React.FC<EventHistoryPopoverProps> = ({
           <div className="px-3 py-2 border-b border-white/[0.06] flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs min-w-0">
               <span className="font-medium text-white tracking-tight whitespace-nowrap">
-                수정 히스토리
+                {lt('수정 히스토리', 'Edit History', '変更履歴')}
               </span>
               {past.length > 0 && (
                 <>
@@ -103,7 +109,7 @@ export const EventHistoryPopover: React.FC<EventHistoryPopoverProps> = ({
                     ·
                   </span>
                   <span className="font-mono text-[11px] text-neutral-400 tabular-nums whitespace-nowrap">
-                    {past.length}단계
+                    {lt(`${past.length}단계`, `${past.length} steps`, `${past.length}段階`)}
                   </span>
                 </>
               )}
@@ -114,8 +120,8 @@ export const EventHistoryPopover: React.FC<EventHistoryPopoverProps> = ({
                 type="button"
                 disabled={!canUndo}
                 onClick={() => undoStep()}
-                aria-label="한 단계 되돌리기"
-                title="한 단계 되돌리기 (⌘Z)"
+                aria-label={lt('한 단계 되돌리기', 'Undo one step', '1つ元に戻す')}
+                title={lt('한 단계 되돌리기 (⌘Z)', 'Undo (⌘Z)', '元に戻す (⌘Z)')}
                 className="h-6 w-6 rounded-md flex items-center justify-center text-neutral-300 hover:text-white hover:bg-white/[0.08] disabled:opacity-30 disabled:hover:bg-transparent transition-colors cursor-pointer disabled:cursor-default"
               >
                 <Undo2 className="w-3.5 h-3.5" strokeWidth={1.7} />
@@ -124,8 +130,8 @@ export const EventHistoryPopover: React.FC<EventHistoryPopoverProps> = ({
                 type="button"
                 disabled={!canRedo}
                 onClick={() => redoStep()}
-                aria-label="다시 실행"
-                title="다시 실행 (⌘⇧Z)"
+                aria-label={lt('다시 실행', 'Redo', 'やり直す')}
+                title={lt('다시 실행 (⌘⇧Z)', 'Redo (⌘⇧Z)', 'やり直す (⌘⇧Z)')}
                 className="h-6 w-6 rounded-md flex items-center justify-center text-neutral-300 hover:text-white hover:bg-white/[0.08] disabled:opacity-30 disabled:hover:bg-transparent transition-colors cursor-pointer disabled:cursor-default"
               >
                 <Redo2 className="w-3.5 h-3.5" strokeWidth={1.7} />
@@ -136,7 +142,7 @@ export const EventHistoryPopover: React.FC<EventHistoryPopoverProps> = ({
                   onClick={() => clearHistory()}
                   className="ml-0.5 h-6 px-1.5 rounded-md text-[10.5px] text-neutral-500 hover:text-neutral-200 hover:bg-white/[0.06] transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  비우기
+                  {lt('비우기', 'Clear', '消去')}
                 </button>
               )}
             </div>
@@ -146,7 +152,9 @@ export const EventHistoryPopover: React.FC<EventHistoryPopoverProps> = ({
           {latestRedoEntry && (
             <div className="px-3 py-1.5 border-b border-white/[0.05] bg-white/[0.025] flex items-center justify-between gap-2 text-[11px]">
               <div className="min-w-0 flex items-center gap-1.5 text-neutral-400 truncate">
-                <span className="shrink-0 tabular-nums">되돌림 ({future.length})</span>
+                <span className="shrink-0 tabular-nums">
+                  {lt(`되돌림 (${future.length})`, `Undone (${future.length})`, `取消済 (${future.length})`)}
+                </span>
                 <span aria-hidden="true" className="text-neutral-600 shrink-0">
                   ·
                 </span>
@@ -157,7 +165,7 @@ export const EventHistoryPopover: React.FC<EventHistoryPopoverProps> = ({
                 onClick={() => redoStep()}
                 className="h-5 px-2 rounded bg-white/[0.08] hover:bg-white/[0.14] text-[10.5px] text-white font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
-                다시 적용
+                {lt('다시 적용', 'Reapply', '再適用')}
               </button>
             </div>
           )}
@@ -166,7 +174,7 @@ export const EventHistoryPopover: React.FC<EventHistoryPopoverProps> = ({
           {reversedPast.length === 0 ? (
             <div className="py-7 px-4 text-center">
               <p className="text-xs text-neutral-500 tracking-tight">
-                기록된 일정 변경 내역이 없습니다
+                {lt('기록된 일정 변경 내역이 없습니다', 'No event changes recorded yet', '記録された予定の変更履歴はありません')}
               </p>
             </div>
           ) : (
@@ -186,7 +194,7 @@ export const EventHistoryPopover: React.FC<EventHistoryPopoverProps> = ({
                       </div>
                       <div className="mt-0.5 flex items-center gap-1.5 text-[10.5px] text-neutral-500 truncate">
                         <span className="font-mono tabular-nums shrink-0">
-                          {formatHistoryTimestamp(entry.timestamp)}
+                          {formatHistoryTimestamp(entry.timestamp, lang)}
                         </span>
                         {entry.detail && (
                           <>
@@ -205,7 +213,11 @@ export const EventHistoryPopover: React.FC<EventHistoryPopoverProps> = ({
                       className="h-6 px-2 rounded-md bg-white/[0.05] hover:bg-white/[0.13] border border-white/[0.08] text-[10.5px] text-neutral-200 hover:text-white inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <RotateCcw className="w-2.5 h-2.5 shrink-0" strokeWidth={1.8} />
-                      <span>{stepsToUndo === 1 ? '되돌리기' : `${stepsToUndo}단계 복원`}</span>
+                      <span>
+                        {stepsToUndo === 1
+                          ? lt('되돌리기', 'Revert', '戻す')
+                          : lt(`${stepsToUndo}단계 복원`, `Revert ${stepsToUndo}`, `${stepsToUndo}段階戻す`)}
+                      </span>
                     </button>
                   </div>
                 );
@@ -215,8 +227,8 @@ export const EventHistoryPopover: React.FC<EventHistoryPopoverProps> = ({
 
           {/* 하단 단축키 안내 헤어라인 */}
           <div className="px-3 py-1.5 border-t border-white/[0.05] bg-black/20 flex items-center justify-between text-[10px] font-mono text-neutral-500 tabular-nums">
-            <span>⌘Z 단계별 되돌리기</span>
-            <span>⌘⇧Z 다시 실행</span>
+            <span>{lt('⌘Z 단계별 되돌리기', '⌘Z Step Undo', '⌘Z 元に戻す')}</span>
+            <span>{lt('⌘⇧Z 다시 실행', '⌘⇧Z Redo', '⌘⇧Z やり直す')}</span>
           </div>
         </div>
       )}

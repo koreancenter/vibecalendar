@@ -379,6 +379,7 @@ export function useEventReminders({
         prefs,
         isVaultEncrypted: Boolean(vaultPrefsConfig?.isEncrypted),
         clientId,
+        locale: lang,
       });
 
       const mergedInIdb = await replaceScheduledAlertsInIdb(rawSchedule);
@@ -410,6 +411,7 @@ export function useEventReminders({
     clientId,
     enabled,
     events,
+    lang,
     prefs,
     recomputeTick,
     vaultPrefsConfig?.isEncrypted,
@@ -427,7 +429,7 @@ export function useEventReminders({
           `Secure vault event at ${alert.localStartTime} starts soon.`,
           `${alert.localStartTime} 予定のセキュリティ予定がまもなく開始します。`
         )
-      : `${alert.notificationTitle.replace('바이브 캘린더 · ', '')}: ${alert.notificationBody}`;
+      : `${alert.notificationTitle.replace(/^(바이브 캘린더|Vibe Calendar|バイブカレンダー)\s*·\s*/, '')}: ${alert.notificationBody}`;
 
     onInAppReminderRef.current?.(inAppText, matchedEvent);
 

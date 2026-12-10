@@ -228,7 +228,13 @@ function createPageCanvas(palette: ThemePalette): {
   canvas.height = PAGE_H;
   const ctx = canvas.getContext('2d');
   if (!ctx) {
-    throw new Error('PDF 캔버스 컨텍스트를 초기화할 수 없습니다.');
+    throw new Error(
+      pickLocaleText(
+        'PDF 캔버스 컨텍스트를 초기화할 수 없습니다.',
+        'Unable to initialize PDF canvas context.',
+        'PDFキャンバスコンテキストを初期化できませんでした。'
+      )
+    );
   }
   ctx.fillStyle = palette.pageBg;
   ctx.fillRect(0, 0, PAGE_W, PAGE_H);

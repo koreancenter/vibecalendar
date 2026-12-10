@@ -19,12 +19,13 @@ import {
   X,
 } from 'lucide-react';
 import { CalendarCategory } from '../../types';
-import { CALENDAR_CATEGORIES } from '../../constants/categories';
+import { CALENDAR_CATEGORIES, getLocalizedCategory } from '../../constants/categories';
 import { formatKoreanDateWithDay } from '../../shared/dateUtils';
 import { minutesToTime, timeToMinutes } from '../../shared/scheduleUtils';
 import {
   convertLocalSlotToEventZone,
   detectBrowserTimeZone,
+  getLocalizedTimeZoneCity,
   getTimeZoneMeta,
   projectEventToViewerTimeZone,
 } from '../../shared/timeZoneUtils';
@@ -43,6 +44,7 @@ import {
 import { downloadIcsFile, generateIcsContent } from '../../utils/icsExport';
 import { downloadSharePassPng, renderSharePassToBlob } from '../../utils/shareCardCanvas';
 import { useYjsE2eeWorkspace } from '../../hooks/useYjsE2eeWorkspace';
+import { useLocaleText } from '../../i18n/useLocaleText';
 
 interface SharePassCollaborativeWorkspaceProps {
   mode: 'standalone' | 'modal';
@@ -93,6 +95,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
   onSyncWorkspaceToLocalVault,
   showToast,
 }) => {
+  const { t, lang, lt } = useLocaleText();
   const effectiveViewerZone = useMemo(
     () => viewerTimeZoneProp || detectBrowserTimeZone(),
     [viewerTimeZoneProp]
@@ -100,6 +103,10 @@ export const SharePassCollaborativeWorkspace: React.FC<
   const viewerTzMeta = useMemo(
     () => getTimeZoneMeta(effectiveViewerZone),
     [effectiveViewerZone]
+  );
+  const viewerCityLabel = useMemo(
+    () => getLocalizedTimeZoneCity(viewerTzMeta, lang),
+    [viewerTzMeta, lang]
   );
 
   const {
@@ -250,10 +257,18 @@ export const SharePassCollaborativeWorkspace: React.FC<
     try {
       await navigator.clipboard.writeText(url);
       setCopiedInvite(true);
-      showToast?.('종단간 암호화(E2EE) 실시간 공동편집 링크가 복사되었습니다.');
+      showToast?.(
+        lt(
+          '종단간 암호화(E2EE) 실시간 공동편집 링크가 복사되었습니다.',
+          'End-to-end encrypted (E2EE) live co-editing link copied.',
+          'E2EEリアルタイム共同編集リンクをコピーしました。'
+        )
+      );
       window.setTimeout(() => setCopiedInvite(false), 1800);
     } catch {
-      showToast?.('클립보드 복사에 실패했습니다.');
+      showToast?.(
+        lt('클립보드 복사에 실패했습니다.', 'Failed to copy to clipboard.', 'クリップボードへのコピーに失敗しました。')
+      );
     }
   };
 
@@ -273,9 +288,18 @@ export const SharePassCollaborativeWorkspace: React.FC<
         ? [sharedEventToCalendarItem(payload.event)]
         : (payload.project?.events || []).map(sharedEventToCalendarItem);
     if (items.length === 0) return;
-    const ics = generateIcsContent(items, workspace.title);
-    downloadIcsFile(`${workspace.title}_공동편집일정.ics`, ics);
-    showToast?.('실시간 공동편집 일정(.ics) 파일이 다운로드되었습니다.');
+    const ics = generateIcsContent(items, workspace.title, lang);
+    downloadIcsFile(
+      `${workspace.title}_${lt('공동편집일정', 'CoEditedSchedule', '共同編集予定')}.ics`,
+      ics
+    );
+    showToast?.(
+      lt(
+        '실시간 공동편집 일정(.ics) 파일이 다운로드되었습니다.',
+        'Live co-edited schedule (.ics) downloaded.',
+        'リアルタイム共同編集予定(.ics)ファイルをダウンロードしました。'
+      )
+    );
   };
 
   const handleExportPng = async () => {
@@ -283,9 +307,18 @@ export const SharePassCollaborativeWorkspace: React.FC<
     setExportingPng(true);
     try {
       const payload = convertYDocWorkspaceToSharePayload(workspace);
-      const blob = await renderSharePassToBlob(payload, workspace.theme);
-      downloadSharePassPng(blob, `${workspace.title}_브리핑패스`);
-      showToast?.('최신 공동편집 상태가 반영된 브리핑 카드(PNG)가 저장되었습니다.');
+      const blob = await renderSharePassToBlob(payload, workspace.theme, lang);
+      downloadSharePassPng(
+        blob,
+        `${workspace.title}_${lt('브리핑패스', 'BriefingPass', 'ブリーフィングパス')}`
+      );
+      showToast?.(
+        lt(
+          '최신 공동편집 상태가 반영된 브리핑 카드(PNG)가 저장되었습니다.',
+          'Briefing card (PNG) saved with latest co-edited state.',
+          '最新の共同編集状態が反映されたブリーフィングカード(PNG)を保存しました。'
+        )
+      );
     } finally {
       setExportingPng(false);
     }
@@ -307,7 +340,13 @@ export const SharePassCollaborativeWorkspace: React.FC<
     setNewEventTitle('');
     setNewEventLocation('');
     setIsAddingEvent(false);
-    showToast?.('새 공동 일정이 실시간 CRDT 문서에 추가되었습니다.');
+    showToast?.(
+      lt(
+        '새 공동 일정이 실시간 CRDT 문서에 추가되었습니다.',
+        'New shared event added to the live CRDT document.',
+        '新しい共同予定をリアルタイムCRDTドキュメントに追加しました。'
+      )
+    );
   };
 
   const handleCreateProposedSlot = (e: React.FormEvent) => {
@@ -357,14 +396,14 @@ export const SharePassCollaborativeWorkspace: React.FC<
 
   const syncStatusLabel =
     syncStatus === 'connected'
-      ? 'Yjs CRDT 실시간 동기화'
+      ? lt('Yjs CRDT 실시간 동기화', 'Yjs CRDT Live Sync', 'Yjs CRDT リアルタイム同期')
       : syncStatus === 'offline-ready'
-      ? '오프라인 로컬 CRDT 편집 중'
+      ? lt('오프라인 로컬 CRDT 편집 중', 'Offline Local CRDT Editing', 'オフラインローカルCRDT編集中')
       : syncStatus === 'reconnecting'
-      ? '재연결 및 자동 병합 대기'
+      ? lt('재연결 및 자동 병합 대기', 'Reconnecting & Auto-Merge', '再接続・自動マージ待機中')
       : syncStatus === 'error'
-      ? '암호화 세션 오류'
-      : '암호화 문서 복호화 중';
+      ? lt('암호화 세션 오류', 'Encrypted Session Error', '暗号化セッションエラー')
+      : lt('암호화 문서 복호화 중', 'Decrypting Encrypted Doc...', '暗号化ドキュメントを復号中...');
 
   const bodySurfaceClass = isEditorial
     ? 'bg-[#f3f5f8] text-slate-900'
@@ -407,7 +446,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
               }`}
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>내 캘린더 열기</span>
+              <span>{lt('내 캘린더 열기', 'Open My Calendar', 'マイカレンダーを開く')}</span>
             </button>
           )}
 
@@ -415,7 +454,9 @@ export const SharePassCollaborativeWorkspace: React.FC<
             <div className="flex items-center gap-2">
               <Lock className="w-3.5 h-3.5 shrink-0 opacity-80" />
               <h2 className="text-sm font-semibold tracking-tight truncate">
-                {workspace ? workspace.title : '실시간 E2EE 공동편집 패스'}
+                {workspace
+                  ? workspace.title
+                  : lt('실시간 E2EE 공동편집 패스', 'Live E2EE Co-Editing Pass', 'リアルタイムE2EE共同編集パス')}
               </h2>
             </div>
 
@@ -424,12 +465,18 @@ export const SharePassCollaborativeWorkspace: React.FC<
             >
               <span>{syncStatusLabel}</span>
               <span aria-hidden="true">·</span>
-              <span>AES-256-GCM 종단간 암호화</span>
-              <span aria-hidden="true">·</span>
-              <span>동시 접속 {remotePeerCount}명</span>
+              <span>{lt('AES-256-GCM 종단간 암호화', 'AES-256-GCM E2EE', 'AES-256-GCM E2EE暗号化')}</span>
               <span aria-hidden="true">·</span>
               <span>
-                내 기준 {viewerTzMeta.cityKo} ({viewerTzMeta.shortCode})
+                {lt(
+                  `동시 접속 ${remotePeerCount}명`,
+                  `${remotePeerCount} peers online`,
+                  `同時接続 ${remotePeerCount}人`
+                )}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {lt('내 기준', 'My Zone', '自分の基準')} {viewerCityLabel} ({viewerTzMeta.shortCode})
               </span>
             </div>
           </div>
@@ -454,7 +501,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                     : 'text-slate-500 hover:text-slate-900'
                 }`}
               >
-                다크
+                {lt('다크', 'Dark', 'ダーク')}
               </button>
               <button
                 type="button"
@@ -465,7 +512,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                     : 'text-neutral-400 hover:text-white'
                 }`}
               >
-                화이트
+                {lt('화이트', 'Light', 'ライト')}
               </button>
             </div>
           )}
@@ -478,21 +525,21 @@ export const SharePassCollaborativeWorkspace: React.FC<
                 onChange={(e) => setNameDraft(e.target.value)}
                 maxLength={32}
                 autoFocus
-                placeholder="표시 이름"
+                placeholder={lt('표시 이름', 'Display name', '表示名')}
                 className={`h-8 w-28 px-2.5 rounded-lg border text-xs outline-none ${inputBg}`}
               />
               <button
                 type="submit"
                 className="h-8 px-2.5 rounded-lg bg-indigo-500 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
               >
-                저장
+                {lt('저장', 'Save', '保存')}
               </button>
             </form>
           ) : (
             <button
               type="button"
               onClick={() => setIsEditingName(true)}
-              title="공동편집 참여자 이름 변경"
+              title={lt('공동편집 참여자 이름 변경', 'Change participant display name', '参加者の表示名を変更')}
               className={`h-8 px-2.5 rounded-lg border text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                 isEditorial
                   ? 'border-slate-200 bg-white hover:bg-slate-50 text-slate-800'
@@ -526,7 +573,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
               }`}
             >
               <CalendarCheck className="w-3.5 h-3.5" />
-              <span>내 캘린더에 반영</span>
+              <span>{lt('내 캘린더에 반영', 'Apply to My Calendar', 'マイカレンダーに反映')}</span>
             </button>
           )}
 
@@ -540,14 +587,18 @@ export const SharePassCollaborativeWorkspace: React.FC<
             }`}
           >
             {copiedInvite ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-            <span>{copiedInvite ? 'E2EE 링크 복사됨' : '공동편집 링크 복사'}</span>
+            <span>
+              {copiedInvite
+                ? lt('E2EE 링크 복사됨', 'E2EE Link Copied', 'E2EEリンクをコピーしました')
+                : lt('공동편집 링크 복사', 'Copy Co-Edit Link', '共同編集リンクをコピー')}
+            </span>
           </button>
 
           {mode === 'modal' && (
             <button
               type="button"
               onClick={onClose}
-              aria-label="닫기"
+              aria-label={lt('닫기', 'Close', '閉じる')}
               className={`h-8 w-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
                 isEditorial
                   ? 'text-slate-500 hover:text-slate-900 hover:bg-slate-200/70'
@@ -568,7 +619,9 @@ export const SharePassCollaborativeWorkspace: React.FC<
           } flex flex-wrap items-center justify-between gap-2 text-xs shrink-0`}
         >
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className={`text-[11px] ${mutedText}`}>실시간 공동편집자</span>
+            <span className={`text-[11px] ${mutedText}`}>
+              {lt('실시간 공동편집자', 'Live Collaborators', 'リアルタイム共同編集者')}
+            </span>
             {peers.map((p) => {
               const tzShort = getTimeZoneMeta(p.timeZone).shortCode;
               return (
@@ -602,7 +655,9 @@ export const SharePassCollaborativeWorkspace: React.FC<
                   onChange={(e) => onToggleAutoSyncToVault(e.target.checked)}
                   className="w-3.5 h-3.5 accent-indigo-500 rounded cursor-pointer"
                 />
-                <span className={mutedText}>로컬 암호화 볼트 실시간 자동 반영</span>
+                <span className={mutedText}>
+                  {lt('로컬 암호화 볼트 실시간 자동 반영', 'Auto-sync to encrypted vault', '暗号化ボルトに自動反映')}
+                </span>
               </label>
             )}
 
@@ -612,7 +667,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
               className={`text-[11px] inline-flex items-center gap-1 hover:underline cursor-pointer whitespace-nowrap ${mutedText}`}
             >
               <Download className="w-3 h-3" />
-              <span>.ics 저장</span>
+              <span>{lt('.ics 저장', 'Save .ics', '.ics保存')}</span>
             </button>
 
             <button
@@ -622,7 +677,11 @@ export const SharePassCollaborativeWorkspace: React.FC<
               className={`text-[11px] inline-flex items-center gap-1 hover:underline cursor-pointer whitespace-nowrap ${mutedText}`}
             >
               <ImageIcon className="w-3 h-3" />
-              <span>{exportingPng ? '렌더링 중...' : 'PNG 카드'}</span>
+              <span>
+                {exportingPng
+                  ? lt('렌더링 중...', 'Rendering...', 'レンダリング中...')
+                  : lt('PNG 카드', 'PNG Card', 'PNGカード')}
+              </span>
             </button>
           </div>
         </div>
@@ -633,19 +692,27 @@ export const SharePassCollaborativeWorkspace: React.FC<
         <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-3">
           <p className="text-sm font-semibold">{errorMessage}</p>
           <p className={`text-xs max-w-md ${mutedText}`}>
-            종단간 암호화 패스는 URL 해시(#sk=)에 포함된 비밀 키가 있어야 복호화됩니다. 발신자에게 전체 링크를 다시 요청해 주세요.
+            {lt(
+              '종단간 암호화 패스는 URL 해시(#sk=)에 포함된 비밀 키가 있어야 복호화됩니다. 발신자에게 전체 링크를 다시 요청해 주세요.',
+              'An E2EE pass requires the secret key in the URL hash (#sk=) to decrypt. Request the full link from the sender.',
+              'E2EEパスを復号するにはURLハッシュ(#sk=)の秘密鍵が必要です。送信者に完全なリンクを再依頼してください。'
+            )}
           </p>
           <button
             type="button"
             onClick={onClose}
             className="h-9 px-4 rounded-lg bg-white text-[#0b0d14] text-xs font-semibold cursor-pointer"
           >
-            돌아가기
+            {lt('돌아가기', 'Go Back', '戻る')}
           </button>
         </div>
       ) : !workspace ? (
         <div className={`flex-1 flex items-center justify-center text-xs ${mutedText}`}>
-          종단간 암호화(E2EE) Yjs CRDT 문서를 복호화하고 동기화하는 중입니다...
+          {lt(
+            '종단간 암호화(E2EE) Yjs CRDT 문서를 복호화하고 동기화하는 중입니다...',
+            'Decrypting and syncing E2EE Yjs CRDT document...',
+            'E2EE Yjs CRDTドキュメントを復号して同期中...'
+          )}
         </div>
       ) : (
         <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
@@ -660,11 +727,11 @@ export const SharePassCollaborativeWorkspace: React.FC<
               <div className={`text-[11px] flex flex-wrap items-center gap-x-2 tabular-nums ${mutedText}`}>
                 <span>
                   {workspace.kind === 'project'
-                    ? '프로젝트 공동편집 패스'
-                    : '단일 일정 공동편집 패스'}
+                    ? lt('프로젝트 공동편집 패스', 'Project Co-Editing Pass', 'プロジェクト共同編集パス')
+                    : lt('단일 일정 공동편집 패스', 'Event Co-Editing Pass', '予定共同編集パス')}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span>발행 호스트 {workspace.hostDisplayName}</span>
+                <span>{lt('발행 호스트', 'Host', 'ホスト')} {workspace.hostDisplayName}</span>
                 {workspace.clientOrOrg && (
                   <>
                     <span aria-hidden="true">·</span>
@@ -676,22 +743,38 @@ export const SharePassCollaborativeWorkspace: React.FC<
               <input
                 type="text"
                 value={workspace.title}
-                onFocus={() => announceEditingFocus('meta:title', '제목 수정 중')}
+                onFocus={() =>
+                  announceEditingFocus(
+                    'meta:title',
+                    lt('제목 수정 중', 'Editing title', 'タイトル編集中')
+                  )
+                }
                 onBlur={() => announceEditingFocus(undefined, undefined)}
                 onChange={(e) => updateMeta({ title: e.target.value })}
-                placeholder="공동편집 패스 제목"
+                placeholder={lt('공동편집 패스 제목', 'Co-Editing Pass Title', '共同編集パスタイトル')}
                 className="w-full bg-transparent text-lg sm:text-xl font-bold tracking-tight outline-none border-b border-transparent focus:border-indigo-400/50 pb-0.5"
               />
 
               <div className="flex items-center gap-2">
-                <span className={`text-xs shrink-0 ${mutedText}`}>현장 안내:</span>
+                <span className={`text-xs shrink-0 ${mutedText}`}>
+                  {lt('현장 안내:', 'Field Note:', '現場メモ:')}
+                </span>
                 <input
                   type="text"
                   value={workspace.senderNote}
-                  onFocus={() => announceEditingFocus('meta:note', '안내 문구 수정 중')}
+                  onFocus={() =>
+                    announceEditingFocus(
+                      'meta:note',
+                      lt('안내 문구 수정 중', 'Editing note', '案内文編集中')
+                    )
+                  }
                   onBlur={() => announceEditingFocus(undefined, undefined)}
                   onChange={(e) => updateMeta({ senderNote: e.target.value })}
-                  placeholder="참석자에게 전달할 한 줄 안내를 함께 편집할 수 있습니다..."
+                  placeholder={lt(
+                    '참석자에게 전달할 한 줄 안내를 함께 편집할 수 있습니다...',
+                    'Co-edit a short note for attendees...',
+                    '参加者向けの案内メモを一緒に編集できます...'
+                  )}
                   className={`flex-1 bg-transparent text-xs outline-none border-b border-transparent focus:border-indigo-400/40 py-0.5 ${
                     isEditorial ? 'text-slate-700' : 'text-neutral-200'
                   }`}
@@ -705,11 +788,15 @@ export const SharePassCollaborativeWorkspace: React.FC<
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <h3 className="text-xs font-semibold">
-                      후보 시간대 조율 ({workspace.proposedSlots.length})
+                      {lt(
+                        `후보 시간대 조율 (${workspace.proposedSlots.length})`,
+                        `Candidate Time Poll (${workspace.proposedSlots.length})`,
+                        `候補時間帯の調整 (${workspace.proposedSlots.length})`
+                      )}
                     </h3>
                     {workspace.finalizedSlotId && (
                       <span className="text-[11px] text-emerald-500 font-medium">
-                        · 최종 시간 확정됨
+                        · {lt('최종 시간 확정됨', 'Final Time Confirmed', '最終時間確定')}
                       </span>
                     )}
                   </div>
@@ -723,7 +810,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                     }`}
                   >
                     <Plus className="w-3 h-3" />
-                    <span>후보 시간 제안</span>
+                    <span>{lt('후보 시간 제안', 'Suggest Time', '候補時間を提案')}</span>
                   </button>
                 </div>
 
@@ -734,7 +821,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                   >
                     <div>
                       <label className={`block text-[11px] mb-1 ${mutedText}`}>
-                        날짜 ({viewerTzMeta.shortCode})
+                        {lt('날짜', 'Date', '日付')} ({viewerTzMeta.shortCode})
                       </label>
                       <input
                         type="date"
@@ -745,7 +832,9 @@ export const SharePassCollaborativeWorkspace: React.FC<
                       />
                     </div>
                     <div>
-                      <label className={`block text-[11px] mb-1 ${mutedText}`}>시작 시각</label>
+                      <label className={`block text-[11px] mb-1 ${mutedText}`}>
+                        {lt('시작 시각', 'Start time', '開始時刻')}
+                      </label>
                       <input
                         type="time"
                         value={slotStart}
@@ -755,12 +844,14 @@ export const SharePassCollaborativeWorkspace: React.FC<
                       />
                     </div>
                     <div className="flex-1 min-w-[130px]">
-                      <label className={`block text-[11px] mb-1 ${mutedText}`}>메모 (선택)</label>
+                      <label className={`block text-[11px] mb-1 ${mutedText}`}>
+                        {lt('메모 (선택)', 'Note (optional)', 'メモ (任意)')}
+                      </label>
                       <input
                         type="text"
                         value={slotLabel}
                         onChange={(e) => setSlotLabel(e.target.value)}
-                        placeholder="예: 오후 대안 슬롯"
+                        placeholder={lt('예: 오후 대안 슬롯', 'e.g., Afternoon alternative', '例: 午後の代替枠')}
                         className={`h-8 w-full px-2.5 rounded-lg border text-xs outline-none ${inputBg}`}
                       />
                     </div>
@@ -768,14 +859,18 @@ export const SharePassCollaborativeWorkspace: React.FC<
                       type="submit"
                       className="h-8 px-3 rounded-lg bg-indigo-500 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
                     >
-                      추가
+                      {lt('추가', 'Add', '追加')}
                     </button>
                   </form>
                 )}
 
                 {workspace.proposedSlots.length === 0 ? (
                   <p className={`text-xs ${mutedText}`}>
-                    시간 조율이 필요하면 우측 버튼으로 후보 시간대를 제안해 실시간 투표를 진행하세요.
+                    {lt(
+                      '시간 조율이 필요하면 우측 버튼으로 후보 시간대를 제안해 실시간 투표를 진행하세요.',
+                      'Click Suggest Time to propose candidate slots and run a live poll.',
+                      '時間調整が必要な場合は、右のボタンから候補時間帯を提案して投票を行ってください。'
+                    )}
                   </p>
                 ) : (
                   <div
@@ -795,7 +890,8 @@ export const SharePassCollaborativeWorkspace: React.FC<
                           isAllDay: false,
                           category: '업무',
                         },
-                        effectiveViewerZone
+                        effectiveViewerZone,
+                        lang
                       );
                       const votes = Object.values(slot.votes);
                       const avail = votes.filter((v) => v.status === 'available');
@@ -809,7 +905,9 @@ export const SharePassCollaborativeWorkspace: React.FC<
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="min-w-0">
                               <div className={`text-[11px] flex items-center gap-1.5 tabular-nums ${mutedText}`}>
-                                <span className="font-mono">후보 {idx + 1}</span>
+                                <span className="font-mono">
+                                  {lt(`후보 ${idx + 1}`, `Option ${idx + 1}`, `候補 ${idx + 1}`)}
+                                </span>
                                 {slot.label && (
                                   <>
                                     <span aria-hidden="true">·</span>
@@ -817,16 +915,18 @@ export const SharePassCollaborativeWorkspace: React.FC<
                                   </>
                                 )}
                                 <span aria-hidden="true">·</span>
-                                <span>제안 {slot.createdBy}</span>
+                                <span>{lt('제안', 'By', '提案')} {slot.createdBy}</span>
                                 {isFinalized && (
                                   <>
                                     <span aria-hidden="true">·</span>
-                                    <span className="text-emerald-500 font-semibold">일정 반영됨</span>
+                                    <span className="text-emerald-500 font-semibold">
+                                      {lt('일정 반영됨', 'Applied', '予定反映済み')}
+                                    </span>
                                   </>
                                 )}
                               </div>
                               <p className="text-xs sm:text-sm font-mono font-semibold tabular-nums">
-                                {formatKoreanDateWithDay(projected.localDate, true)} ·{' '}
+                                {formatKoreanDateWithDay(projected.localDate, true, lang)} ·{' '}
                                 {projected.localStartTime}–{projected.localEndTime}{' '}
                                 {projected.viewerMeta.shortCode}
                               </p>
@@ -842,9 +942,9 @@ export const SharePassCollaborativeWorkspace: React.FC<
                               >
                                 {(
                                   [
-                                    { status: 'available', label: '가능' },
-                                    { status: 'tentative', label: '조율' },
-                                    { status: 'unavailable', label: '불가' },
+                                    { status: 'available', label: lt('가능', 'Yes', '可能') },
+                                    { status: 'tentative', label: lt('조율', 'Maybe', '調整') },
+                                    { status: 'unavailable', label: lt('불가', 'No', '不可') },
                                   ] as Array<{ status: SharePassSlotVoteStatus; label: string }>
                                 ).map((opt) => {
                                   const selected = myVote === opt.status;
@@ -882,23 +982,25 @@ export const SharePassCollaborativeWorkspace: React.FC<
                                     : 'border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.1] text-neutral-200'
                                 }`}
                               >
-                                {isFinalized ? '확정됨' : '확정'}
+                                {isFinalized
+                                  ? lt('확정됨', 'Confirmed', '確定済み')
+                                  : lt('확정', 'Confirm', '確定')}
                               </button>
                             </div>
                           </div>
 
                           <div className={`text-[11px] flex flex-wrap items-center gap-x-2 tabular-nums ${mutedText}`}>
                             <span>
-                              가능 {avail.length}
+                              {lt('가능', 'Yes', '可能')} {avail.length}
                               {avail.length > 0 && ` (${avail.map((v) => v.displayName).join(', ')})`}
                             </span>
                             <span aria-hidden="true">·</span>
                             <span>
-                              조율 {tent.length}
+                              {lt('조율', 'Maybe', '調整')} {tent.length}
                               {tent.length > 0 && ` (${tent.map((v) => v.displayName).join(', ')})`}
                             </span>
                             <span aria-hidden="true">·</span>
-                            <span>불가 {unavail.length}</span>
+                            <span>{lt('불가', 'No', '不可')} {unavail.length}</span>
                           </div>
                         </div>
                       );
@@ -912,7 +1014,11 @@ export const SharePassCollaborativeWorkspace: React.FC<
             <section className="px-6 py-4 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-xs font-semibold">
-                  공동 일정 및 실시간 참석 회신 ({workspace.events.length}건)
+                  {lt(
+                    `공동 일정 및 실시간 참석 회신 (${workspace.events.length}건)`,
+                    `Shared Events & Live RSVP (${workspace.events.length})`,
+                    `共同予定・リアルタイム出欠 (${workspace.events.length}件)`
+                  )}
                 </h3>
                 <button
                   type="button"
@@ -924,7 +1030,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                   }`}
                 >
                   <Plus className="w-3 h-3" />
-                  <span>공동 일정 추가</span>
+                  <span>{lt('공동 일정 추가', 'Add Shared Event', '共同予定を追加')}</span>
                 </button>
               </div>
 
@@ -939,7 +1045,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                       value={newEventTitle}
                       onChange={(e) => setNewEventTitle(e.target.value)}
                       required
-                      placeholder="새 공동 일정 제목"
+                      placeholder={lt('새 공동 일정 제목', 'New shared event title', '新しい共同予定のタイトル')}
                       className={`sm:col-span-6 h-8 px-2.5 rounded-lg border text-xs outline-none ${inputBg}`}
                     />
                     <select
@@ -949,7 +1055,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                     >
                       {CALENDAR_CATEGORIES.map((cat) => (
                         <option key={cat} value={cat}>
-                          {cat}
+                          {getLocalizedCategory(cat, t)}
                         </option>
                       ))}
                     </select>
@@ -979,14 +1085,14 @@ export const SharePassCollaborativeWorkspace: React.FC<
                       type="text"
                       value={newEventLocation}
                       onChange={(e) => setNewEventLocation(e.target.value)}
-                      placeholder="장소 (선택)"
+                      placeholder={lt('장소 (선택)', 'Location (optional)', '場所 (任意)')}
                       className={`flex-1 min-w-[140px] h-8 px-2.5 rounded-lg border text-xs outline-none ${inputBg}`}
                     />
                     <button
                       type="submit"
                       className="h-8 px-3 rounded-lg bg-indigo-500 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
                     >
-                      등록
+                      {lt('등록', 'Add', '登録')}
                     </button>
                   </div>
                 </form>
@@ -1010,7 +1116,8 @@ export const SharePassCollaborativeWorkspace: React.FC<
                       isAllDay: ev.isAllDay,
                       category: ev.category,
                     },
-                    effectiveViewerZone
+                    effectiveViewerZone,
+                    lang
                   );
                   const isEditingThis = editingEventId === ev.id;
                   const eventEditors = peers.filter(
@@ -1039,7 +1146,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                             onClick={() =>
                               coEditEvent(ev.id, { isCompleted: !ev.isCompleted })
                             }
-                            aria-label="완료 상태 전환"
+                            aria-label={lt('완료 상태 전환', 'Toggle completion', '完了状態を切り替え')}
                             className="mt-0.5 cursor-pointer shrink-0"
                           >
                             {ev.isCompleted ? (
@@ -1060,7 +1167,8 @@ export const SharePassCollaborativeWorkspace: React.FC<
                               </h4>
                               {eventEditors.length > 0 && (
                                 <span className="text-[11px] text-indigo-400">
-                                  · {eventEditors.map((p) => p.displayName).join(', ')} 편집 중
+                                  · {eventEditors.map((p) => p.displayName).join(', ')}{' '}
+                                  {lt('편집 중', 'editing', '編集中')}
                                 </span>
                               )}
                             </div>
@@ -1068,15 +1176,15 @@ export const SharePassCollaborativeWorkspace: React.FC<
                             <div
                               className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-mono tabular-nums ${mutedText}`}
                             >
-                              <span>{formatKoreanDateWithDay(projected.localDate, false)}</span>
+                              <span>{formatKoreanDateWithDay(projected.localDate, false, lang)}</span>
                               <span aria-hidden="true">·</span>
                               <span>
                                 {ev.isAllDay
-                                  ? '종일'
+                                  ? lt('종일', 'All Day', '終日')
                                   : `${projected.localStartTime}–${projected.localEndTime} ${projected.viewerMeta.shortCode}`}
                               </span>
                               <span aria-hidden="true">·</span>
-                              <span className="font-sans">{ev.category}</span>
+                              <span className="font-sans">{getLocalizedCategory(ev.category, t)}</span>
                               {ev.location && (
                                 <>
                                   <span aria-hidden="true">·</span>
@@ -1095,7 +1203,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                                 <>
                                   <span aria-hidden="true">·</span>
                                   <span className="font-sans text-[11px]">
-                                    최근 편집 {ev.lastEditedBy}
+                                    {lt('최근 편집', 'Edited by', '最終編集')} {ev.lastEditedBy}
                                   </span>
                                 </>
                               )}
@@ -1124,7 +1232,11 @@ export const SharePassCollaborativeWorkspace: React.FC<
                             }`}
                           >
                             <Edit3 className="w-3 h-3" />
-                            <span>{isEditingThis ? '편집 닫기' : '공동편집'}</span>
+                            <span>
+                              {isEditingThis
+                                ? lt('편집 닫기', 'Close Edit', '編集を閉じる')
+                                : lt('공동편집', 'Co-Edit', '共同編集')}
+                            </span>
                           </button>
 
                           <button
@@ -1141,7 +1253,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                             }`}
                           >
                             <MessageSquare className="w-3 h-3" />
-                            <span>피드</span>
+                            <span>{lt('피드', 'Feed', 'フィード')}</span>
                           </button>
                         </div>
                       </div>
@@ -1154,7 +1266,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
                             <div className="sm:col-span-6">
                               <label className={`block text-[10.5px] mb-1 ${mutedText}`}>
-                                일정 제목
+                                {lt('일정 제목', 'Event Title', '予定タイトル')}
                               </label>
                               <input
                                 type="text"
@@ -1162,7 +1274,11 @@ export const SharePassCollaborativeWorkspace: React.FC<
                                 onFocus={() =>
                                   announceEditingFocus(
                                     `event:${ev.id}:title`,
-                                    `'${ev.title}' 제목 편집 중`
+                                    lt(
+                                      `'${ev.title}' 제목 편집 중`,
+                                      `Editing '${ev.title}' title`,
+                                      `「${ev.title}」タイトル編集中`
+                                    )
                                   )
                                 }
                                 onBlur={() => announceEditingFocus(undefined, undefined)}
@@ -1172,7 +1288,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                             </div>
                             <div className="sm:col-span-3">
                               <label className={`block text-[10.5px] mb-1 ${mutedText}`}>
-                                날짜 ({getTimeZoneMeta(ev.timeZone).shortCode})
+                                {lt('날짜', 'Date', '日付')} ({getTimeZoneMeta(ev.timeZone).shortCode})
                               </label>
                               <input
                                 type="date"
@@ -1180,7 +1296,11 @@ export const SharePassCollaborativeWorkspace: React.FC<
                                 onFocus={() =>
                                   announceEditingFocus(
                                     `event:${ev.id}:date`,
-                                    `'${ev.title}' 일자 변경 중`
+                                    lt(
+                                      `'${ev.title}' 일자 변경 중`,
+                                      `Changing '${ev.title}' date`,
+                                      `「${ev.title}」日付変更中`
+                                    )
                                   )
                                 }
                                 onBlur={() => announceEditingFocus(undefined, undefined)}
@@ -1190,7 +1310,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                             </div>
                             <div className="sm:col-span-3">
                               <label className={`block text-[10.5px] mb-1 ${mutedText}`}>
-                                분류
+                                {lt('분류', 'Category', 'カテゴリ')}
                               </label>
                               <select
                                 value={ev.category}
@@ -1203,7 +1323,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                               >
                                 {CALENDAR_CATEGORIES.map((cat) => (
                                   <option key={cat} value={cat}>
-                                    {cat}
+                                    {getLocalizedCategory(cat, t)}
                                   </option>
                                 ))}
                               </select>
@@ -1213,7 +1333,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
                             <div className="sm:col-span-3">
                               <label className={`block text-[10.5px] mb-1 ${mutedText}`}>
-                                시작 시각
+                                {lt('시작 시각', 'Start Time', '開始時刻')}
                               </label>
                               <input
                                 type="time"
@@ -1222,7 +1342,11 @@ export const SharePassCollaborativeWorkspace: React.FC<
                                 onFocus={() =>
                                   announceEditingFocus(
                                     `event:${ev.id}:time`,
-                                    `'${ev.title}' 시각 조정 중`
+                                    lt(
+                                      `'${ev.title}' 시각 조정 중`,
+                                      `Adjusting '${ev.title}' time`,
+                                      `「${ev.title}」時刻調整中`
+                                    )
                                   )
                                 }
                                 onBlur={() => announceEditingFocus(undefined, undefined)}
@@ -1234,7 +1358,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                             </div>
                             <div className="sm:col-span-3">
                               <label className={`block text-[10.5px] mb-1 ${mutedText}`}>
-                                종료 시각
+                                {lt('종료 시각', 'End Time', '終了時刻')}
                               </label>
                               <input
                                 type="time"
@@ -1243,7 +1367,11 @@ export const SharePassCollaborativeWorkspace: React.FC<
                                 onFocus={() =>
                                   announceEditingFocus(
                                     `event:${ev.id}:time`,
-                                    `'${ev.title}' 시각 조정 중`
+                                    lt(
+                                      `'${ev.title}' 시각 조정 중`,
+                                      `Adjusting '${ev.title}' time`,
+                                      `「${ev.title}」時刻調整中`
+                                    )
                                   )
                                 }
                                 onBlur={() => announceEditingFocus(undefined, undefined)}
@@ -1253,7 +1381,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                             </div>
                             <div className="sm:col-span-6">
                               <label className={`block text-[10.5px] mb-1 ${mutedText}`}>
-                                장소
+                                {lt('장소', 'Location', '場所')}
                               </label>
                               <input
                                 type="text"
@@ -1261,12 +1389,16 @@ export const SharePassCollaborativeWorkspace: React.FC<
                                 onFocus={() =>
                                   announceEditingFocus(
                                     `event:${ev.id}:location`,
-                                    `'${ev.title}' 장소 편집 중`
+                                    lt(
+                                      `'${ev.title}' 장소 편집 중`,
+                                      `Editing '${ev.title}' location`,
+                                      `「${ev.title}」場所編集中`
+                                    )
                                   )
                                 }
                                 onBlur={() => announceEditingFocus(undefined, undefined)}
                                 onChange={(e) => coEditEvent(ev.id, { location: e.target.value })}
-                                placeholder="회의실 또는 행사장 위치"
+                                placeholder={lt('회의실 또는 행사장 위치', 'Room or venue location', '会議室または会場の場所')}
                                 className={`h-8 w-full px-2.5 rounded-lg border text-xs outline-none ${inputBg}`}
                               />
                             </div>
@@ -1274,13 +1406,13 @@ export const SharePassCollaborativeWorkspace: React.FC<
 
                           <div>
                             <label className={`block text-[10.5px] mb-1 ${mutedText}`}>
-                              세부 메모
+                              {lt('세부 메모', 'Details / Notes', '詳細メモ')}
                             </label>
                             <input
                               type="text"
                               value={ev.content || ''}
                               onChange={(e) => coEditEvent(ev.id, { content: e.target.value })}
-                              placeholder="준비 사항 또는 세부 안건..."
+                              placeholder={lt('준비 사항 또는 세부 안건...', 'Prep notes or agenda details...', '準備事項や詳細アジェンダ...')}
                               className={`h-8 w-full px-2.5 rounded-lg border text-xs outline-none ${inputBg}`}
                             />
                           </div>
@@ -1300,9 +1432,9 @@ export const SharePassCollaborativeWorkspace: React.FC<
                             >
                               {(
                                 [
-                                  { status: 'attending', label: '참석' },
-                                  { status: 'maybe', label: '미정' },
-                                  { status: 'declined', label: '불참' },
+                                  { status: 'attending', label: lt('참석', 'Going', '参加') },
+                                  { status: 'maybe', label: lt('미정', 'Maybe', '未定') },
+                                  { status: 'declined', label: lt('불참', 'Declined', '不参加') },
                                 ] as Array<{ status: SharePassRsvpStatus; label: string }>
                               ).map((opt) => {
                                 const selected = myRsvp?.status === opt.status;
@@ -1343,7 +1475,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                                   setEventRsvp(ev.id, myRsvp.status, val);
                                 }}
                                 maxLength={40}
-                                placeholder="회신 한마디 (예: 온라인 참석)"
+                                placeholder={lt('회신 한마디 (예: 온라인 참석)', 'Reply note (e.g., Remote)', '返信メモ (例: オンライン参加)')}
                                 className="h-6 w-40 bg-transparent border-b border-white/[0.08] focus:border-indigo-400/50 text-[11px] outline-none"
                               />
                             )}
@@ -1353,7 +1485,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                             className={`text-[11px] flex flex-wrap items-center gap-x-2 tabular-nums ${mutedText}`}
                           >
                             <span>
-                              참석 {attendingList.length}
+                              {lt('참석', 'Going', '参加')} {attendingList.length}
                               {attendingList.length > 0 &&
                                 ` (${attendingList
                                   .map((r) =>
@@ -1363,12 +1495,14 @@ export const SharePassCollaborativeWorkspace: React.FC<
                             </span>
                             <span aria-hidden="true">·</span>
                             <span>
-                              미정 {maybeList.length}
+                              {lt('미정', 'Maybe', '未定')} {maybeList.length}
                               {maybeList.length > 0 &&
                                 ` (${maybeList.map((r) => r.displayName).join(', ')})`}
                             </span>
                             <span aria-hidden="true">·</span>
-                            <span>불참 {declinedList.length}</span>
+                            <span>
+                              {lt('불참', 'Declined', '不参加')} {declinedList.length}
+                            </span>
                           </div>
                         </div>
 
@@ -1421,7 +1555,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                                   [ev.id]: e.target.value,
                                 }))
                               }
-                              placeholder="+ 공동 체크리스트 항목 추가..."
+                              placeholder={lt('+ 공동 체크리스트 항목 추가...', '+ Add shared checklist item...', '+ 共同チェックリスト項目を追加...')}
                               className={`h-6 flex-1 bg-transparent border-b ${borderSubtle} text-xs outline-none`}
                             />
                             {checklistDraft.trim() && (
@@ -1429,7 +1563,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                                 type="submit"
                                 className="text-[11px] font-medium px-2 py-0.5 cursor-pointer whitespace-nowrap"
                               >
-                                추가
+                                {lt('추가', 'Add', '追加')}
                               </button>
                             )}
                           </form>
@@ -1453,12 +1587,20 @@ export const SharePassCollaborativeWorkspace: React.FC<
               <div className={`px-4 py-2.5 border-b ${borderSubtle} flex items-center justify-between gap-2`}>
                 <div className="min-w-0">
                   <span className="text-xs font-semibold block">
-                    공동 브리핑 · 회의록 노트 (Y.Text CRDT)
+                    {lt('공동 브리핑 · 회의록 노트 (Y.Text CRDT)', 'Shared Briefing & Meeting Notes (Y.Text CRDT)', '共同ブリーフィング · 議事録ノート (Y.Text CRDT)')}
                   </span>
                   <span className={`text-[11px] block truncate ${mutedText}`}>
                     {otherNotesEditors.length > 0
-                      ? `${otherNotesEditors.map((p) => p.displayName).join(', ')} 님이 동시에 작성 중입니다`
-                      : '여러 참석자가 동시에 입력해도 글자 단위로 자동 병합됩니다'}
+                      ? lt(
+                          `${otherNotesEditors.map((p) => p.displayName).join(', ')} 님이 동시에 작성 중입니다`,
+                          `${otherNotesEditors.map((p) => p.displayName).join(', ')} editing simultaneously`,
+                          `${otherNotesEditors.map((p) => p.displayName).join(', ')} が同時に編集しています`
+                        )
+                      : lt(
+                          '여러 참석자가 동시에 입력해도 글자 단위로 자동 병합됩니다',
+                          'Character-level auto-merge even when multiple people type at once',
+                          '複数人が同時に入力しても文字単位で自動マージされます'
+                        )}
                   </span>
                 </div>
               </div>
@@ -1466,7 +1608,12 @@ export const SharePassCollaborativeWorkspace: React.FC<
               <textarea
                 ref={notesTextareaRef}
                 value={notesDraft}
-                onFocus={() => announceEditingFocus('notes', '공동 노트 작성 중')}
+                onFocus={() =>
+                  announceEditingFocus(
+                    'notes',
+                    lt('공동 노트 작성 중', 'Writing shared notes', '共同ノート作成中')
+                  )
+                }
                 onBlur={() => announceEditingFocus(undefined, undefined)}
                 onCompositionStart={() => {
                   isComposingNotesRef.current = true;
@@ -1484,7 +1631,11 @@ export const SharePassCollaborativeWorkspace: React.FC<
                     updateSharedNotes(next);
                   }
                 }}
-                placeholder="공통 안건, 현장 동선, 변경 합의 사항을 실시간으로 함께 작성해 보세요..."
+                placeholder={lt(
+                  '공통 안건, 현장 동선, 변경 합의 사항을 실시간으로 함께 작성해 보세요...',
+                  'Collaborate in real time on agenda items, logistics, and agreed changes...',
+                  '共通アジェンダ、現地動線、変更合意事項をリアルタイムで共同作成してみましょう...'
+                )}
                 className="flex-1 w-full p-4 bg-transparent text-xs leading-relaxed resize-none outline-none select-text"
               />
             </div>
@@ -1498,10 +1649,18 @@ export const SharePassCollaborativeWorkspace: React.FC<
               <div className={`px-4 py-2.5 border-b ${borderSubtle} flex items-center justify-between gap-2 shrink-0`}>
                 <span className="text-xs font-semibold truncate">
                   {activeFeedTarget === 'general'
-                    ? '실시간 암호화 라운지 피드'
-                    : `선택 일정 스레드 (${
-                        workspace.events.find((e) => e.id === activeFeedTarget)?.title || '일정'
-                      })`}
+                    ? lt('실시간 암호화 라운지 피드', 'Live Encrypted Lounge Feed', 'リアルタイム暗号化ラウンジフィード')
+                    : lt(
+                        `선택 일정 스레드 (${
+                          workspace.events.find((e) => e.id === activeFeedTarget)?.title || '일정'
+                        })`,
+                        `Event Thread (${
+                          workspace.events.find((e) => e.id === activeFeedTarget)?.title || 'Event'
+                        })`,
+                        `選択予定スレッド (${
+                          workspace.events.find((e) => e.id === activeFeedTarget)?.title || '予定'
+                        })`
+                      )}
                 </span>
                 {activeFeedTarget !== 'general' && (
                   <button
@@ -1509,7 +1668,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                     onClick={() => setActiveFeedTarget('general')}
                     className={`text-[11px] hover:underline cursor-pointer whitespace-nowrap ${mutedText}`}
                   >
-                    전체 피드 보기
+                    {lt('전체 피드 보기', 'View All Feed', 'すべてのフィードを表示')}
                   </button>
                 )}
               </div>
@@ -1517,7 +1676,11 @@ export const SharePassCollaborativeWorkspace: React.FC<
               <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2.5">
                 {visibleComments.length === 0 ? (
                   <p className={`py-6 text-center text-xs ${mutedText}`}>
-                    모든 대화와 참석 회신은 공유 마스터 키로 종단간 암호화됩니다.
+                    {lt(
+                      '모든 대화와 참석 회신은 공유 마스터 키로 종단간 암호화됩니다.',
+                      'All messages and RSVP replies are end-to-end encrypted with the shared master key.',
+                      'すべての会話と出欠返信は共有マスターキーでエンドツーエンド暗号化されます。'
+                    )}
                   </p>
                 ) : (
                   visibleComments.map((cmt) => {
@@ -1565,7 +1728,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                   type="text"
                   value={commentInput}
                   onChange={(e) => setCommentInput(e.target.value)}
-                  placeholder="암호화 실시간 메시지 남기기..."
+                  placeholder={lt('암호화 실시간 메시지 남기기...', 'Send encrypted live message...', '暗号化リアルタイムメッセージを残す...')}
                   className={`h-8 flex-1 px-3 rounded-lg border text-xs outline-none ${inputBg}`}
                 />
                 <button
@@ -1578,7 +1741,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                   }`}
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>전송</span>
+                  <span>{lt('전송', 'Send', '送信')}</span>
                 </button>
               </form>
             </div>
@@ -1598,7 +1761,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
       className="fixed inset-0 z-[75] flex items-center justify-center bg-black/75 backdrop-blur-xs p-3 sm:p-5 select-none"
       role="dialog"
       aria-modal="true"
-      aria-label="실시간 종단간 암호화 공동편집 SharePass 워크스페이스"
+      aria-label={lt('실시간 종단간 암호화 공동편집 SharePass 워크스페이스', 'Real-time E2EE Co-Edit SharePass Workspace', 'リアルタイムE2EE共同編集 SharePass ワークスペース')}
     >
       {contentNode}
     </div>

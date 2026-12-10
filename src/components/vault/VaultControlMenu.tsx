@@ -6,6 +6,7 @@ import {
 } from '../../utils/vaultCrypto';
 import { BiometricUserCancelledError } from '../../utils/webauthnBiometrics';
 import { TopBarTooltip } from '../common/TopBarTooltip';
+import { useLocaleText } from '../../i18n/useLocaleText';
 
 interface VaultControlMenuProps {
   isVaultEncrypted: boolean;
@@ -42,6 +43,7 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
   onLoadSampleData,
   onClearSampleData,
 }) => {
+  const { lt } = useLocaleText();
   const [isOpen, setIsOpen] = useState(false);
   const [isPinModalOpen, setIsPinModalOpen] = useState(false);
   const [pinLength, setPinLength] = useState<PinLengthOption>(4);
@@ -97,12 +99,18 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
       await onToggleBiometrics(!isBiometricEnabled);
     } catch (err) {
       if (err instanceof BiometricUserCancelledError) {
-        setBioFeedbackError('생체 인증 등록이 취소되었습니다.');
+        setBioFeedbackError(
+          lt('생체 인증 등록이 취소되었습니다.', 'Biometric enrollment was cancelled.', '生体認証の登録がキャンセルされました。')
+        );
       } else {
         setBioFeedbackError(
           err instanceof Error
             ? err.message
-            : '생체 인증 설정을 변경하는 중 오류가 발생했습니다.'
+            : lt(
+                '생체 인증 설정을 변경하는 중 오류가 발생했습니다.',
+                'Failed to update biometric settings.',
+                '生体認証設定の変更中にエラーが発生しました。'
+              )
         );
       }
     } finally {
@@ -113,11 +121,23 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
   const handleSubmitPinModal = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!new RegExp(`^[0-9]{${pinLength}}$`).test(pinInput)) {
-      setPinError(`숫자 ${pinLength}자리를 정확히 입력해 주세요.`);
+      setPinError(
+        lt(
+          `숫자 ${pinLength}자리를 정확히 입력해 주세요.`,
+          `Please enter an exact ${pinLength}-digit PIN.`,
+          `${pinLength}桁の数字を正確に入力してください。`
+        )
+      );
       return;
     }
     if (pinInput !== pinConfirm) {
-      setPinError('입력한 두 PIN이 일치하지 않습니다.');
+      setPinError(
+        lt(
+          '입력한 두 PIN이 일치하지 않습니다.',
+          'The two PIN entries do not match.',
+          '入力した2つのPINが一致しません。'
+        )
+      );
       return;
     }
 
@@ -132,7 +152,13 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
       setIsPinModalOpen(false);
     } catch (err) {
       setPinError(
-        err instanceof Error ? err.message : '암호화 볼트 설정 중 오류가 발생했습니다.'
+        err instanceof Error
+          ? err.message
+          : lt(
+              '암호화 볼트 설정 중 오류가 발생했습니다.',
+              'Failed to configure encrypted vault.',
+              '暗号化ボールト設定中にエラーが発生しました。'
+            )
       );
     } finally {
       setIsSavingPin(false);
@@ -142,7 +168,11 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
   return (
     <div ref={menuRef} className="relative flex items-center shrink-0">
       <TopBarTooltip
-        label={isVaultEncrypted ? '보안 볼트 활성' : '보안 볼트'}
+        label={
+          isVaultEncrypted
+            ? lt('보안 볼트 활성', 'Security Vault Active', 'セキュリティボールト有効')
+            : lt('보안 볼트', 'Security Vault', 'セキュリティボールト')
+        }
         shortcut={isVaultEncrypted ? '⌘L' : undefined}
         align="right"
         disabled={isOpen}
@@ -150,7 +180,7 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          aria-label="로컬 볼트 및 보안 메뉴"
+          aria-label={lt('로컬 볼트 및 보안 메뉴', 'Local vault and security menu', 'ローカルボールト・セキュリティメニュー')}
           aria-expanded={isOpen}
           className={`relative h-7 w-7 rounded-lg flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--border-strong)] ${
             isOpen
@@ -176,15 +206,17 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
             <div className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
               <Shield className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
               <span>
-                {isVaultEncrypted ? 'AES-256-GCM 암호화 활성' : '잠금 없이 둘러보는 중'}
+                {isVaultEncrypted
+                  ? lt('AES-256-GCM 암호화 활성', 'AES-256-GCM Encryption Active', 'AES-256-GCM 暗号化有効')
+                  : lt('잠금 없이 둘러보는 중', 'Browsing Unlocked', 'ロックなしで閲覧中')}
               </span>
             </div>
             <p className="text-[11px] text-[var(--text-muted)]">
               {isVaultEncrypted
                 ? isBiometricEnabled
-                  ? 'PIN 및 하드웨어 생체 인증 잠금 해제 보호 중'
-                  : '로컬 스토리지 평문 제거 및 암호화 적용됨'
-                : 'PIN을 설정하면 일정이 암호화 보관됩니다'}
+                  ? lt('PIN 및 하드웨어 생체 인증 잠금 해제 보호 중', 'Protected by PIN and hardware biometrics', 'PINおよびハードウェア生体認証で保護中')
+                  : lt('로컬 스토리지 평문 제거 및 암호화 적용됨', 'Plaintext wiped; local storage encrypted', 'ローカルストレージの平文を削除し暗号化済み')
+                : lt('PIN을 설정하면 일정이 암호화 보관됩니다', 'Set a PIN to encrypt your schedule locally', 'PINを設定すると予定が暗号化保存されます')}
             </p>
           </div>
 
@@ -200,7 +232,7 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
                   }}
                   className="w-full px-3.5 py-2 flex items-center justify-between hover:bg-[var(--bg-hover)] text-[var(--text-primary)] font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap"
                 >
-                  <span>즉시 볼트 잠금</span>
+                  <span>{lt('즉시 볼트 잠금', 'Lock Vault Now', '今すぐボールトをロック')}</span>
                   <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
                     ⌘L
                   </span>
@@ -211,7 +243,7 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
                   onClick={() => openPinSetupModal(false)}
                   className="w-full px-3.5 py-2 text-left hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150 cursor-pointer whitespace-nowrap"
                 >
-                  PIN 번호 변경
+                  {lt('PIN 번호 변경', 'Change PIN', 'PIN番号を変更')}
                 </button>
 
                 <button
@@ -222,7 +254,7 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
                   }}
                   className="w-full px-3.5 py-2 text-left hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors duration-150 cursor-pointer whitespace-nowrap"
                 >
-                  볼트 암호화 해제 (일반 모드)
+                  {lt('볼트 암호화 해제 (일반 모드)', 'Disable Vault Encryption', 'ボールト暗号化を解除 (通常モード)')}
                 </button>
               </div>
 
@@ -238,7 +270,7 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
                       strokeWidth={1.75}
                     />
                     <span className="text-xs font-medium text-[var(--text-primary)] whitespace-nowrap">
-                      WebAuthn 생체 인증 설정
+                      {lt('WebAuthn 생체 인증 설정', 'WebAuthn Biometrics', 'WebAuthn 生体認証設定')}
                     </span>
                   </div>
 
@@ -246,7 +278,7 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
                     type="button"
                     role="switch"
                     aria-checked={isBiometricEnabled}
-                    aria-label="WebAuthn 생체 인증 설정"
+                    aria-label={lt('WebAuthn 생체 인증 설정', 'Toggle WebAuthn biometrics', 'WebAuthn 生体認証を切り替え')}
                     disabled={isTogglingBio}
                     onClick={handleBiometricSwitchClick}
                     className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors duration-150 cursor-pointer disabled:opacity-50 ${
@@ -277,10 +309,10 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
 
                 <p className="text-[11px] text-[var(--text-muted)] leading-snug">
                   {isBiometricEnabled
-                    ? 'Face ID · Touch ID · 지문으로 빠르게 잠금을 해제합니다.'
+                    ? lt('Face ID · Touch ID · 지문으로 빠르게 잠금을 해제합니다.', 'Quickly unlock with Face ID, Touch ID, or fingerprint.', 'Face ID · Touch ID · 指紋で素早くロック解除します。')
                     : isBiometricHardwareAvailable
-                      ? '기기 생체 인증을 등록해 PIN 입력 없이 빠르게 해제합니다.'
-                      : '독립 브라우저 탭 및 생체 인식 지원 기기에서 등록할 수 있습니다.'}
+                      ? lt('기기 생체 인증을 등록해 PIN 입력 없이 빠르게 해제합니다.', 'Enroll device biometrics for fast PIN-free unlock.', '端末の生体認証を登録し、PINなしで素早く解除します。')
+                      : lt('독립 브라우저 탭 및 생체 인식 지원 기기에서 등록할 수 있습니다.', 'Available in standalone browser tabs on supported biometric devices.', '独立ブラウザタブおよび生体認証対応端末で登録できます。')}
                 </p>
 
                 {bioFeedbackError && (
@@ -292,15 +324,15 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
 
               <div className="px-3.5 py-2.5 border-b border-[var(--border-subtle)] space-y-2">
                 <span className="text-[11px] text-[var(--text-muted)] block">
-                  자리 비움 자동 잠금
+                  {lt('자리 비움 자동 잠금', 'Auto-Lock After Inactivity', '離席時の自動ロック')}
                 </span>
                 <div className="grid grid-cols-4 gap-1 p-0.5 rounded-lg bg-[var(--bg-hover)] border border-[var(--border-subtle)]">
                   {(
                     [
-                      { value: 5, label: '5분' },
-                      { value: 15, label: '15분' },
-                      { value: 30, label: '30분' },
-                      { value: 0, label: '꺼짐' },
+                      { value: 5, label: lt('5분', '5m', '5分') },
+                      { value: 15, label: lt('15분', '15m', '15分') },
+                      { value: 30, label: lt('30분', '30m', '30分') },
+                      { value: 0, label: lt('꺼짐', 'Off', 'オフ') },
                     ] as const
                   ).map((opt) => {
                     const selected = autoLockMinutes === opt.value;
@@ -329,7 +361,7 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
                 onClick={() => openPinSetupModal(false)}
                 className="w-full px-3.5 py-2 text-left hover:bg-[var(--bg-hover)] text-[var(--text-primary)] font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap"
               >
-                AES-256-GCM PIN 잠금 설정
+                {lt('AES-256-GCM PIN 잠금 설정', 'Enable AES-256-GCM PIN Lock', 'AES-256-GCM PINロックを設定')}
               </button>
 
               <button
@@ -339,10 +371,12 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
               >
                 <span className="flex items-center gap-2">
                   <Fingerprint className="w-3.5 h-3.5 shrink-0" strokeWidth={1.7} />
-                  <span>WebAuthn 생체 인증 설정</span>
+                  <span>{lt('WebAuthn 생체 인증 설정', 'Configure WebAuthn Biometrics', 'WebAuthn 生体認証設定')}</span>
                 </span>
                 <span className="text-[10.5px] text-[var(--text-muted)]">
-                  {isBiometricHardwareAvailable ? '지원' : 'PIN 필요'}
+                  {isBiometricHardwareAvailable
+                    ? lt('지원', 'Ready', '対応')
+                    : lt('PIN 필요', 'PIN Req.', 'PIN必須')}
                 </span>
               </button>
             </div>
@@ -358,7 +392,7 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
               }}
               className="w-full px-3.5 py-2 text-left hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150 cursor-pointer whitespace-nowrap"
             >
-              인트로 게이트로 이동
+              {lt('인트로 게이트로 이동', 'Return to Intro Gate', 'イントロゲートへ移動')}
             </button>
 
             {onLoadSampleData && (
@@ -370,7 +404,7 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
                 }}
                 className="w-full px-3.5 py-2 text-left hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150 cursor-pointer whitespace-nowrap"
               >
-                샘플 데이터 불러오기
+                {lt('샘플 데이터 불러오기', 'Load Sample Data', 'サンプルデータを読み込む')}
               </button>
             )}
 
@@ -383,7 +417,7 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
                 }}
                 className="w-full px-3.5 py-2 text-left hover:bg-[var(--bg-hover)] text-amber-400 light:text-amber-700 transition-colors duration-150 cursor-pointer whitespace-nowrap"
               >
-                샘플 데이터 비우기
+                {lt('샘플 데이터 비우기', 'Clear Sample Data', 'サンプルデータを削除')}
               </button>
             )}
           </div>
@@ -396,7 +430,7 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
           className="fixed inset-0 z-[75] flex items-center justify-center bg-black/70 backdrop-blur-xs px-4"
           role="dialog"
           aria-modal="true"
-          aria-label="AES-256-GCM PIN 설정"
+          aria-label={lt('AES-256-GCM PIN 설정', 'AES-256-GCM PIN Setup', 'AES-256-GCM PIN設定')}
           onClick={() => setIsPinModalOpen(false)}
         >
           <form
@@ -407,27 +441,35 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
           >
             <div className="flex items-center justify-between gap-3">
               <h3 className="text-sm font-semibold text-[var(--text-primary)] tracking-tight">
-                {isVaultEncrypted ? '볼트 PIN 번호 변경' : 'AES-256-GCM 볼트 활성화'}
+                {isVaultEncrypted
+                  ? lt('볼트 PIN 번호 변경', 'Change Vault PIN', 'ボールトPIN番号を変更')
+                  : lt('AES-256-GCM 볼트 활성화', 'Enable AES-256-GCM Vault', 'AES-256-GCM ボールトを有効化')}
               </h3>
               <button
                 type="button"
                 onClick={() => setIsPinModalOpen(false)}
                 className="h-7 w-7 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
-                aria-label="닫기"
+                aria-label={lt('닫기', 'Close', '閉じる')}
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-              현재 워크스페이스의 일정과 프로젝트를 숫자 PIN 기반 AES-256-GCM 키로 암호화합니다.
+              {lt(
+                '현재 워크스페이스의 일정과 프로젝트를 숫자 PIN 기반 AES-256-GCM 키로 암호화합니다.',
+                'Encrypt your workspace events and projects using a numeric PIN-derived AES-256-GCM key.',
+                '現在のワークスペースの予定とプロジェクトを数字PINベースの AES-256-GCM キーで暗号化します。'
+              )}
               {isVaultEncrypted && isBiometricEnabled
-                ? ' 기존에 등록된 생체 인증(WebAuthn)은 그대로 유지됩니다.'
-                : ' PIN 분실 시 복구할 수 없으므로 반드시 기억해 주세요.'}
+                ? lt(' 기존에 등록된 생체 인증(WebAuthn)은 그대로 유지됩니다.', ' Existing WebAuthn biometric credentials will remain active.', ' 登録済みの生体認証 (WebAuthn) はそのまま維持されます。')
+                : lt(' PIN 분실 시 복구할 수 없으므로 반드시 기억해 주세요.', ' If you lose your PIN, your data cannot be recovered.', ' PINを紛失すると復元できないため必ず控えてください。')}
             </p>
 
             <div className="flex items-center justify-between">
-              <span className="text-xs text-[var(--text-secondary)]">PIN 자릿수</span>
+              <span className="text-xs text-[var(--text-secondary)]">
+                {lt('PIN 자릿수', 'PIN Length', 'PIN桁数')}
+              </span>
               <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[var(--bg-hover)] border border-[var(--border-subtle)]">
                 {([4, 6] as const).map((len) => (
                   <button
@@ -445,7 +487,7 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
                         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                     }`}
                   >
-                    {len}자리
+                    {lt(`${len}자리`, `${len} digits`, `${len}桁`)}
                   </button>
                 ))}
               </div>
@@ -454,7 +496,7 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
             <div className="space-y-3">
               <div>
                 <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
-                  새 숫자 PIN ({pinLength}자리)
+                  {lt(`새 숫자 PIN (${pinLength}자리)`, `New Numeric PIN (${pinLength} digits)`, `新しい数字PIN (${pinLength}桁)`)}
                 </label>
                 <input
                   type="password"
@@ -473,7 +515,7 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
 
               <div>
                 <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
-                  PIN 다시 입력
+                  {lt('PIN 다시 입력', 'Confirm PIN', 'PINを再入力')}
                 </label>
                 <input
                   type="password"
@@ -494,7 +536,7 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
               <label className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-hover)] cursor-pointer">
                 <span className="flex items-center gap-2 text-xs text-[var(--text-primary)]">
                   <Fingerprint className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
-                  <span>설정 직후 생체 인증(Face ID · 지문) 함께 등록</span>
+                  <span>{lt('설정 직후 생체 인증(Face ID · 지문) 함께 등록', 'Enroll biometrics (Face ID / Touch ID) right after setup', '設定直後に生体認証 (Face ID・指紋) も登録')}</span>
                 </span>
                 <input
                   type="checkbox"
@@ -513,14 +555,16 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
                 onClick={() => setIsPinModalOpen(false)}
                 className="flex-1 h-10 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
               >
-                취소
+                {lt('취소', 'Cancel', 'キャンセル')}
               </button>
               <button
                 type="submit"
                 disabled={isSavingPin}
                 className="flex-1 h-10 rounded-xl bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 disabled:opacity-50 text-xs font-semibold cursor-pointer whitespace-nowrap"
               >
-                {isSavingPin ? '암호화 중...' : '암호화 적용'}
+                {isSavingPin
+                  ? lt('암호화 중...', 'Encrypting...', '暗号化中...')
+                  : lt('암호화 적용', 'Enable Encryption', '暗号化を適用')}
               </button>
             </div>
           </form>

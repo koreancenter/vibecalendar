@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { CalendarEventItem, ProjectItem } from '../types';
 import { EventDetailContent } from './EventDetailContent';
+import { useLocaleText } from '../i18n/useLocaleText';
 
 interface EventDetailModalProps {
   event: CalendarEventItem | null;
@@ -51,6 +52,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
   onDeleteChecklistItem,
   onShare,
 }) => {
+  const { lt } = useLocaleText();
   useEffect(() => {
     if (!event) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -103,7 +105,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
             onClick={onClose}
             className="w-full sm:w-auto px-4 py-2.5 sm:py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            닫기
+            {lt('닫기', 'Close', '閉じる')}
           </button>
         </div>
       </div>

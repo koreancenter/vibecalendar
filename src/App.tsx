@@ -82,7 +82,10 @@ const SharePassCollaborativeWorkspace = React.lazy(() =>
 );
 import { createE2eeSharePassWorkspace } from './services/sharePassWorkspaceClient';
 import { purgeAllNotificationIdbData } from './services/notifications/notificationIdb';
-import { subscribeCloudKeyUnauthorized } from './utils/cloudApiKeyStorage';
+import {
+  CLOUD_KEY_EXPIRED_MESSAGE,
+  subscribeCloudKeyUnauthorized,
+} from './utils/cloudApiKeyStorage';
 import { useToast } from './hooks/useToast';
 import { useCalendarEvents, VaultEventsSyncConfig } from './hooks/useCalendarEvents';
 import {
@@ -1720,13 +1723,21 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
 
   useEffect(() => {
     return subscribeCloudKeyUnauthorized((evt) => {
+      const displayMessage =
+        evt.message === CLOUD_KEY_EXPIRED_MESSAGE
+          ? lt(
+              CLOUD_KEY_EXPIRED_MESSAGE,
+              'Your API key has expired or lacks permission. Please enter a new key.',
+              'APIキーの有効期限が切れているか権限がありません。再入力してください。'
+            )
+          : evt.message;
       setApiSettingsModal({
         isOpen: true,
-        alertMessage: evt.message,
+        alertMessage: displayMessage,
       });
-      showToast(evt.message);
+      showToast(displayMessage);
     });
-  }, [showToast]);
+  }, [lt, showToast]);
 
   const handleOpenCreateEvent = useCallback(
     (seedOverrides?: Partial<EventComposerSeed>) => {

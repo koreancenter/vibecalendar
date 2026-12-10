@@ -8,6 +8,7 @@ import {
   saveVerifiedCloudApiKey,
 } from '../utils/cloudApiKeyStorage';
 import { HelpTooltip } from './common/HelpTooltip';
+import { useLocaleText } from '../i18n/useLocaleText';
 
 export type ApiConnectivityState = 'idle' | 'testing' | 'connected' | 'error';
 
@@ -54,6 +55,7 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
   onClose,
   showToast,
 }) => {
+  const { lt } = useLocaleText();
   const [keyInput, setKeyInput] = useState('');
   const [showPlainKey, setShowPlainKey] = useState(false);
   const [storedKey, setStoredKey] = useState('');
@@ -145,7 +147,7 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
       if (!trimmedInput) {
         setConnectivityState('error');
         setPingMs(null);
-        setErrorBanner('Gemini API Key를 입력해 주세요.');
+        setErrorBanner(lt('Gemini API Key를 입력해 주세요.', 'Please enter your Gemini API Key.', 'Gemini API Keyを入力してください。'));
       }
       return;
     }
@@ -164,7 +166,7 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
         setTestedModels([]);
         setConnectivityState('error');
         setPingMs(measuredMs);
-        setErrorBanner(res.error || '유효하지 않은 API Key입니다.');
+        setErrorBanner(res.error || lt('유효하지 않은 API Key입니다.', 'Invalid API Key.', '無効なAPI Keyです。'));
         return;
       }
 
@@ -178,7 +180,7 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
       setTestedModels([]);
       setConnectivityState('error');
       setPingMs(null);
-      setErrorBanner('API Key 연결 검증에 실패했습니다.');
+      setErrorBanner(lt('API Key 연결 검증에 실패했습니다.', 'Failed to verify API Key connection.', 'API Key接続の検証に失敗しました。'));
     } finally {
       setIsTesting(false);
     }
@@ -190,7 +192,7 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
       if (!trimmedInput) {
         setConnectivityState('error');
         setPingMs(null);
-        setErrorBanner('Gemini API Key를 입력해 주세요.');
+        setErrorBanner(lt('Gemini API Key를 입력해 주세요.', 'Please enter your Gemini API Key.', 'Gemini API Keyを入力してください。'));
         inputRef.current?.focus();
       }
       return;
@@ -213,7 +215,7 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
           setTestedModels([]);
           setConnectivityState('error');
           setPingMs(measuredMs);
-          setErrorBanner(res.error || '유효하지 않은 API Key입니다.');
+          setErrorBanner(res.error || lt('유효하지 않은 API Key입니다.', 'Invalid API Key.', '無効なAPI Keyです。'));
           return;
         }
         modelsToPersist = res.models;
@@ -225,11 +227,11 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
 
       await saveVerifiedCloudApiKey(trimmedInput, modelsToPersist);
       setStoredKey(trimmedInput);
-      showToast?.('Gemini API Key 연결이 검증되어 안전하게 암호화 저장되었습니다.');
+      showToast?.(lt('Gemini API Key 연결이 검증되어 안전하게 암호화 저장되었습니다.', 'Gemini API Key verified and securely encrypted locally.', 'Gemini API Keyが検証され、安全に暗号化保存されました。'));
       onClose();
     } catch {
       setConnectivityState('error');
-      setErrorBanner('API Key 저장 중 오류가 발생했습니다.');
+      setErrorBanner(lt('API Key 저장 중 오류가 발생했습니다.', 'An error occurred while saving the API Key.', 'API Keyの保存中にエラーが発生しました。'));
     } finally {
       setIsSaving(false);
     }
@@ -244,7 +246,7 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
     setConnectivityState('idle');
     setPingMs(null);
     setErrorBanner(null);
-    showToast?.('저장된 Cloud API Key가 삭제되었습니다.');
+    showToast?.(lt('저장된 Cloud API Key가 삭제되었습니다.', 'Saved Cloud API Key deleted.', '保存されたCloud API Keyが削除されました。'));
     inputRef.current?.focus();
   };
 
@@ -252,17 +254,21 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
 
   const statusDetailText = (() => {
     if (connectivityState === 'testing') {
-      return '실시간 연결 확인 중...';
+      return lt('실시간 연결 확인 중...', 'Checking live connection...', '接続を確認中...');
     }
     if (connectivityState === 'connected') {
-      return testedModels.length > 0 ? `사용 가능 모델 ${testedModels.length}개` : '연결 확인됨';
+      return testedModels.length > 0
+        ? lt(`사용 가능 모델 ${testedModels.length}개`, `${testedModels.length} models available`, `利用可能モデル ${testedModels.length}件`)
+        : lt('연결 확인됨', 'Connected', '接続確認済み');
     }
     if (connectivityState === 'error') {
       return alertMessage && errorBanner === alertMessage
-        ? '인증 만료 · 재입력 필요'
-        : '연결 확인 실패';
+        ? lt('인증 만료 · 재입력 필요', 'Auth expired · Re-entry required', '認証期限切れ · 再入力が必要です')
+        : lt('연결 확인 실패', 'Connection check failed', '接続確認失敗');
     }
-    return trimmedInput ? '연결 검증 대기' : 'API Key 입력 대기';
+    return trimmedInput
+      ? lt('연결 검증 대기', 'Ready to verify', '検証待機')
+      : lt('API Key 입력 대기', 'Waiting for API Key', 'API Key入力待機');
   })();
 
   const pingDisplayText = (() => {
@@ -312,11 +318,15 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
               id="api-settings-modal-title"
               className="text-sm font-semibold text-white tracking-tight truncate"
             >
-              API 설정
+              {lt('API 설정', 'API Settings', 'API設定')}
             </h2>
             <HelpTooltip
-              title="AI 모델 및 클라우드 연동 자격증명"
-              content="Google Gemini API 키와 외부 연동 자격증명을 설정합니다. 민감한 키는 로컬 보안 저장소에만 안전하게 유지됩니다."
+              title={lt('AI 모델 및 클라우드 연동 자격증명', 'AI Model & Cloud Credentials', 'AIモデル・クラウド連携認証')}
+              content={lt(
+                'Google Gemini API 키와 외부 연동 자격증명을 설정합니다. 민감한 키는 로컬 보안 저장소에만 안전하게 유지됩니다.',
+                'Configure your Google Gemini API key and cloud credentials. Sensitive keys remain encrypted in local storage only.',
+                'Google Gemini APIキーと外部連携認証を設定します。キーはローカルの暗号化ストレージにのみ安全に保持されます。'
+              )}
               align="left"
               placement="bottom"
             />
@@ -326,7 +336,7 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
             type="button"
             onClick={onClose}
             className="w-7 h-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
-            aria-label="닫기"
+            aria-label={lt('닫기', 'Close', '閉じる')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -360,7 +370,7 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
                   className="text-[11px] text-neutral-400 hover:text-rose-300 flex items-center gap-1 transition-colors cursor-pointer"
                 >
                   <Trash2 className="w-3 h-3" />
-                  <span>저장된 키 삭제</span>
+                  <span>{lt('저장된 키 삭제', 'Delete saved key', '保存済みキーを削除')}</span>
                 </button>
               )}
             </div>
@@ -390,7 +400,7 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
                     setPingMs(null);
                   }
                 }}
-                placeholder="Gemini API Key 입력"
+                placeholder={lt('Gemini API Key 입력', 'Enter Gemini API Key', 'Gemini API Keyを入力')}
                 autoComplete="off"
                 spellCheck={false}
                 className="flex-1 min-w-0 bg-transparent border-0 no-focus-outline text-xs font-mono text-neutral-100 placeholder-neutral-500"
@@ -409,7 +419,7 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
                     inputRef.current?.focus();
                   }}
                   className="p-1 rounded-md text-neutral-500 hover:text-neutral-200 transition-colors cursor-pointer shrink-0"
-                  title="입력 지우기"
+                  title={lt('입력 지우기', 'Clear input', '入力をクリア')}
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -419,7 +429,7 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
                 type="button"
                 onClick={() => setShowPlainKey((prev) => !prev)}
                 className="p-1 -mr-1 rounded-md text-neutral-500 hover:text-neutral-200 transition-colors cursor-pointer shrink-0"
-                title={showPlainKey ? '키 숨기기' : '키 표시'}
+                title={showPlainKey ? lt('키 숨기기', 'Hide key', 'キーを隠す') : lt('키 표시', 'Show key', 'キーを表示')}
               >
                 {showPlainKey ? (
                   <EyeOff className="w-3.5 h-3.5" />
@@ -458,8 +468,8 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
           <div className="pt-2.5 border-t border-white/[0.05] flex items-center justify-between gap-2 text-[11px] text-neutral-400">
             <span className="truncate">
               {isVerifiedMatch && storedKey === trimmedInput
-                ? '브라우저 로컬 스토리지에 암호화 저장됨'
-                : '검증을 통과한 키만 기기에 암호화 저장됩니다'}
+                ? lt('브라우저 로컬 스토리지에 암호화 저장됨', 'Encrypted in browser local storage', 'ブラウザのローカルストレージに暗号化保存済み')
+                : lt('검증을 통과한 키만 기기에 암호화 저장됩니다', 'Only verified keys are encrypted & saved locally', '検証済みのキーのみ端末に暗号化保存されます')}
             </span>
             <span className="text-[10.5px] text-neutral-500 font-mono shrink-0">AES-256-GCM</span>
           </div>
@@ -476,10 +486,10 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
             {isTesting ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-neutral-300" />
-                <span>검증 중...</span>
+                <span>{lt('검증 중...', 'Testing...', '検証中...')}</span>
               </>
             ) : (
-              <span>연결 검증</span>
+              <span>{lt('연결 검증', 'Test Connection', '接続テスト')}</span>
             )}
           </button>
 
@@ -489,7 +499,7 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
               onClick={onClose}
               className="h-8 px-3.5 rounded-lg text-xs font-medium text-neutral-400 hover:text-neutral-200 hover:bg-white/[0.05] transition-colors cursor-pointer whitespace-nowrap"
             >
-              취소
+              {lt('취소', 'Cancel', 'キャンセル')}
             </button>
 
             <button
@@ -500,10 +510,10 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
               {isSaving ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-neutral-600" />
-                  <span>저장 중...</span>
+                  <span>{lt('저장 중...', 'Saving...', '保存中...')}</span>
                 </>
               ) : (
-                <span>저장</span>
+                <span>{lt('저장', 'Save', '保存')}</span>
               )}
             </button>
           </div>

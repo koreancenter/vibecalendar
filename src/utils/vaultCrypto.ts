@@ -19,6 +19,7 @@ import {
   unlockDekWithBiometrics,
 } from './webauthnBiometrics';
 import { purgeCloudKeyStorageSync } from './cloudApiKeyStorage';
+import { pickLocaleText } from '../i18n/useLocaleText';
 
 export const VAULT_STORAGE_KEY = 'vibe_aes_gcm_vault_v1';
 export const LEGAL_CONSENT_STORAGE_KEY = 'vibe_legal_consent_v1';
@@ -90,7 +91,13 @@ export interface LegalConsentRecord {
 }
 
 export class VaultInvalidPinError extends Error {
-  constructor(message = 'PIN이 일치하지 않습니다.') {
+  constructor(
+    message = pickLocaleText(
+      'PIN이 일치하지 않습니다.',
+      'Incorrect PIN.',
+      'PINが一致しません。'
+    )
+  ) {
     super(message);
     this.name = 'VaultInvalidPinError';
   }
@@ -593,7 +600,13 @@ export async function derivePinKek(
   iterations = DEFAULT_PBKDF2_ITERATIONS
 ): Promise<CryptoKey> {
   if (!isWebCryptoAvailable()) {
-    throw new Error('이 브라우저는 Web Crypto 보안 암호화를 지원하지 않습니다.');
+    throw new Error(
+      pickLocaleText(
+        '이 브라우저는 Web Crypto 보안 암호화를 지원하지 않습니다.',
+        'This browser does not support Web Crypto encryption.',
+        'このブラウザはWeb Crypto暗号化に対応していません。'
+      )
+    );
   }
 
   let pinBytes: Uint8Array | null = null;
@@ -837,7 +850,13 @@ export async function unlockEncryptedVault(pin: string): Promise<{
 }> {
   const stored = readStoredVaultEnvelope();
   if (!stored) {
-    throw new Error('저장된 암호화 볼트를 찾을 수 없습니다.');
+    throw new Error(
+      pickLocaleText(
+        '저장된 암호화 볼트를 찾을 수 없습니다.',
+        'No saved encrypted vault found.',
+        '保存された暗号化ボールトが見つかりません。'
+      )
+    );
   }
 
   // v1 볼트 하위 호환 자동 마이그레이션 -> v2 Envelope DEK 구조 승격
@@ -870,7 +889,9 @@ export async function unlockEncryptedVault(pin: string): Promise<{
           ciphertext as BufferSource
         );
       } catch {
-        throw new VaultInvalidPinError('PIN이 일치하지 않습니다.');
+        throw new VaultInvalidPinError(
+          pickLocaleText('PIN이 일치하지 않습니다.', 'Incorrect PIN.', 'PINが一致しません。')
+        );
       }
 
       plainBytes = new Uint8Array(plainBuffer);
@@ -919,7 +940,9 @@ export async function unlockEncryptedVault(pin: string): Promise<{
         pinWrappedDek as BufferSource
       );
     } catch {
-      throw new VaultInvalidPinError('PIN이 일치하지 않습니다.');
+      throw new VaultInvalidPinError(
+        pickLocaleText('PIN이 일치하지 않습니다.', 'Incorrect PIN.', 'PINが一致しません。')
+      );
     }
 
     unwrappedView = new Uint8Array(rawDekBuffer);
@@ -954,7 +977,13 @@ export async function unlockEncryptedVaultWithBiometrics(): Promise<{
 }> {
   const stored = readStoredVaultEnvelope();
   if (!stored || stored.version !== 2) {
-    throw new Error('생체 인증을 지원하는 암호화 볼트가 설정되어 있지 않습니다.');
+    throw new Error(
+      pickLocaleText(
+        '생체 인증을 지원하는 암호화 볼트가 설정되어 있지 않습니다.',
+        'No encrypted vault with biometric unlock is configured.',
+        '生体認証対応の暗号化ボールトが設定されていません。'
+      )
+    );
   }
 
   let rawDekBytes: Uint8Array | null = null;

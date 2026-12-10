@@ -1,10 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Calendar, Building2, Check, Hash, FileText, Send, ClipboardPaste, X } from 'lucide-react';
 import { ProjectItem, ProjectStatus } from '../types';
-import { LUXURY_PROJECT_COLORS, PROJECT_STATUS_MAP } from '../constants/projects';
+import {
+  LUXURY_PROJECT_COLORS,
+  PROJECT_STATUS_MAP,
+  getLocalizedProjectColorName,
+  getLocalizedProjectStatusLabel,
+} from '../constants/projects';
 import { parseProjectPrompt, generateProjectCode } from '../utils/projectAiParser';
 import { getTodayDateString, parseLocalDate, formatDateString } from '../shared/dateUtils';
 import { HelpTooltip } from './common/HelpTooltip';
+import { useLocaleText } from '../i18n/useLocaleText';
 
 interface ProjectModalProps {
   isOpen: boolean;
@@ -19,6 +25,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
   onSubmit,
   initialProject,
 }) => {
+  const { lt, lang } = useLocaleText();
   const [aiPrompt, setAiPrompt] = useState('');
   const [isAiApplied, setIsAiApplied] = useState(false);
   const [pasteHint, setPasteHint] = useState<string | null>(null);
@@ -145,11 +152,21 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
         <div className="h-14 px-6 border-b border-white/[0.06] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <h3 className="text-sm font-semibold text-white tracking-tight">
-              {initialProject ? '프로젝트 정보 수정' : '새 프로젝트 등록'}
+              {initialProject
+                ? lt('프로젝트 정보 수정', 'Edit Project', 'プロジェクト情報の編集')
+                : lt('새 프로젝트 등록', 'New Project', '新規プロジェクト登録')}
             </h3>
             <HelpTooltip
-              title={initialProject ? '프로젝트 정보 수정' : '새 프로젝트 등록'}
-              content="프로젝트의 카테고리 색상, 목표 기간 및 상세 설명을 설정합니다. AI 자연어 입력을 통한 스마트 추출도 지원합니다."
+              title={
+                initialProject
+                  ? lt('프로젝트 정보 수정', 'Edit Project', 'プロジェクト情報の編集')
+                  : lt('새 프로젝트 등록', 'New Project', '新規プロジェクト登録')
+              }
+              content={lt(
+                '프로젝트의 카테고리 색상, 목표 기간 및 상세 설명을 설정합니다. AI 자연어 입력을 통한 스마트 추출도 지원합니다.',
+                'Set the project color theme, target dates, and details. Smart extraction from natural language is also supported.',
+                'プロジェクトのテーマカラー、目標期間、詳細を設定します。AIによる自然言語入力からのスマート抽出にも対応しています。'
+              )}
               align="left"
               placement="bottom"
             />
@@ -157,7 +174,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            aria-label="닫기"
+            aria-label={lt('닫기', 'Close', '閉じる')}
             className="h-8 w-8 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
@@ -171,12 +188,12 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label className="text-[11px] font-medium text-neutral-300">
-                  <span>AI 한 줄 자연어 · 클립보드 등록</span>
+                  <span>{lt('AI 한 줄 자연어 · 클립보드 등록', 'AI Quick Fill · Clipboard Parse', 'AI自然言語ワンライン・クリップボード入力')}</span>
                 </label>
                 {isAiApplied ? (
                   <span className="text-[10px] text-emerald-400 font-mono flex items-center gap-1">
                     <Check className="w-3 h-3" />
-                    자동 추출 완료
+                    {lt('자동 추출 완료', 'Extracted', '自動抽出完了')}
                   </span>
                 ) : pasteHint ? (
                   <span className="text-[10px] text-neutral-400">{pasteHint}</span>
@@ -204,7 +221,11 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                       handleRunAiParse();
                     }
                   }}
-                  placeholder="예: 2026 하반기 차세대 R&D 협약 10/1~11/30 (파트너: 루미에르 미래기술원)"
+                  placeholder={lt(
+                    '예: 2026 하반기 차세대 R&D 협약 10/1~11/30 (파트너: 루미에르 미래기술원)',
+                    'e.g. 2026 H2 Next-Gen R&D MOU 10/1~11/30 (Partner: Lumiere Labs)',
+                    '例: 2026年下半期 次世代R&D協約 10/1~11/30 (パートナー: ルミエール技術院)'
+                  )}
                   className="flex-1 bg-[#13151f] border border-white/[0.08] rounded-xl px-3.5 py-2.5 text-white placeholder-neutral-500 text-xs outline-none"
                 />
                 <button
@@ -218,17 +239,17 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                         handleRunAiParse(normalized);
                       } else {
                         aiInputRef.current?.focus();
-                        setPasteHint('클립보드가 비어 있습니다');
+                        setPasteHint(lt('클립보드가 비어 있습니다', 'Clipboard is empty', 'クリップボードが空です'));
                         setTimeout(() => setPasteHint(null), 2200);
                       }
                     } catch {
                       aiInputRef.current?.focus();
-                      setPasteHint('입력창에 Ctrl+V(⌘V)로 붙여넣으세요');
+                      setPasteHint(lt('입력창에 Ctrl+V(⌘V)로 붙여넣으세요', 'Press Ctrl+V (⌘V) to paste', '入力欄にCtrl+V (⌘V) で貼り付けてください'));
                       setTimeout(() => setPasteHint(null), 2500);
                     }
                   }}
                   className="p-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.1] text-neutral-300 hover:text-white border border-white/[0.08] transition-all cursor-pointer flex items-center justify-center shrink-0"
-                  title="클립보드 텍스트 붙여넣기 및 즉시 추출"
+                  title={lt('클립보드 텍스트 붙여넣기 및 즉시 추출', 'Paste clipboard & extract', 'クリップボードを貼り付けて抽出')}
                 >
                   <ClipboardPaste className="w-4 h-4" />
                 </button>
@@ -237,7 +258,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                   onClick={() => handleRunAiParse()}
                   disabled={!aiPrompt.trim()}
                   className="p-2.5 rounded-xl bg-white text-neutral-950 hover:bg-neutral-200 transition-all disabled:opacity-30 cursor-pointer flex items-center justify-center shrink-0"
-                  title="자연어 일정 정보 자동 추출"
+                  title={lt('자연어 일정 정보 자동 추출', 'Extract project details', '自然言語からプロジェクト情報を抽出')}
                 >
                   <Send className="w-4 h-4" />
                 </button>
@@ -248,7 +269,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
           {/* 프로젝트명 (필수) */}
           <div className="space-y-1.5">
             <label className="text-[11px] font-medium text-neutral-300 flex items-center justify-between">
-              <span>프로젝트명</span>
+              <span>{lt('프로젝트명', 'Project Name', 'プロジェクト名')}</span>
               <span className="text-[10px] text-neutral-500 font-mono">REQUIRED</span>
             </label>
             <input
@@ -256,7 +277,11 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               required
               value={name}
               onChange={(e) => handleNameChange(e.target.value)}
-              placeholder="예: 2026 하반기 글로벌 파트너스 살롱"
+              placeholder={lt(
+                '예: 2026 하반기 글로벌 파트너스 살롱',
+                'e.g. 2026 H2 Global Partners Salon',
+                '例: 2026年下半期 グローバルパートナーズサロン'
+              )}
               className={`w-full bg-[#13151f] border rounded-xl px-3.5 py-2.5 text-white placeholder-neutral-500 text-xs outline-none font-medium ${
                 isAiApplied ? 'border-white/[0.24]' : 'border-white/[0.08]'
               }`}
@@ -269,7 +294,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               <div className="flex items-center justify-between">
                 <label className="text-[11px] font-medium text-neutral-300 flex items-center gap-1.5">
                   <Hash className="w-3 h-3 text-neutral-400" />
-                  <span>식별 코드 (단축명)</span>
+                  <span>{lt('식별 코드 (단축명)', 'Code (Short Key)', '識別コード（略称）')}</span>
                 </label>
                 <button
                   type="button"
@@ -282,7 +307,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                   }}
                   className="text-[10px] text-indigo-400 hover:text-indigo-300 font-mono cursor-pointer"
                 >
-                  자동 제안
+                  {lt('자동 제안', 'Suggest', '自動提案')}
                 </button>
               </div>
               <input
@@ -293,23 +318,23 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                   setIsCodeManuallySet(true);
                 }}
                 maxLength={8}
-                placeholder="예: VIP-NET, Q4-DEV"
+                placeholder={lt('예: VIP-NET, Q4-DEV', 'e.g. VIP-NET, Q4-DEV', '例: VIP-NET, Q4-DEV')}
                 className="w-full bg-[#13151f] border border-white/[0.08] rounded-xl px-3.5 py-2.5 text-white placeholder-neutral-500 font-mono uppercase text-xs outline-none"
               />
             </div>
 
             <div className="space-y-1.5">
               <label className="text-[11px] font-medium text-neutral-300">
-                진행 상태
+                {lt('진행 상태', 'Status', 'ステータス')}
               </label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as ProjectStatus)}
                 className="w-full bg-[#13151f] border border-white/[0.08] rounded-xl px-3.5 py-2.5 text-white text-xs outline-none cursor-pointer"
               >
-                {Object.entries(PROJECT_STATUS_MAP).map(([key, val]) => (
+                {Object.keys(PROJECT_STATUS_MAP).map((key) => (
                   <option key={key} value={key} className="bg-[#13151f] text-white">
-                    {val.label}
+                    {getLocalizedProjectStatusLabel(key as ProjectStatus, lang)}
                   </option>
                 ))}
               </select>
@@ -320,13 +345,13 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
           <div className="space-y-1.5">
             <label className="text-[11px] font-medium text-neutral-300 flex items-center gap-1.5">
               <Building2 className="w-3 h-3 text-neutral-400" />
-              <span>파트너사 / 조직 / 고객사</span>
+              <span>{lt('파트너사 / 조직 / 고객사', 'Partner / Organization / Client', 'パートナー・組織・クライアント')}</span>
             </label>
             <input
               type="text"
               value={clientOrOrg}
               onChange={(e) => setClientOrOrg(e.target.value)}
-              placeholder="예: 산학협력단, 프라이빗 파트너십"
+              placeholder={lt('예: 산학협력단, 프라이빗 파트너십', 'e.g. Acme Corp, Private Partnership', '例: 産学連携機構、プライベートパートナーシップ')}
               className="w-full bg-[#13151f] border border-white/[0.08] rounded-xl px-3.5 py-2.5 text-white placeholder-neutral-500 text-xs outline-none"
             />
           </div>
@@ -337,7 +362,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               <div className="space-y-1.5">
                 <label className="text-[11px] font-medium text-neutral-300 flex items-center gap-1.5">
                   <Calendar className="w-3 h-3 text-neutral-400" />
-                  <span>시작일</span>
+                  <span>{lt('시작일', 'Start Date', '開始日')}</span>
                 </label>
                 <input
                   type="date"
@@ -349,7 +374,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               <div className="space-y-1.5">
                 <label className="text-[11px] font-medium text-neutral-300 flex items-center gap-1.5">
                   <Calendar className="w-3 h-3 text-neutral-400" />
-                  <span>목표 마감일</span>
+                  <span>{lt('목표 마감일', 'Target End Date', '目標期日')}</span>
                 </label>
                 <input
                   type="date"
@@ -362,27 +387,27 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
 
             {/* 마감일 퀵 프리셋 버튼 */}
             <div className="flex items-center gap-1.5 pt-1">
-              <span className="text-[10px] text-neutral-500 mr-1">마감 프리셋:</span>
+              <span className="text-[10px] text-neutral-500 mr-1">{lt('마감 프리셋:', 'Presets:', '期間プリセット:')}</span>
               <button
                 type="button"
                 onClick={() => handleApplyPreset(1)}
                 className="px-2 py-0.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-[10px] text-neutral-300 border border-white/[0.06] transition-colors cursor-pointer font-mono"
               >
-                +1개월
+                {lt('+1개월', '+1M', '+1ヶ月')}
               </button>
               <button
                 type="button"
                 onClick={() => handleApplyPreset(3)}
                 className="px-2 py-0.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-[10px] text-neutral-300 border border-white/[0.06] transition-colors cursor-pointer font-mono"
               >
-                +3개월
+                {lt('+3개월', '+3M', '+3ヶ月')}
               </button>
               <button
                 type="button"
                 onClick={() => handleApplyPreset('year-end')}
                 className="px-2 py-0.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-[10px] text-neutral-300 border border-white/[0.06] transition-colors cursor-pointer font-mono"
               >
-                올해 말 마감
+                {lt('올해 말 마감', 'Year-end', '年末まで')}
               </button>
             </div>
           </div>
@@ -390,14 +415,15 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
           {/* 3. 시그니처 럭셔리 컬러 테마 */}
           <div className="space-y-2 pt-1">
             <label className="text-[11px] font-medium text-neutral-300 flex items-center justify-between">
-              <span>시그니처 컬러 테마</span>
+              <span>{lt('시그니처 컬러 테마', 'Signature Color Theme', 'シグネチャーカラー')}</span>
               <span className="text-[10px] text-neutral-400 font-mono tracking-tight">
-                {currentColorObj.name}
+                {getLocalizedProjectColorName(currentColorObj.id, lang)}
               </span>
             </label>
             <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
               {LUXURY_PROJECT_COLORS.map((col) => {
                 const isSelected = color === col.hex;
+                const colName = getLocalizedProjectColorName(col.id, lang);
                 return (
                   <button
                     key={col.id}
@@ -409,7 +435,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                         : 'opacity-70 hover:opacity-100 hover:scale-102'
                     }`}
                     style={{ backgroundColor: col.hex }}
-                    title={col.name}
+                    title={colName}
                   >
                     {isSelected && <Check className="w-3.5 h-3.5 text-black drop-shadow-xs" />}
                   </button>
@@ -422,13 +448,17 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
           <div className="space-y-1.5 pt-1">
             <label className="text-[11px] font-medium text-neutral-300 flex items-center gap-1.5">
               <FileText className="w-3 h-3 text-neutral-400" />
-              <span>프로젝트 개요 및 주요 목표</span>
+              <span>{lt('프로젝트 개요 및 주요 목표', 'Overview & Key Objectives', 'プロジェクト概要・主な目標')}</span>
             </label>
             <textarea
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="프로젝트의 주요 목표, 산출물 또는 협력 사항을 메모하세요..."
+              placeholder={lt(
+                '프로젝트의 주요 목표, 산출물 또는 협력 사항을 메모하세요...',
+                'Jot down key goals, deliverables, or collaboration notes...',
+                '主な目標、成果物、連携事項などをメモしてください...'
+              )}
               className="w-full bg-[#13151f] border border-white/[0.08] rounded-xl p-3 text-white placeholder-neutral-500 text-xs resize-none outline-none leading-relaxed"
             />
           </div>
@@ -440,14 +470,18 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               onClick={onClose}
               className="px-3.5 py-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/[0.06] text-xs font-medium transition-colors cursor-pointer"
             >
-              닫기
+              {lt('닫기', 'Close', '閉じる')}
             </button>
             <button
               type="submit"
               disabled={!name.trim()}
               className="px-4 py-1.5 rounded-lg bg-white text-neutral-900 hover:bg-neutral-200 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold shadow-xs transition-all cursor-pointer flex items-center gap-1.5"
             >
-              <span>{initialProject ? '수정 사항 저장' : '프로젝트 등록'}</span>
+              <span>
+                {initialProject
+                  ? lt('수정 사항 저장', 'Save Changes', '変更を保存')
+                  : lt('프로젝트 등록', 'Create Project', 'プロジェクト登録')}
+              </span>
             </button>
           </div>
         </form>

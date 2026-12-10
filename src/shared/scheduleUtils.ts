@@ -82,9 +82,18 @@ export function calculateCompletionStats(events: CalendarEventItem[]): {
   return { total, completed, rate };
 }
 
-function formatDurationLabel(diffMins: number): string {
+function formatDurationLabel(diffMins: number, locale: string = 'ko'): string {
+  const lower = locale.toLowerCase();
   const hours = Math.floor(diffMins / 60);
   const mins = diffMins % 60;
+  if (lower.startsWith('en')) {
+    const durText = hours > 0 ? (mins > 0 ? `${hours}h ${mins}m` : `${hours}h`) : `${mins}m`;
+    return `${durText} free`;
+  }
+  if (lower.startsWith('ja')) {
+    const durText = hours > 0 ? (mins > 0 ? `${hours}時間${mins}分` : `${hours}時間`) : `${mins}分`;
+    return `${durText}の空き`;
+  }
   const durText = hours > 0 ? (mins > 0 ? `${hours}시간 ${mins}분` : `${hours}시간`) : `${mins}분`;
   return `${durText} 여유`;
 }
@@ -94,7 +103,8 @@ function formatDurationLabel(diffMins: number): string {
  */
 export function calculateFreeTimeSlots(
   events: CalendarEventItem[],
-  minDurationMins = 30
+  minDurationMins = 30,
+  locale: string = 'ko'
 ): FreeTimeSlot[] {
   const slots: FreeTimeSlot[] = [];
   const sorted = [...events]
@@ -115,7 +125,7 @@ export function calculateFreeTimeSlots(
           startTime: minutesToTime(currentPointer),
           endTime: minutesToTime(gapEnd),
           durationMinutes: diffMins,
-          label: formatDurationLabel(diffMins),
+          label: formatDurationLabel(diffMins, locale),
         });
       }
     }
@@ -131,7 +141,7 @@ export function calculateFreeTimeSlots(
         startTime: minutesToTime(currentPointer),
         endTime: minutesToTime(WORK_DAY_END_MINUTES),
         durationMinutes: diffMins,
-        label: formatDurationLabel(diffMins),
+        label: formatDurationLabel(diffMins, locale),
       });
     }
   }
@@ -147,8 +157,10 @@ export function detectConflictAndSuggest(
   startTime: string,
   endTime: string,
   existingEvents: CalendarEventItem[],
-  excludeEventId?: string
+  excludeEventId?: string,
+  locale: string = 'ko'
 ): ConflictResult {
+  const lower = locale.toLowerCase();
   const dayEvents = existingEvents.filter(
     (ev) =>
       ev.date === targetDate &&
@@ -167,7 +179,11 @@ export function detectConflictAndSuggest(
       hasConflict: false,
       conflictingEvents: [],
       suggestedSlots: [],
-      message: `${targetDate} ${startTime} ~ ${endTime} 시간대에 충돌하는 일정이 없습니다.`,
+      message: lower.startsWith('en')
+        ? `No conflicting events on ${targetDate} between ${startTime} and ${endTime}.`
+        : lower.startsWith('ja')
+        ? `${targetDate} ${startTime}〜${endTime}に重複する予定はありません。`
+        : `${targetDate} ${startTime} ~ ${endTime} 시간대에 충돌하는 일정이 없습니다.`,
     };
   }
 
@@ -175,7 +191,7 @@ export function detectConflictAndSuggest(
   const reqEndMin = timeToMinutes(endTime);
   const duration = Math.max(30, reqEndMin > reqStartMin ? reqEndMin - reqStartMin : 60);
 
-  const freeGaps = calculateFreeTimeSlots(dayEvents, duration);
+  const freeGaps = calculateFreeTimeSlots(dayEvents, duration, locale);
   const suggestedSlots: FreeTimeSlot[] = [];
 
   for (const gap of freeGaps) {
@@ -186,12 +202,23 @@ export function detectConflictAndSuggest(
       startTime: minutesToTime(gapStart),
       endTime: minutesToTime(gapStart + duration),
       durationMinutes: duration,
-      label:
-        gapStart < 12 * 60
-          ? '오전 여유 시간대'
+      label: lower.startsWith('en')
+        ? gapStart < 12 * 60
+          ? 'Morning open slot'
           : gapStart < 14 * 60
-          ? '점심 직후 시간대'
-          : '오후 여유 시간대',
+          ? 'Post-lunch open slot'
+          : 'Afternoon open slot'
+        : lower.startsWith('ja')
+        ? gapStart < 12 * 60
+          ? '午前の空き時間'
+          : gapStart < 14 * 60
+          ? '昼食後の空き時間'
+          : '午後の空き時間'
+        : gapStart < 12 * 60
+        ? '오전 여유 시간대'
+        : gapStart < 14 * 60
+        ? '점심 직후 시간대'
+        : '오후 여유 시간대',
     });
 
     if (suggestedSlots.length >= 3) break;
@@ -202,7 +229,11 @@ export function detectConflictAndSuggest(
         startTime: minutesToTime(nextStart),
         endTime: minutesToTime(nextStart + duration),
         durationMinutes: duration,
-        label: '추가 여유 시간대',
+        label: lower.startsWith('en')
+          ? 'Additional open slot'
+          : lower.startsWith('ja')
+          ? '追加の空き時間'
+          : '추가 여유 시간대',
       });
     }
 
@@ -218,7 +249,11 @@ export function detectConflictAndSuggest(
       startTime: minutesToTime(fallbackStart),
       endTime: minutesToTime(fallbackStart + duration),
       durationMinutes: duration,
-      label: '충돌 일정 직후 시간대',
+      label: lower.startsWith('en')
+        ? 'Right after conflict'
+        : lower.startsWith('ja')
+        ? '重複予定の直後'
+        : '충돌 일정 직후 시간대',
     });
   }
 
@@ -230,7 +265,11 @@ export function detectConflictAndSuggest(
     hasConflict: true,
     conflictingEvents,
     suggestedSlots,
-    message: `해당 시간에 기존 일정 ${conflictNames}과 시간이 겹칩니다.`,
+    message: lower.startsWith('en')
+      ? `Overlaps with existing event(s): ${conflictNames}.`
+      : lower.startsWith('ja')
+      ? `既存の予定 ${conflictNames} と時間が重複しています。`
+      : `해당 시간에 기존 일정 ${conflictNames}과 시간이 겹칩니다.`,
   };
 }
 

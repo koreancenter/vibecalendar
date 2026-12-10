@@ -16,6 +16,7 @@ import {
   SharePassRsvpStatus,
   SharePassSlotVoteStatus,
 } from '../shared/yjsCollabProtocol';
+import { pickLocaleText } from '../i18n/useLocaleText';
 
 export const YJS_LOCAL_ORIGIN = 'local-crdt-ui';
 
@@ -224,7 +225,7 @@ export function readWorkspaceViewFromYDoc(doc: Y.Doc): CollaborativeSharePassVie
       sourceLocalEventId: evMap.get('sourceLocalEventId')
         ? String(evMap.get('sourceLocalEventId'))
         : undefined,
-      title: String(evMap.get('title') || '일정'),
+      title: String(evMap.get('title') || pickLocaleText('일정', 'Event', '予定')),
       date: String(evMap.get('date') || '2026-01-01'),
       endDate: evMap.get('endDate') ? String(evMap.get('endDate')) : undefined,
       startTime: String(evMap.get('startTime') || '09:00'),
@@ -280,7 +281,7 @@ export function readWorkspaceViewFromYDoc(doc: Y.Doc): CollaborativeSharePassVie
       endTime: String(slotMap.get('endTime') || '11:00'),
       timeZone: String(slotMap.get('timeZone') || 'Asia/Seoul'),
       label: slotMap.get('label') ? String(slotMap.get('label')) : undefined,
-      createdBy: String(slotMap.get('createdBy') || '참여자'),
+      createdBy: String(slotMap.get('createdBy') || pickLocaleText('참여자', 'Participant', '参加者')),
       votes,
     });
   });
@@ -293,7 +294,7 @@ export function readWorkspaceViewFromYDoc(doc: Y.Doc): CollaborativeSharePassVie
 
   return {
     kind: meta.get('kind') === 'project' ? 'project' : 'event',
-    title: String(meta.get('title') || '공동편집 일정 브리핑'),
+    title: String(meta.get('title') || pickLocaleText('공동편집 일정 브리핑', 'Co-edited Schedule Briefing', '共同編集予定ブリーフィング')),
     subtitle: meta.get('subtitle') ? String(meta.get('subtitle')) : undefined,
     projectCode: meta.get('projectCode') ? String(meta.get('projectCode')) : undefined,
     clientOrOrg: meta.get('clientOrOrg') ? String(meta.get('clientOrOrg')) : undefined,
@@ -304,7 +305,7 @@ export function readWorkspaceViewFromYDoc(doc: Y.Doc): CollaborativeSharePassVie
     sourceTimeZone: String(meta.get('sourceTimeZone') || 'Asia/Seoul'),
     issuedAt: String(meta.get('issuedAt') || new Date().toISOString().slice(0, 10)),
     hostParticipantId: String(meta.get('hostParticipantId') || ''),
-    hostDisplayName: String(meta.get('hostDisplayName') || '주최자'),
+    hostDisplayName: String(meta.get('hostDisplayName') || pickLocaleText('주최자', 'Host', '主催者')),
     finalizedSlotId:
       typeof meta.get('finalizedSlotId') === 'string' && meta.get('finalizedSlotId')
         ? String(meta.get('finalizedSlotId'))
@@ -438,7 +439,7 @@ export function addSharedEventToDoc(
       evMap,
       {
         id: newId,
-        title: draft.title.trim() || '새 공동 일정',
+        title: draft.title.trim() || pickLocaleText('새 공동 일정', 'New Shared Event', '新しい共有予定'),
         date: draft.date,
         startTime: draft.startTime,
         endTime: draft.endTime,

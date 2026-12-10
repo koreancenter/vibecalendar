@@ -1,4 +1,5 @@
 import { EncryptedBinaryEnvelope } from '../shared/yjsCollabProtocol';
+import { pickLocaleText } from '../i18n/useLocaleText';
 
 const AES_IV_BYTES = 12;
 const MASTER_KEY_BYTES = 32;
@@ -79,7 +80,13 @@ export async function deriveSharePassKeyBundle(
 ): Promise<DerivedSharePassKeys> {
   const rawMaster = base64UrlToBytes(masterKeyB64u.trim());
   if (rawMaster.byteLength < 16) {
-    throw new Error('유효하지 않은 E2EE 공유 마스터 키입니다.');
+    throw new Error(
+      pickLocaleText(
+        '유효하지 않은 E2EE 공유 마스터 키입니다.',
+        'Invalid E2EE share master key.',
+        '無効なE2EE共有マスターキーです。'
+      )
+    );
   }
 
   const encoder = new TextEncoder();

@@ -9,6 +9,7 @@ import {
   projectEventToViewerTimeZone,
   resolveEventTimeZone,
 } from './timeZoneUtils';
+import { getActiveLocaleCode, pickLocaleText } from '../i18n/useLocaleText';
 
 export const IDB_NOTIFICATION_DB_NAME = 'vibe_notification_engine_db_v1';
 export const IDB_NOTIFICATION_DB_VERSION = 1;
@@ -237,6 +238,7 @@ export interface ComputeAlertScheduleOptions {
   isVaultEncrypted: boolean;
   clientId: string;
   nowMs?: number;
+  locale?: string;
 }
 
 /**
@@ -250,8 +252,12 @@ export function computeUpcomingAlertSchedule({
   isVaultEncrypted,
   clientId,
   nowMs = Date.now(),
+  locale,
 }: ComputeAlertScheduleOptions): ScheduledAlertRecord[] {
   if (!prefs.enabled) return [];
+
+  const activeLocale = getActiveLocaleCode(locale);
+  const brandPrefix = pickLocaleText('바이브 캘린더', 'Vibe Calendar', 'バイブカレンダー', activeLocale);
 
   const safeViewerZone = isValidTimeZone(viewerTimeZone) ? viewerTimeZone : detectBrowserTimeZone();
   const nowClock = formatClockInTimeZone(new Date(nowMs), safeViewerZone);
@@ -309,15 +315,36 @@ export function computeUpcomingAlertSchedule({
         seenTriggerIds.add(triggerId);
 
         const notificationTitle = isEventMasked
-          ? '바이브 캘린더 · 예정된 종일 일정'
+          ? pickLocaleText(
+              `${brandPrefix} · 예정된 종일 일정`,
+              `${brandPrefix} · Scheduled All-Day Event`,
+              `${brandPrefix} · 終日の予定`,
+              activeLocale
+            )
           : leadMin === 0
-          ? '바이브 캘린더 · 오늘 종일 일정 브리핑'
-          : `바이브 캘린더 · 종일 일정 (${formatLeadMinutesLabel(leadMin, true)})`;
+          ? pickLocaleText(
+              `${brandPrefix} · 오늘 종일 일정 브리핑`,
+              `${brandPrefix} · Today's All-Day Briefing`,
+              `${brandPrefix} · 本日の終日予定ブリーフィング`,
+              activeLocale
+            )
+          : pickLocaleText(
+              `${brandPrefix} · 종일 일정 (${formatLeadMinutesLabel(leadMin, true, activeLocale)})`,
+              `${brandPrefix} · All-Day Event (${formatLeadMinutesLabel(leadMin, true, activeLocale)})`,
+              `${brandPrefix} · 終日予定 (${formatLeadMinutesLabel(leadMin, true, activeLocale)})`,
+              activeLocale
+            );
 
         const locSuffix = !isEventMasked && ev.location ? ` · ${ev.location}` : '';
+        const allDayWord = pickLocaleText('종일', 'All Day', '終日', activeLocale);
         const notificationBody = isEventMasked
-          ? `${ev.date} 종일 일정이 예정되어 있습니다. 앱을 열어 확인해 주세요.`
-          : `${ev.title} (${ev.date} 종일${locSuffix})`;
+          ? pickLocaleText(
+              `${ev.date} 종일 일정이 예정되어 있습니다. 앱을 열어 확인해 주세요.`,
+              `An all-day event is scheduled on ${ev.date}. Open the app to view details.`,
+              `${ev.date} に終日の予定があります。アプリを開いて確認してください。`,
+              activeLocale
+            )
+          : `${ev.title} (${ev.date} ${allDayWord}${locSuffix})`;
 
         records.push({
           triggerId,
@@ -354,7 +381,7 @@ export function computeUpcomingAlertSchedule({
     const eventStartEpochMs = resolveZonedWallClockEpochMs(ev.date, ev.startTime, sourceZone);
     if (eventStartEpochMs === null) continue;
 
-    const timing = projectEventToViewerTimeZone(ev, safeViewerZone);
+    const timing = projectEventToViewerTimeZone(ev, safeViewerZone, activeLocale);
     const zoneTag = !timing.isSameZone ? ` · ${ev.startTime} ${timing.sourceMeta.shortCode}` : '';
     const locSuffix = !isEventMasked && ev.location ? ` · ${ev.location}` : '';
 
@@ -367,14 +394,24 @@ export function computeUpcomingAlertSchedule({
       seenTriggerIds.add(triggerId);
 
       const leadPhrase =
-        leadMin === 0 ? '지금 시작' : `${formatLeadMinutesLabel(leadMin, true).replace(' 전', '')} 후 시작`;
+        leadMin === 0
+          ? pickLocaleText('지금 시작', 'Starting now', 'まもなく開始', activeLocale)
+          : pickLocaleText(
+              `${formatLeadMinutesLabel(leadMin, true, 'ko').replace(' 전', '')} 후 시작`,
+              `Starts in ${formatLeadMinutesLabel(leadMin, true, 'en').replace(' before', '')}`,
+              `${formatLeadMinutesLabel(leadMin, true, 'ja').replace('前', '')}後に開始`,
+              activeLocale
+            );
 
-      const notificationTitle = isEventMasked
-        ? `바이브 캘린더 · ${leadPhrase}`
-        : `바이브 캘린더 · ${leadPhrase}`;
+      const notificationTitle = `${brandPrefix} · ${leadPhrase}`;
 
       const notificationBody = isEventMasked
-        ? `${timing.localStartTime} 예정된 보안 볼트 일정이 시작됩니다.`
+        ? pickLocaleText(
+            `${timing.localStartTime} 예정된 보안 볼트 일정이 시작됩니다.`,
+            `Secure vault event scheduled at ${timing.localStartTime} is starting.`,
+            `${timing.localStartTime} 予定のセキュリティボールト予定が開始します。`,
+            activeLocale
+          )
         : `${ev.title} (${timing.localStartTime}${zoneTag}${locSuffix})`;
 
       records.push({

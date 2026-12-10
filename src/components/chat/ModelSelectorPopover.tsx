@@ -3,6 +3,7 @@ import { ChevronDown, Check, RefreshCw, Loader2, Copy, X } from 'lucide-react';
 import { AiModelSelection, AiProviderType } from '../../types';
 import { CloudModelOption, verifyCloudApiKey } from '../../services/agentApi';
 import {
+  CLOUD_KEY_EXPIRED_MESSAGE,
   clearSavedCloudApiKey,
   ensureCloudKeyHydrated,
   getCachedCloudApiKey,
@@ -32,7 +33,7 @@ import {
   LocalResourceInlineIndicator,
   LocalResourceTelemetryPanel,
 } from './LocalResourceIndicator';
-import { useLocaleText } from '../../i18n/useLocaleText';
+import { pickLocaleText, useLocaleText } from '../../i18n/useLocaleText';
 
 interface ModelSelectorPopoverProps {
   selection: AiModelSelection;
@@ -102,7 +103,15 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
       setCloudKeyInput('');
       setVerifiedApiKey('');
       setCloudModels([]);
-      setCloudError(evt.message);
+      setCloudError(
+        evt.message === CLOUD_KEY_EXPIRED_MESSAGE
+          ? pickLocaleText(
+              CLOUD_KEY_EXPIRED_MESSAGE,
+              'Your API key has expired or lacks permission. Please enter a new key.',
+              'APIキーの有効期限が切れているか権限がありません。再入力してください。'
+            )
+          : evt.message
+      );
     });
 
     return () => {

@@ -26,6 +26,7 @@ import {
   PdfThemeMode,
 } from '../utils/pdfExport';
 import { TopBarTooltip } from './common/TopBarTooltip';
+import { useLocaleText } from '../i18n/useLocaleText';
 
 const PDF_THEME_STORAGE_KEY = 'vibe_pdf_export_theme_v1';
 
@@ -58,6 +59,7 @@ export const ExportMenuDropdown: React.FC<ExportMenuDropdownProps> = ({
   onImportWorkspaceJsonFile,
   onExportDone,
 }) => {
+  const { lt, lang } = useLocaleText();
   const [isOpen, setIsOpen] = useState(false);
   const [exportingScope, setExportingScope] = useState<PdfExportScope | null>(null);
   const [hasExported, setHasExported] = useState(false);
@@ -86,7 +88,7 @@ export const ExportMenuDropdown: React.FC<ExportMenuDropdownProps> = ({
     [events, monthPrefix]
   );
 
-  const weekDays = useMemo(() => getWeekDays(selectedDate), [selectedDate]);
+  const weekDays = useMemo(() => getWeekDays(selectedDate, lang), [selectedDate, lang]);
   const weekEventsCount = useMemo(() => {
     const dateSet = new Set(weekDays.map((d) => d.date));
     return events.filter((e) => dateSet.has(e.date)).length;
@@ -155,16 +157,30 @@ export const ExportMenuDropdown: React.FC<ExportMenuDropdownProps> = ({
 
       const label =
         scope === 'month'
-          ? `${currentYear}년 ${currentMonth + 1}월 월간 일정표`
+          ? lt(
+              `${currentYear}년 ${currentMonth + 1}월 월간 일정표`,
+              `${currentYear}-${String(currentMonth + 1).padStart(2, '0')} Monthly Schedule`,
+              `${currentYear}年${currentMonth + 1}月 月間スケジュール`
+            )
           : scope === 'week'
-          ? `주간 타임라인 (${weekShortRange})`
-          : '월간 · 주간 통합 브리프';
+          ? lt(`주간 타임라인 (${weekShortRange})`, `Weekly Timeline (${weekShortRange})`, `週間タイムライン (${weekShortRange})`)
+          : lt('월간 · 주간 통합 브리프', 'Monthly & Weekly Combined Brief', '月間・週間統合ブリーフ');
 
       onExportDone?.(
-        `${label} PDF (${result.pageCount}p · ${result.eventCount}건)가 다운로드되었습니다.`
+        lt(
+          `${label} PDF (${result.pageCount}p · ${result.eventCount}건)가 다운로드되었습니다.`,
+          `${label} PDF (${result.pageCount}p · ${result.eventCount} events) downloaded.`,
+          `${label} PDF (${result.pageCount}p · ${result.eventCount}件) をダウンロードしました。`
+        )
       );
     } catch {
-      onExportDone?.('PDF 생성 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+      onExportDone?.(
+        lt(
+          'PDF 생성 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.',
+          'Failed to generate PDF. Please try again shortly.',
+          'PDFの生成中に問題が発生しました。しばらくしてからもう一度お試しください。'
+        )
+      );
     } finally {
       setExportingScope(null);
     }
@@ -172,35 +188,51 @@ export const ExportMenuDropdown: React.FC<ExportMenuDropdownProps> = ({
 
   const handleExportSelectedDateIcs = () => {
     if (selectedDateEvents.length === 0) {
-      onExportDone?.(`${selectedDate}에 등록된 일정이 없습니다.`);
+      onExportDone?.(lt(`${selectedDate}에 등록된 일정이 없습니다.`, `No events scheduled for ${selectedDate}.`, `${selectedDate}に登録された予定はありません。`));
       setIsOpen(false);
       return;
     }
 
-    const icsString = generateIcsContent(selectedDateEvents, `${selectedDate} 일정`);
+    const icsString = generateIcsContent(
+      selectedDateEvents,
+      lt(`${selectedDate} 일정`, `${selectedDate} Schedule`, `${selectedDate}の予定`)
+    );
     downloadIcsFile(`calendar-${selectedDate}.ics`, icsString);
 
     triggerSuccessFeedback();
     setIsOpen(false);
     onExportDone?.(
-      `${selectedDate} 일정 ${selectedDateEvents.length}건이 iCal(.ics) 파일로 다운로드되었습니다.`
+      lt(
+        `${selectedDate} 일정 ${selectedDateEvents.length}건이 iCal(.ics) 파일로 다운로드되었습니다.`,
+        `${selectedDateEvents.length} events for ${selectedDate} exported as iCal (.ics).`,
+        `${selectedDate}の予定${selectedDateEvents.length}件をiCal (.ics) でダウンロードしました。`
+      )
     );
   };
 
   const handleExportAllIcs = () => {
     if (events.length === 0) {
-      onExportDone?.('내보낼 일정이 없습니다.');
+      onExportDone?.(lt('내보낼 일정이 없습니다.', 'No events to export.', 'エクスポートする予定がありません。'));
       setIsOpen(false);
       return;
     }
 
-    const icsString = generateIcsContent(events, '바이브 캘린더 전체 일정');
+    const icsString = generateIcsContent(
+      events,
+      lt('바이브 캘린더 전체 일정', 'Vibe Calendar All Events', 'Vibe Calendar 全予定')
+    );
     const todayStr = getTodayDateString();
     downloadIcsFile(`calendar-all-${todayStr}.ics`, icsString);
 
     triggerSuccessFeedback();
     setIsOpen(false);
-    onExportDone?.(`전체 ${events.length}건의 일정이 iCal(.ics) 파일로 다운로드되었습니다.`);
+    onExportDone?.(
+      lt(
+        `전체 ${events.length}건의 일정이 iCal(.ics) 파일로 다운로드되었습니다.`,
+        `All ${events.length} events exported as iCal (.ics).`,
+        `全${events.length}件の予定をiCal (.ics) でダウンロードしました。`
+      )
+    );
   };
 
   return (
@@ -234,12 +266,12 @@ export const ExportMenuDropdown: React.FC<ExportMenuDropdownProps> = ({
         }}
       />
 
-      <TopBarTooltip label="내보내기 · 백업" align="right" disabled={isOpen}>
+      <TopBarTooltip label={lt('내보내기 · 백업', 'Export · Backup', '出力・バックアップ')} align="right" disabled={isOpen}>
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
           disabled={Boolean(exportingScope)}
-          aria-label="내보내기 및 백업"
+          aria-label={lt('내보내기 및 백업', 'Export and backup', '出力とバックアップ')}
           aria-expanded={isOpen}
           className={`h-7 w-7 rounded-lg flex items-center justify-center transition-colors duration-150 cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/25 ${
             isOpen
@@ -262,7 +294,7 @@ export const ExportMenuDropdown: React.FC<ExportMenuDropdownProps> = ({
           {/* 섹션 1: 일정 리포트 (PDF) */}
           <div className="px-2.5 pt-1.5 pb-1 flex items-center justify-between">
             <span className="text-[10px] font-medium text-neutral-500 whitespace-nowrap">
-              일정 리포트 · PDF
+              {lt('일정 리포트 · PDF', 'Schedule Report · PDF', 'スケジュールレポート · PDF')}
             </span>
             <div className="flex items-center gap-0.5 p-0.5 rounded-md bg-white/[0.04]">
               <button
@@ -274,7 +306,7 @@ export const ExportMenuDropdown: React.FC<ExportMenuDropdownProps> = ({
                     : 'text-neutral-500 hover:text-neutral-300'
                 }`}
               >
-                다크
+                {lt('다크', 'Dark', 'ダーク')}
               </button>
               <button
                 type="button"
@@ -285,7 +317,7 @@ export const ExportMenuDropdown: React.FC<ExportMenuDropdownProps> = ({
                     : 'text-neutral-500 hover:text-neutral-300'
                 }`}
               >
-                화이트
+                {lt('화이트', 'Light', 'ライト')}
               </button>
             </div>
           </div>
@@ -300,7 +332,7 @@ export const ExportMenuDropdown: React.FC<ExportMenuDropdownProps> = ({
               <div className="flex items-center gap-2 min-w-0">
                 <LayoutGrid className="w-3.5 h-3.5 text-neutral-400 group-hover:text-white transition-colors shrink-0" />
                 <span className="text-xs text-neutral-200 group-hover:text-white transition-colors whitespace-nowrap">
-                  월간 일정표
+                  {lt('월간 일정표', 'Monthly Schedule', '月間スケジュール')}
                 </span>
               </div>
               <span className="text-[11px] font-mono tabular-nums text-neutral-500 group-hover:text-neutral-300 shrink-0">
@@ -317,7 +349,7 @@ export const ExportMenuDropdown: React.FC<ExportMenuDropdownProps> = ({
               <div className="flex items-center gap-2 min-w-0">
                 <CalendarRange className="w-3.5 h-3.5 text-neutral-400 group-hover:text-white transition-colors shrink-0" />
                 <span className="text-xs text-neutral-200 group-hover:text-white transition-colors whitespace-nowrap">
-                  주간 타임라인
+                  {lt('주간 타임라인', 'Weekly Timeline', '週間タイムライン')}
                 </span>
               </div>
               <span className="text-[11px] font-mono tabular-nums text-neutral-500 group-hover:text-neutral-300 shrink-0">
@@ -334,7 +366,7 @@ export const ExportMenuDropdown: React.FC<ExportMenuDropdownProps> = ({
               <div className="flex items-center gap-2 min-w-0">
                 <Layers className="w-3.5 h-3.5 text-neutral-400 group-hover:text-white transition-colors shrink-0" />
                 <span className="text-xs text-neutral-200 group-hover:text-white transition-colors whitespace-nowrap">
-                  월간 · 주간 통합본
+                  {lt('월간 · 주간 통합본', 'Monthly + Weekly Bundle', '月間・週間統合版')}
                 </span>
               </div>
               <span className="text-[10px] font-mono text-neutral-500 group-hover:text-neutral-300 shrink-0">
@@ -347,7 +379,7 @@ export const ExportMenuDropdown: React.FC<ExportMenuDropdownProps> = ({
           <div className="pt-1.5 border-t border-white/[0.06]">
             <div className="px-2.5 pb-1">
               <span className="text-[10px] font-medium text-neutral-500 whitespace-nowrap">
-                캘린더 파일 · ICS
+                {lt('캘린더 파일 · ICS', 'Calendar File · ICS', 'カレンダーファイル · ICS')}
               </span>
             </div>
 
@@ -361,7 +393,7 @@ export const ExportMenuDropdown: React.FC<ExportMenuDropdownProps> = ({
                 <div className="flex items-center gap-2 min-w-0">
                   <Calendar className="w-3.5 h-3.5 text-neutral-400 group-hover:text-white transition-colors shrink-0" />
                   <span className="text-xs text-neutral-200 group-hover:text-white transition-colors truncate">
-                    선택 날짜 내보내기
+                    {lt('선택 날짜 내보내기', 'Export Selected Date', '選択日をエクスポート')}
                   </span>
                 </div>
                 <span className="text-[11px] font-mono tabular-nums text-neutral-500 shrink-0">
@@ -378,7 +410,7 @@ export const ExportMenuDropdown: React.FC<ExportMenuDropdownProps> = ({
                 <div className="flex items-center gap-2 min-w-0">
                   <CalendarDays className="w-3.5 h-3.5 text-neutral-400 group-hover:text-white transition-colors shrink-0" />
                   <span className="text-xs text-neutral-200 group-hover:text-white transition-colors truncate">
-                    전체 일정 내보내기
+                    {lt('전체 일정 내보내기', 'Export All Events', '全予定をエクスポート')}
                   </span>
                 </div>
                 <span className="text-[11px] font-mono tabular-nums text-neutral-500 shrink-0">
@@ -393,7 +425,7 @@ export const ExportMenuDropdown: React.FC<ExportMenuDropdownProps> = ({
             <div className="pt-1.5 mt-1.5 border-t border-white/[0.06]">
               <div className="px-2.5 pb-1">
                 <span className="text-[10px] font-medium text-neutral-500 whitespace-nowrap">
-                  가져오기 · 백업 (ICS · JSON)
+                  {lt('가져오기 · 백업 (ICS · JSON)', 'Import · Backup (ICS · JSON)', '読込・バックアップ (ICS · JSON)')}
                 </span>
               </div>
 
@@ -410,7 +442,7 @@ export const ExportMenuDropdown: React.FC<ExportMenuDropdownProps> = ({
                     <div className="flex items-center gap-2 min-w-0">
                       <Upload className="w-3.5 h-3.5 text-neutral-400 group-hover:text-white transition-colors shrink-0" />
                       <span className="text-xs text-neutral-200 group-hover:text-white transition-colors truncate">
-                        표준 일정(.ics) 가져오기
+                        {lt('표준 일정(.ics) 가져오기', 'Import Calendar (.ics)', 'カレンダー(.ics)を読込')}
                       </span>
                     </div>
                     <span className="text-[10px] font-mono text-neutral-500 shrink-0">ICS</span>
@@ -430,7 +462,7 @@ export const ExportMenuDropdown: React.FC<ExportMenuDropdownProps> = ({
                     <div className="flex items-center gap-2 min-w-0">
                       <Database className="w-3.5 h-3.5 text-neutral-400 group-hover:text-white transition-colors shrink-0" />
                       <span className="text-xs text-neutral-200 group-hover:text-white transition-colors truncate">
-                        워크스페이스 백업(.json) 저장
+                        {lt('워크스페이스 백업(.json) 저장', 'Save Workspace Backup (.json)', 'バックアップ(.json)を保存')}
                       </span>
                     </div>
                     <span className="text-[10px] font-mono text-neutral-500 shrink-0">JSON</span>
@@ -449,10 +481,10 @@ export const ExportMenuDropdown: React.FC<ExportMenuDropdownProps> = ({
                     <div className="flex items-center gap-2 min-w-0">
                       <FolderInput className="w-3.5 h-3.5 text-neutral-400 group-hover:text-white transition-colors shrink-0" />
                       <span className="text-xs text-neutral-200 group-hover:text-white transition-colors truncate">
-                        백업 파일(.json) 복원
+                        {lt('백업 파일(.json) 복원', 'Restore Backup (.json)', 'バックアップ(.json)を復元')}
                       </span>
                     </div>
-                    <span className="text-[10px] font-mono text-neutral-500 shrink-0">복원</span>
+                    <span className="text-[10px] font-mono text-neutral-500 shrink-0">{lt('복원', 'Restore', '復元')}</span>
                   </button>
                 )}
               </div>

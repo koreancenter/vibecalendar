@@ -37,11 +37,12 @@ import {
   ProjectItem,
   RecurrenceFrequency,
 } from '../types';
-import { useTranslation } from 'react-i18next';
+import { useLocaleText } from '../i18n/useLocaleText';
 import { CALENDAR_CATEGORIES, getLocalizedCategory } from '../constants/categories';
 import { formatLocalizedEventFields } from '../utils/eventLocalization';
 import {
   detectBrowserTimeZone,
+  getLocalizedTimeZoneCity,
   GLOBAL_EVENT_TIMEZONES,
   isValidTimeZone,
   projectEventToViewerTimeZone,
@@ -53,12 +54,12 @@ import {
   parseCoordinatePairFromString,
 } from '../shared/locationUtils';
 import {
-  RECURRENCE_OPTIONS,
+  getLocalizedRecurrenceOptions,
   resolveMasterEventId,
 } from '../shared/recurrenceUtils';
 import {
   formatLeadMinutesLabel,
-  LEAD_TIME_PRESET_OPTIONS,
+  getLocalizedLeadTimePresetOptions,
   MAX_CUSTOM_LEAD_MINUTES,
   MAX_LEAD_TIMES_PER_ITEM,
   normalizeLeadMinutesList,
@@ -125,11 +126,13 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
   onDelete,
   onClose,
 }) => {
-  const { t, i18n } = useTranslation();
+  const { t, lang, lt } = useLocaleText();
   const localizedEvent = useMemo(
-    () => formatLocalizedEventFields(event, { locale: i18n.language }),
-    [event, i18n.language]
+    () => formatLocalizedEventFields(event, { locale: lang }),
+    [event, lang]
   );
+  const recurrenceOptions = useMemo(() => getLocalizedRecurrenceOptions(lang), [lang]);
+  const leadTimePresetOptions = useMemo(() => getLocalizedLeadTimePresetOptions(lang), [lang]);
   const theme = resolveEventLuxuryTheme(event, projects);
   const currentProject = theme.project;
   const isPanel = variant === 'panel';
@@ -274,8 +277,8 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
   );
 
   const timing = useMemo(
-    () => projectEventToViewerTimeZone(event, safeViewerZone),
-    [event, safeViewerZone]
+    () => projectEventToViewerTimeZone(event, safeViewerZone, lang),
+    [event, safeViewerZone, lang]
   );
 
   const timeZoneOptions = useMemo(() => {
@@ -332,13 +335,23 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
           res.locationLng ?? event.locationLng
         );
       } else {
-        setResolveNotice('검색으로 확인되는 외부 도로명 주소·좌표가 없어 직접 편집에서 입력할 수 있습니다.');
+        setResolveNotice(
+          lt(
+            '검색으로 확인되는 외부 도로명 주소·좌표가 없어 직접 편집에서 입력할 수 있습니다.',
+            'No matching street address or coordinates found. You can enter them manually via Edit.',
+            '検索で一致する住所・座標が見つかりませんでした。編集から手動で入力できます。'
+          )
+        );
       }
     } catch (err: unknown) {
       setResolveNotice(
         err instanceof Error && err.message
           ? err.message
-          : '위치 정보를 조회하지 못했습니다. 편집에서 직접 입력해 주세요.'
+          : lt(
+              '위치 정보를 조회하지 못했습니다. 편집에서 직접 입력해 주세요.',
+              'Failed to look up location details. Please enter them manually.',
+              '位置情報を取得できませんでした。編集から手動で入力してください。'
+            )
       );
     } finally {
       setIsResolvingLocation(false);
@@ -349,7 +362,13 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
     if (isResolvingLocation) return;
     const queryLoc = locDraft.trim() || addrDraft.trim() || event.title;
     if (!queryLoc) {
-      setCoordError('탐색할 장소명이나 주소를 먼저 입력해 주세요.');
+      setCoordError(
+        lt(
+          '탐색할 장소명이나 주소를 먼저 입력해 주세요.',
+          'Please enter a place name or address first.',
+          '検索する場所名または住所を先に入力してください。'
+        )
+      );
       return;
     }
     setIsResolvingLocation(true);
@@ -371,13 +390,23 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
           setLngDraft(res.locationLng.toFixed(6));
         }
       } else {
-        setCoordError('외부 검색에서 정확한 주소·위경도를 찾지 못했습니다. 직접 입력해 주세요.');
+        setCoordError(
+          lt(
+            '외부 검색에서 정확한 주소·위경도를 찾지 못했습니다. 직접 입력해 주세요.',
+            'Could not find an exact address or coordinates. Please enter them manually.',
+            '外部検索で正確な住所・緯度経度が見つかりませんでした。手動で入力してください。'
+          )
+        );
       }
     } catch (err: unknown) {
       setCoordError(
         err instanceof Error && err.message
           ? err.message
-          : '위치 탐색 중 오류가 발생했습니다.'
+          : lt(
+              '위치 탐색 중 오류가 발생했습니다.',
+              'An error occurred while searching for location.',
+              '位置検索中にエラーが発生しました。'
+            )
       );
     } finally {
       setIsResolvingLocation(false);
@@ -396,12 +425,24 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
 
     if (trimmedLat || trimmedLng) {
       if (!trimmedLat || !trimmedLng) {
-        setCoordError('위도와 경도를 함께 입력하거나 모두 비워 주세요.');
+        setCoordError(
+          lt(
+            '위도와 경도를 함께 입력하거나 모두 비워 주세요.',
+            'Enter both latitude and longitude, or leave both empty.',
+            '緯度と経度を両方入力するか、どちらも空にしてください。'
+          )
+        );
         return;
       }
       const norm = normalizeCoordinates(trimmedLat, trimmedLng);
       if (norm.locationLat === undefined || norm.locationLng === undefined) {
-        setCoordError('유효한 WGS84 위도(-90 ~ 90) 및 경도(-180 ~ 180) 숫자를 입력해 주세요.');
+        setCoordError(
+          lt(
+            '유효한 WGS84 위도(-90 ~ 90) 및 경도(-180 ~ 180) 숫자를 입력해 주세요.',
+            'Please enter valid WGS84 latitude (-90 to 90) and longitude (-180 to 180).',
+            '有効なWGS84緯度（-90～90）および経度（-180～180）を入力してください。'
+          )
+        );
         return;
       }
       nextLat = norm.locationLat;
@@ -425,23 +466,53 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
     if (!onUpdateEventFields) return;
     const cleanTitle = titleDraft.trim();
     if (!cleanTitle) {
-      setCoreError('일정 제목을 입력해 주세요.');
+      setCoreError(
+        lt(
+          '일정 제목을 입력해 주세요.',
+          'Please enter an event title.',
+          '予定タイトルを入力してください。'
+        )
+      );
       return;
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dateDraft)) {
-      setCoreError('유효한 시작 날짜를 선택해 주세요.');
+      setCoreError(
+        lt(
+          '유효한 시작 날짜를 선택해 주세요.',
+          'Please select a valid start date.',
+          '有効な開始日を選択してください。'
+        )
+      );
       return;
     }
     if (endDateDraft && endDateDraft < dateDraft) {
-      setCoreError('종료일은 시작일 이후여야 합니다.');
+      setCoreError(
+        lt(
+          '종료일은 시작일 이후여야 합니다.',
+          'End date must be on or after the start date.',
+          '終了日は開始日以降である必要があります。'
+        )
+      );
       return;
     }
     if (!isAllDayDraft && endTimeDraft <= startTimeDraft) {
-      setCoreError('종료 시간은 시작 시간보다 늦어야 합니다.');
+      setCoreError(
+        lt(
+          '종료 시간은 시작 시간보다 늦어야 합니다.',
+          'End time must be later than start time.',
+          '終了時刻は開始時刻より後である必要があります。'
+        )
+      );
       return;
     }
     if (recurrenceFreqDraft !== 'none' && recurrenceUntilDraft && recurrenceUntilDraft < dateDraft) {
-      setCoreError('반복 종료일은 시작일 이후여야 합니다.');
+      setCoreError(
+        lt(
+          '반복 종료일은 시작일 이후여야 합니다.',
+          'Recurrence end date must be on or after the start date.',
+          '繰り返しの終了日は開始日以降である必要があります。'
+        )
+      );
       return;
     }
     onUpdateEventFields(
@@ -463,7 +534,11 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
               }
             : undefined,
       },
-      '일정 제목 및 일시가 수정되었습니다.'
+      lt(
+        '일정 제목 및 일시가 수정되었습니다.',
+        'Event title and date/time updated.',
+        '予定のタイトルと日時を更新しました。'
+      )
     );
     setIsEditingCore(false);
     setCoreError(null);
@@ -475,7 +550,17 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
     onUpdateEventFields(
       event.id,
       { content: contentDraft.trim() || undefined },
-      contentDraft.trim() ? '일정 상세 메모가 저장되었습니다.' : '일정 상세 메모가 비워졌습니다.'
+      contentDraft.trim()
+        ? lt(
+            '일정 상세 메모가 저장되었습니다.',
+            'Event notes saved.',
+            '予定の詳細メモを保存しました。'
+          )
+        : lt(
+            '일정 상세 메모가 비워졌습니다.',
+            'Event notes cleared.',
+            '予定の詳細メモを消去しました。'
+          )
     );
     setIsEditingContent(false);
   };
@@ -533,14 +618,19 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
           {effectiveUpdateEventFields ? (
             <select
               value={event.category}
-              onChange={(e) =>
+              onChange={(e) => {
+                const catLabel = getLocalizedCategory(e.target.value, t);
                 effectiveUpdateEventFields(
                   event.id,
                   { category: e.target.value as CalendarCategory },
-                  `분류가 '${getLocalizedCategory(e.target.value, t)}'(으)로 변경되었습니다.`
-                )
-              }
-              aria-label="일정 분류 변경"
+                  lt(
+                    `분류가 '${catLabel}'(으)로 변경되었습니다.`,
+                    `Category changed to '${catLabel}'.`,
+                    `カテゴリーを「${catLabel}」に変更しました。`
+                  )
+                );
+              }}
+              aria-label={lt('일정 분류 변경', 'Change event category', '予定カテゴリーを変更')}
               className="bg-transparent hover:text-white text-neutral-300 text-xs outline-hidden cursor-pointer shrink-0"
             >
               {CALENDAR_CATEGORIES.map((cat) => (
@@ -567,10 +657,10 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                 <span className="truncate">
                   {externalProviderLabel}
                   {isMaskedExternal
-                    ? ' · 마스킹'
+                    ? lt(' · 마스킹', ' · Masked', ' · マスク')
                     : isReadOnlyExternal
-                    ? ' · 읽기 전용'
-                    : ' · 하이브리드'}
+                    ? lt(' · 읽기 전용', ' · Read-only', ' · 読み取り専用')
+                    : lt(' · 하이브리드', ' · Hybrid', ' · ハイブリッド')}
                 </span>
               </span>
             </>
@@ -583,7 +673,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
               </span>
               <span className="inline-flex items-center gap-1 text-amber-300 shrink-0">
                 <AlertTriangle className="w-3 h-3 shrink-0" />
-                <span>시간 겹침</span>
+                <span>{lt('시간 겹침', 'Time Conflict', '時間の重複')}</span>
               </span>
             </>
           )}
@@ -595,7 +685,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
               </span>
               <span className="inline-flex items-center gap-1 text-emerald-300 shrink-0">
                 <CheckCircle className="w-3 h-3 shrink-0" />
-                <span>완료됨</span>
+                <span>{lt('완료됨', 'Completed', '完了')}</span>
               </span>
             </>
           )}
@@ -616,8 +706,12 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
               }`}
               title={
                 restorableEntriesCount > 0
-                  ? `이 일정의 수정 히스토리 (${restorableEntriesCount}건)`
-                  : '이 일정의 수정 히스토리'
+                  ? lt(
+                      `이 일정의 수정 히스토리 (${restorableEntriesCount}건)`,
+                      `Edit history for this event (${restorableEntriesCount})`,
+                      `この予定の編集履歴（${restorableEntriesCount}件）`
+                    )
+                  : lt('이 일정의 수정 히스토리', 'Edit history for this event', 'この予定の編集履歴')
               }
             >
               <History className="w-4 h-4" />
@@ -634,7 +728,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
               type="button"
               onClick={() => onShare(event)}
               className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
-              title="브리핑 패스 공유"
+              title={lt('브리핑 패스 공유', 'Share Briefing Pass', 'ブリーフィングパスを共有')}
             >
               <Share2 className="w-4 h-4" />
             </button>
@@ -643,7 +737,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
             type="button"
             onClick={handleDownloadSingleIcs}
             className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
-            title="ICS 파일 다운로드"
+            title={lt('ICS 파일 다운로드', 'Download ICS file', 'ICSファイルをダウンロード')}
           >
             <Download className="w-4 h-4" />
           </button>
@@ -652,7 +746,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
               type="button"
               onClick={() => onDelete(event.id)}
               className="p-1.5 rounded-lg text-neutral-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
-              title="일정 삭제"
+              title={lt('일정 삭제', 'Delete event', '予定を削除')}
             >
               <Trash2 className="w-4 h-4" />
             </button>
@@ -661,7 +755,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
             type="button"
             onClick={onClose}
             className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
-            title="닫기"
+            title={lt('닫기', 'Close', '閉じる')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -676,14 +770,20 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
             <div className="pb-2 border-b border-white/[0.06] flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-xs">
                 <History className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
-                <span className="font-medium text-neutral-100">수정 히스토리</span>
+                <span className="font-medium text-neutral-100">
+                  {lt('수정 히스토리', 'Edit History', '編集履歴')}
+                </span>
                 {eventHistoryEntries.length > 0 && (
                   <>
                     <span aria-hidden="true" className="text-neutral-600">
                       ·
                     </span>
                     <span className="font-mono text-[11px] text-neutral-400 tabular-nums">
-                      {eventHistoryEntries.length}건
+                      {lt(
+                        `${eventHistoryEntries.length}건`,
+                        `${eventHistoryEntries.length}`,
+                        `${eventHistoryEntries.length}件`
+                      )}
                     </span>
                   </>
                 )}
@@ -693,13 +793,17 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                 onClick={() => setIsHistoryExpanded(false)}
                 className="text-[11px] text-neutral-500 hover:text-neutral-200 transition-colors cursor-pointer"
               >
-                접기
+                {lt('접기', 'Collapse', '折りたたむ')}
               </button>
             </div>
 
             {eventHistoryEntries.length === 0 ? (
               <div className="px-3.5 py-4 text-center text-xs text-neutral-500">
-                현재 세션에서 기록된 변경 내역이 없습니다
+                {lt(
+                  '현재 세션에서 기록된 변경 내역이 없습니다',
+                  'No changes recorded in the current session',
+                  '現在のセッションで記録された変更はありません'
+                )}
               </div>
             ) : (
               <div className="max-h-48 overflow-y-auto p-1.5 space-y-0.5">
@@ -708,7 +812,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                   const afterEv = entry.afterEvents.find((ev) => ev.id === masterEventId);
                   const perEventDiff =
                     beforeEv && afterEv
-                      ? describeEventFieldChanges(beforeEv, afterEv)
+                      ? describeEventFieldChanges(beforeEv, afterEv, lang)
                       : entry.detail;
 
                   return (
@@ -721,7 +825,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                           {perEventDiff || entry.label}
                         </div>
                         <div className="mt-0.5 flex items-center gap-1.5 text-[10.5px] text-neutral-500 font-mono tabular-nums truncate">
-                          <span>{formatHistoryTimestamp(entry.timestamp)}</span>
+                          <span>{formatHistoryTimestamp(entry.timestamp, lang)}</span>
                           <span aria-hidden="true" className="text-neutral-600">
                             ·
                           </span>
@@ -736,11 +840,11 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                           className="h-6 px-2 rounded-md bg-white/[0.05] hover:bg-white/[0.12] border border-white/[0.08] text-[10.5px] text-neutral-200 hover:text-white inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                         >
                           <RotateCcw className="w-2.5 h-2.5 shrink-0" />
-                          <span>이전 상태 복원</span>
+                          <span>{lt('이전 상태 복원', 'Restore', '以前の状態に戻す')}</span>
                         </button>
                       ) : (
                         <span className="text-[10.5px] text-neutral-500 whitespace-nowrap shrink-0">
-                          최초 등록
+                          {lt('최초 등록', 'Created', '初回登録')}
                         </span>
                       )}
                     </div>
@@ -757,7 +861,9 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
             className="mb-4 p-4 rounded-xl bg-[#151822] border border-white/[0.11] space-y-3"
           >
             <div>
-              <label className="block text-[11px] text-neutral-400 mb-1">일정 제목</label>
+              <label className="block text-[11px] text-neutral-400 mb-1">
+                {lt('일정 제목', 'Event Title', '予定タイトル')}
+              </label>
               <input
                 type="text"
                 value={titleDraft}
@@ -772,7 +878,9 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-[11px] text-neutral-400 mb-1">시작일</label>
+                <label className="block text-[11px] text-neutral-400 mb-1">
+                  {lt('시작일', 'Start Date', '開始日')}
+                </label>
                 <input
                   type="date"
                   value={dateDraft}
@@ -786,7 +894,9 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-neutral-400 mb-1">종료일 (다일)</label>
+                <label className="block text-[11px] text-neutral-400 mb-1">
+                  {lt('종료일 (다일)', 'End Date (Multi-day)', '終了日（複数日）')}
+                </label>
                 <input
                   type="date"
                   min={dateDraft}
@@ -805,7 +915,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                   onChange={(e) => setIsAllDayDraft(e.target.checked)}
                   className="rounded border-white/20 bg-[#0e1118] accent-white cursor-pointer"
                 />
-                <span>종일 일정</span>
+                <span>{lt('종일 일정', 'All-day event', '終日予定')}</span>
               </label>
 
               {!isAllDayDraft && (
@@ -831,7 +941,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
               <div>
                 <label className="block text-[11px] text-neutral-400 mb-1 flex items-center gap-1">
                   <Repeat className="w-3 h-3 text-neutral-500 shrink-0" />
-                  <span>반복 주기</span>
+                  <span>{lt('반복 주기', 'Repeat', '繰り返し')}</span>
                 </label>
                 <select
                   value={recurrenceFreqDraft}
@@ -844,7 +954,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                   }}
                   className="w-full h-8.5 px-2 rounded-lg bg-[#0e1118] border border-white/[0.09] text-xs text-neutral-100 outline-none cursor-pointer"
                 >
-                  {RECURRENCE_OPTIONS.map((opt) => (
+                  {recurrenceOptions.map((opt) => (
                     <option key={opt.value} value={opt.value} className="bg-[#12151e] text-neutral-100">
                       {opt.label}
                     </option>
@@ -854,7 +964,9 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
 
               {recurrenceFreqDraft !== 'none' && (
                 <div>
-                  <label className="block text-[11px] text-neutral-400 mb-1">반복 종료일</label>
+                  <label className="block text-[11px] text-neutral-400 mb-1">
+                    {lt('반복 종료일', 'Repeat Until', '繰り返し終了日')}
+                  </label>
                   <input
                     type="date"
                     min={dateDraft}
@@ -885,13 +997,13 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                 }}
                 className="h-8 px-3 rounded-lg border border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.06] text-xs text-neutral-300 transition-colors cursor-pointer whitespace-nowrap"
               >
-                취소
+                {lt('취소', 'Cancel', 'キャンセル')}
               </button>
               <button
                 type="submit"
                 className="h-8 px-3.5 rounded-lg bg-white text-neutral-950 hover:bg-neutral-200 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
               >
-                저장
+                {lt('저장', 'Save', '保存')}
               </button>
             </div>
           </form>
@@ -905,7 +1017,11 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
               type="button"
               onClick={() => onToggleComplete(event.id)}
               className="mt-1 text-neutral-400 hover:text-emerald-400 transition-colors cursor-pointer shrink-0"
-              title={event.isCompleted ? '완료 취소' : '일정 완료'}
+              title={
+                event.isCompleted
+                  ? lt('완료 취소', 'Mark incomplete', '未完了に戻す')
+                  : lt('일정 완료', 'Mark complete', '完了にする')
+              }
             >
               {event.isCompleted ? (
                 <CheckCircle className="w-5 h-5 text-emerald-400" />
@@ -931,7 +1047,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                     type="button"
                     onClick={() => setIsEditingCore(true)}
                     className="h-6 px-2 rounded-md text-[11px] text-neutral-300 hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                    title="제목 및 일시 편집"
+                    title={lt('제목 및 일시 편집', 'Edit title & date/time', 'タイトルと日時を編集')}
                   >
                     <Pencil className="w-3 h-3 shrink-0" />
                     <span>{t('common.edit', '편집')}</span>
@@ -963,8 +1079,8 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                     <select
                       value={timing.sourceTimeZone}
                       onChange={(e) => effectiveUpdateTimeZone(event.id, e.target.value)}
-                      aria-label="일정 기준 시간대"
-                      title="일정 시간의 기준 시간대 선택"
+                      aria-label={lt('일정 기준 시간대', 'Event reference time zone', '予定の基準タイムゾーン')}
+                      title={lt('일정 시간의 기준 시간대 선택', 'Select reference time zone for this event', 'この予定の基準タイムゾーンを選択')}
                       className="bg-transparent hover:bg-white/[0.06] border border-white/[0.08] hover:border-white/[0.18] rounded px-1.5 py-0.5 text-[11px] font-mono text-neutral-200 hover:text-white outline-hidden cursor-pointer transition-colors whitespace-nowrap shrink-0"
                     >
                       {timeZoneOptions.map((tz) => (
@@ -973,7 +1089,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                           value={tz.iana}
                           className="bg-[#12151e] text-neutral-100"
                         >
-                          {tz.shortCode} · {tz.cityKo}
+                          {tz.shortCode} · {getLocalizedTimeZoneCity(tz, lang)}
                         </option>
                       ))}
                     </select>
@@ -998,7 +1114,11 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
 
               {!event.isAllDay && timing.hasOffsetDiff && (
                 <p className="mt-1.5 text-[11px] font-mono tabular-nums text-neutral-300">
-                  내 위치({timing.viewerMeta.cityKo}) 기준{' '}
+                  {lt(
+                    `내 위치(${getLocalizedTimeZoneCity(timing.viewerMeta, lang)}) 기준 `,
+                    `Local (${getLocalizedTimeZoneCity(timing.viewerMeta, lang)}): `,
+                    `現在地（${getLocalizedTimeZoneCity(timing.viewerMeta, lang)}）基準 `
+                  )}
                   {timing.localDate !== event.date ? `${timing.localDate} ` : ''}
                   <span className="text-neutral-100">
                     {timing.localStartTime} – {timing.localEndTime}
@@ -1014,7 +1134,11 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
           <div className="mb-3 py-2.5 px-3 rounded-lg bg-white/[0.02] border border-white/[0.06] text-xs text-neutral-300 leading-relaxed flex items-start gap-2.5 select-none">
             <Lock className="w-3.5 h-3.5 text-neutral-300 shrink-0 mt-0.5" />
             <span>
-              읽기 전용 가용시간 마스킹 모드로 동기화된 외부 일정입니다. 프라이버시 보호를 위해 원본 제목·장소·참석자·메모는 로컬 볼트에 저장되지 않으며 가용성(Busy) 시간대만 차단합니다.
+              {lt(
+                '읽기 전용 가용시간 마스킹 모드로 동기화된 외부 일정입니다. 프라이버시 보호를 위해 원본 제목·장소·참석자·메모는 로컬 볼트에 저장되지 않으며 가용성(Busy) 시간대만 차단합니다.',
+                'This external event is synced in read-only privacy masking mode. Original title, location, attendees, and notes are not stored in the local vault—only busy availability is blocked.',
+                '読み取り専用の空き時間マスクモードで同期された外部予定です。プライバシー保護のため元のタイトル・場所・参加者・メモはローカルボールトに保存されず、予定あり（Busy）時間帯のみ表示されます。'
+              )}
             </span>
           </div>
         )}
@@ -1025,7 +1149,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
           <div className="py-2.5 flex items-center justify-between text-xs gap-4">
             <div className="flex items-center gap-2 shrink-0 text-neutral-300">
               <FolderKanban className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
-              <span className="font-medium">소속 프로젝트</span>
+              <span className="font-medium">{lt('소속 프로젝트', 'Project', 'プロジェクト')}</span>
             </div>
             {onUpdateProject ? (
               <div className="flex items-center gap-1.5 min-w-0">
@@ -1038,7 +1162,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                   className="bg-transparent hover:bg-white/[0.05] focus:bg-[#151822] rounded-md px-2 py-1 text-xs font-medium text-white outline-hidden cursor-pointer transition-colors max-w-[260px] truncate text-right"
                 >
                   <option value="" className="bg-[#12151e] text-neutral-300">
-                    지정 안 됨 (일반 일정)
+                    {lt('지정 안 됨 (일반 일정)', 'Unassigned (General)', '指定なし（一般予定）')}
                   </option>
                   {projects.map((p) => (
                     <option key={p.id} value={p.id} className="bg-[#12151e] text-neutral-100">
@@ -1055,7 +1179,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                     {currentProject.name}
                   </span>
                 ) : (
-                  '지정 안 됨'
+                  lt('지정 안 됨', 'Unassigned', '指定なし')
                 )}
               </span>
             )}
@@ -1070,7 +1194,9 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                 ) : (
                   <Bell className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
                 )}
-                <span className="font-medium whitespace-nowrap">일정 알림 리드타임</span>
+                <span className="font-medium whitespace-nowrap">
+                  {lt('일정 알림 리드타임', 'Event Reminder', '予定の通知タイミング')}
+                </span>
               </div>
 
               {effectiveUpdateEventFields ? (
@@ -1079,14 +1205,14 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                   onClick={() => setIsReminderEditorOpen((prev) => !prev)}
                   aria-expanded={isReminderEditorOpen}
                   className="inline-flex items-center gap-1.5 px-2 py-1 -mr-2 rounded-md text-xs font-mono tabular-nums text-neutral-200 hover:text-white hover:bg-white/[0.05] transition-colors cursor-pointer min-w-0"
-                  title="클릭하여 알림 리드타임 편집"
+                  title={lt('클릭하여 알림 리드타임 편집', 'Click to edit reminder timing', 'クリックして通知タイミングを編集')}
                 >
                   <span className="truncate">
                     {event.reminderMinutes === undefined
-                      ? '기본 설정 따름'
+                      ? lt('기본 설정 따름', 'Use default', 'デフォルト設定に従う')
                       : event.reminderMinutes.length === 0
-                      ? '이 일정 알림 끔'
-                      : summarizeLeadMinutesList(event.reminderMinutes)}
+                      ? lt('이 일정 알림 끔', 'Alert off', 'この予定の通知オフ')
+                      : summarizeLeadMinutesList(event.reminderMinutes, lang)}
                   </span>
                   <ChevronDown
                     className={`w-3.5 h-3.5 text-neutral-500 shrink-0 transition-transform duration-150 ${
@@ -1097,10 +1223,10 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
               ) : (
                 <span className="text-[11px] font-mono tabular-nums text-neutral-400 truncate">
                   {event.reminderMinutes === undefined
-                    ? '기본 설정 따름'
+                    ? lt('기본 설정 따름', 'Use default', 'デフォルト設定に従う')
                     : event.reminderMinutes.length === 0
-                    ? '이 일정 알림 끔'
-                    : summarizeLeadMinutesList(event.reminderMinutes)}
+                    ? lt('이 일정 알림 끔', 'Alert off', 'この予定の通知オフ')
+                    : summarizeLeadMinutesList(event.reminderMinutes, lang)}
                 </span>
               )}
             </div>
@@ -1114,7 +1240,11 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                       effectiveUpdateEventFields(
                         event.id,
                         { reminderMinutes: undefined },
-                        '일정 알림이 워크스페이스 기본 설정으로 복원되었습니다.'
+                        lt(
+                          '일정 알림이 워크스페이스 기본 설정으로 복원되었습니다.',
+                          'Event reminder restored to workspace default.',
+                          '予定の通知をワークスペースのデフォルトに戻しました。'
+                        )
                       )
                     }
                     className={`h-6.5 px-2 rounded-md text-[11px] border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
@@ -1123,7 +1253,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                         : 'bg-transparent border-white/[0.07] text-neutral-400 hover:text-neutral-200 hover:border-white/[0.16]'
                     }`}
                   >
-                    기본 설정
+                    {lt('기본 설정', 'Default', 'デフォルト')}
                   </button>
 
                   <button
@@ -1132,7 +1262,11 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                       effectiveUpdateEventFields(
                         event.id,
                         { reminderMinutes: [] },
-                        '이 일정의 로컬·백그라운드 알림이 해제되었습니다.'
+                        lt(
+                          '이 일정의 로컬·백그라운드 알림이 해제되었습니다.',
+                          'Local and background alerts disabled for this event.',
+                          'この予定のローカル・バックグラウンド通知をオフにしました。'
+                        )
                       )
                     }
                     className={`h-6.5 px-2 rounded-md text-[11px] border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
@@ -1141,10 +1275,10 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                         : 'bg-transparent border-white/[0.07] text-neutral-400 hover:text-neutral-200 hover:border-white/[0.16]'
                     }`}
                   >
-                    알림 끔
+                    {lt('알림 끔', 'Off', '通知オフ')}
                   </button>
 
-                  {LEAD_TIME_PRESET_OPTIONS.map((preset) => {
+                  {leadTimePresetOptions.map((preset) => {
                     const activeList = Array.isArray(event.reminderMinutes)
                       ? event.reminderMinutes
                       : [];
@@ -1163,12 +1297,21 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                                 0,
                                 MAX_LEAD_TIMES_PER_ITEM
                               );
+                          const summary = summarizeLeadMinutesList(nextList, lang);
                           effectiveUpdateEventFields(
                             event.id,
                             { reminderMinutes: nextList },
                             nextList.length === 0
-                              ? '이 일정의 알림이 해제되었습니다.'
-                              : `일정 알림이 '${summarizeLeadMinutesList(nextList)}'(으)로 설정되었습니다.`
+                              ? lt(
+                                  '이 일정의 알림이 해제되었습니다.',
+                                  'Event alerts turned off.',
+                                  'この予定の通知をオフにしました。'
+                                )
+                              : lt(
+                                  `일정 알림이 '${summary}'(으)로 설정되었습니다.`,
+                                  `Reminder set to '${summary}'.`,
+                                  `予定の通知を「${summary}」に設定しました。`
+                                )
                           );
                         }}
                         className={`h-6.5 px-2 rounded-md text-[11px] font-mono tabular-nums border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
@@ -1185,7 +1328,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                   {Array.isArray(event.reminderMinutes) &&
                     event.reminderMinutes
                       .filter(
-                        (m) => !LEAD_TIME_PRESET_OPTIONS.some((preset) => preset.minutes === m)
+                        (m) => !leadTimePresetOptions.some((preset) => preset.minutes === m)
                       )
                       .map((customMin) => (
                         <button
@@ -1195,18 +1338,27 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                             const nextList = (event.reminderMinutes || []).filter(
                               (m) => m !== customMin
                             );
+                            const summary = summarizeLeadMinutesList(nextList, lang);
                             effectiveUpdateEventFields(
                               event.id,
                               { reminderMinutes: nextList },
                               nextList.length === 0
-                                ? '이 일정의 알림이 해제되었습니다.'
-                                : `일정 알림이 '${summarizeLeadMinutesList(nextList)}'(으)로 변경되었습니다.`
+                                ? lt(
+                                    '이 일정의 알림이 해제되었습니다.',
+                                    'Event alerts turned off.',
+                                    'この予定の通知をオフにしました。'
+                                  )
+                                : lt(
+                                    `일정 알림이 '${summary}'(으)로 변경되었습니다.`,
+                                    `Reminder updated to '${summary}'.`,
+                                    `予定の通知を「${summary}」に変更しました。`
+                                  )
                             );
                           }}
-                          title="클릭하여 커스텀 리드타임 제거"
+                          title={lt('클릭하여 커스텀 리드타임 제거', 'Click to remove custom alert', 'クリックしてカスタム通知を削除')}
                           className="h-6.5 px-2 rounded-md text-[11px] font-mono tabular-nums bg-white/[0.12] border border-white/[0.24] text-white font-medium inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                         >
-                          <span>{formatLeadMinutesLabel(customMin, true)}</span>
+                          <span>{formatLeadMinutesLabel(customMin, true, lang)}</span>
                           <X className="w-2.5 h-2.5 text-neutral-300" />
                         </button>
                       ))}
@@ -1231,16 +1383,21 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                             0,
                             MAX_LEAD_TIMES_PER_ITEM
                           );
+                          const addedLabel = formatLeadMinutesLabel(Math.round(num), true, lang);
                           effectiveUpdateEventFields(
                             event.id,
                             { reminderMinutes: nextList },
-                            `일정 알림에 '${formatLeadMinutesLabel(Math.round(num), true)}' 리드타임이 추가되었습니다.`
+                            lt(
+                              `일정 알림에 '${addedLabel}' 리드타임이 추가되었습니다.`,
+                              `Added '${addedLabel}' reminder.`,
+                              `予定の通知に「${addedLabel}」を追加しました。`
+                            )
                           );
                           setCustomLeadInput('');
                         }
                       }
                     }}
-                    placeholder="커스텀 분 입력 (예: 25, 45, 90)"
+                    placeholder={lt('커스텀 분 입력 (예: 25, 45, 90)', 'Custom minutes (e.g., 25, 45, 90)', 'カスタム分数（例: 25, 45, 90）')}
                     className="h-7 flex-1 min-w-0 px-2.5 rounded-lg bg-[#0d1017] border border-white/[0.08] text-[11px] font-mono tabular-nums text-neutral-100 placeholder:text-neutral-500 outline-none"
                   />
                   <button
@@ -1253,17 +1410,22 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                         0,
                         MAX_LEAD_TIMES_PER_ITEM
                       );
+                      const addedLabel = formatLeadMinutesLabel(Math.round(num), true, lang);
                       effectiveUpdateEventFields(
                         event.id,
                         { reminderMinutes: nextList },
-                        `일정 알림에 '${formatLeadMinutesLabel(Math.round(num), true)}' 리드타임이 추가되었습니다.`
+                        lt(
+                          `일정 알림에 '${addedLabel}' 리드타임이 추가되었습니다.`,
+                          `Added '${addedLabel}' reminder.`,
+                          `予定の通知に「${addedLabel}」を追加しました。`
+                        )
                       );
                       setCustomLeadInput('');
                     }}
                     className="h-7 px-2.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.08] text-[11px] text-neutral-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <Plus className="w-3 h-3 shrink-0" />
-                    <span>분 전 추가</span>
+                    <span>{lt('분 전 추가', 'Add min before', '分前を追加')}</span>
                   </button>
                 </div>
               </div>
@@ -1277,7 +1439,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-neutral-300 flex items-center gap-1.5">
                 <ListTodo className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
-                <span>체크리스트</span>
+                <span>{lt('체크리스트', 'Checklist', 'チェックリスト')}</span>
               </span>
               {event.checklist && event.checklist.length > 0 && (
                 <span className="text-[11px] font-mono text-neutral-300 tabular-nums">
@@ -1317,7 +1479,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                           type="button"
                           onClick={() => handleCommitCheckEdit(item.id)}
                           className="p-1 rounded text-emerald-400 hover:bg-white/[0.07] cursor-pointer shrink-0"
-                          title="저장"
+                          title={lt('저장', 'Save', '保存')}
                         >
                           <Check className="w-3.5 h-3.5" />
                         </button>
@@ -1353,7 +1515,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                                   setEditingCheckText(item.text);
                                 }}
                                 className="p-1 rounded text-neutral-400 hover:text-white hover:bg-white/[0.06] cursor-pointer"
-                                title="항목 수정"
+                                title={lt('항목 수정', 'Edit item', '項目を編集')}
                               >
                                 <Pencil className="w-3 h-3" />
                               </button>
@@ -1363,7 +1525,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                                 type="button"
                                 onClick={() => effectiveDeleteChecklistItem(event.id, item.id)}
                                 className="p-1 rounded text-neutral-400 hover:text-rose-300 hover:bg-rose-500/10 cursor-pointer"
-                                title="항목 삭제"
+                                title={lt('항목 삭제', 'Delete item', '項目を削除')}
                               >
                                 <X className="w-3 h-3" />
                               </button>
@@ -1389,7 +1551,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                         handleSubmitNewChecklistItem();
                       }
                     }}
-                    placeholder="새 준비 항목 입력 후 Enter..."
+                    placeholder={lt('새 준비 항목 입력 후 Enter...', 'Add checklist item & press Enter...', '新しい項目を入力してEnter...')}
                     className="flex-1 h-7 bg-transparent text-xs text-neutral-100 placeholder:text-neutral-400 outline-hidden"
                   />
                   {newCheckItemText.trim() && (
@@ -1397,9 +1559,9 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                       type="button"
                       onClick={handleSubmitNewChecklistItem}
                       className="h-6 px-2 rounded-md bg-white/[0.08] hover:bg-white/[0.14] text-[11px] font-medium text-neutral-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                      title="체크리스트 항목 추가"
+                      title={lt('체크리스트 항목 추가', 'Add checklist item', 'チェックリスト項目を追加')}
                     >
-                      추가
+                      {lt('추가', 'Add', '追加')}
                     </button>
                   )}
                 </div>
@@ -1418,14 +1580,14 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
               >
                 <span className="text-xs font-medium text-neutral-200 flex items-center gap-1.5">
                   <FileText className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
-                  <span>상세 메모 및 파트너 정보 편집</span>
+                  <span>{lt('상세 메모 및 파트너 정보 편집', 'Edit Notes & Partner Info', '詳細メモ・パートナー情報を編集')}</span>
                 </span>
                 <textarea
                   rows={4}
                   value={contentDraft}
                   onChange={(e) => setContentDraft(e.target.value)}
                   autoFocus
-                  placeholder="담당자 연락처, 견적·세팅 지침, 반입 동선 기록..."
+                  placeholder={lt('담당자 연락처, 견적·세팅 지침, 반입 동선 기록...', 'Contact notes, setup instructions, logistics details...', '担当者連絡先、設営指示、搬入動線などを記録...')}
                   className="w-full p-3 rounded-lg bg-[#0d1017] border border-white/[0.09] text-xs sm:text-sm text-neutral-100 placeholder:text-neutral-500 outline-none resize-y leading-relaxed"
                 />
                 <div className="flex items-center justify-end gap-1.5">
@@ -1437,13 +1599,13 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                     }}
                     className="h-8 px-3 rounded-lg border border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.06] text-xs text-neutral-200 transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    취소
+                    {lt('취소', 'Cancel', 'キャンセル')}
                   </button>
                   <button
                     type="submit"
                     className="h-8 px-3.5 rounded-lg bg-white text-neutral-950 hover:bg-neutral-200 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    저장
+                    {lt('저장', 'Save', '保存')}
                   </button>
                 </div>
               </form>
@@ -1452,7 +1614,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-medium text-neutral-300 flex items-center gap-1.5">
                     <FileText className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
-                    <span>상세 메모 및 파트너 정보</span>
+                    <span>{lt('상세 메모 및 파트너 정보', 'Notes & Partner Info', '詳細メモ・パートナー情報')}</span>
                   </span>
                   {effectiveUpdateEventFields && (
                     <button
@@ -1461,7 +1623,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                       className="h-6 px-2 rounded-md text-[11px] text-neutral-300 hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <Pencil className="w-3 h-3 shrink-0" />
-                      <span>편집</span>
+                      <span>{lt('편집', 'Edit', '編集')}</span>
                     </button>
                   )}
                 </div>
@@ -1476,7 +1638,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                 className="w-full py-1.5 text-xs text-neutral-300 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer select-none"
               >
                 <Plus className="w-3.5 h-3.5 shrink-0" />
-                <span>상세 메모 · 파트너 정보 추가</span>
+                <span>{lt('상세 메모 · 파트너 정보 추가', 'Add Notes & Partner Info', '詳細メモ・パートナー情報を追加')}</span>
               </button>
             ) : null}
           </div>
@@ -1493,7 +1655,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-medium text-neutral-200 flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
-                    <span>장소명 및 상세 주소 편집</span>
+                    <span>{lt('장소명 및 상세 주소 편집', 'Edit Venue & Address', '場所名・詳細住所を編集')}</span>
                   </span>
 
                   <button
@@ -1501,27 +1663,31 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                     onClick={handleAutoResolveInEditor}
                     disabled={isResolvingLocation}
                     className="h-6 px-2.5 rounded-md bg-white/[0.05] hover:bg-white/[0.10] disabled:opacity-50 border border-white/[0.09] text-[10.5px] text-neutral-200 hover:text-white inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                    title="장소명 또는 주소로 도로명 주소를 자동 검색합니다"
+                    title={lt('장소명 또는 주소로 도로명 주소를 자동 검색합니다', 'Auto-lookup street address by place name or address', '場所名や住所から住所・座標を自動検索します')}
                   >
                     {isResolvingLocation ? (
                       <Loader2 className="w-3 h-3 animate-spin shrink-0" />
                     ) : (
                       <Search className="w-3 h-3 shrink-0" />
                     )}
-                    <span>{isResolvingLocation ? '탐색 중...' : '주소 자동 탐색'}</span>
+                    <span>
+                      {isResolvingLocation
+                        ? lt('탐색 중...', 'Searching...', '検索中...')
+                        : lt('주소 자동 탐색', 'Lookup Address', '住所を自動検索')}
+                    </span>
                   </button>
                 </div>
 
                 <div className="space-y-2.5">
                   <div>
                     <label className="block text-[11px] text-neutral-400 mb-1">
-                      공식 장소명 · 건물 · 층 · 호실
+                      {lt('공식 장소명 · 건물 · 층 · 호실', 'Venue Name · Building · Floor · Room', '場所名・建物・階・部屋番号')}
                     </label>
                     <input
                       type="text"
                       value={locDraft}
                       onChange={(e) => setLocDraft(e.target.value)}
-                      placeholder="예: 아스트라 타워 서관 3층 대회의실"
+                      placeholder={lt('예: 아스트라 타워 서관 3층 대회의실', 'e.g., Grand Hall 3F, West Wing', '例：グランドホール 西館3階 大会議室')}
                       autoFocus
                       className="w-full h-9 px-3 rounded-lg bg-[#0d1017] border border-white/[0.09] text-xs text-neutral-100 placeholder:text-neutral-600 outline-none"
                     />
@@ -1529,13 +1695,13 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
 
                   <div>
                     <label className="block text-[11px] text-neutral-400 mb-1">
-                      상세 도로명 · 지번 주소
+                      {lt('상세 도로명 · 지번 주소', 'Street Address', '詳細住所')}
                     </label>
                     <input
                       type="text"
                       value={addrDraft}
                       onChange={(e) => setAddrDraft(e.target.value)}
-                      placeholder="예: 서울특별시 성동구 에테르대로 142"
+                      placeholder={lt('예: 서울특별시 성동구 에테르대로 142', 'e.g., 142 Main St, Seoul', '例：東京都千代田区丸の内1-1-1')}
                       className="w-full h-9 px-3 rounded-lg bg-[#0d1017] border border-white/[0.09] text-xs text-neutral-100 placeholder:text-neutral-600 outline-none"
                     />
                   </div>
@@ -1544,13 +1710,13 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                     <div>
                       <label className="block text-[11px] text-neutral-400 mb-1 flex items-center gap-1.5">
                         <Phone className="w-3 h-3 text-sky-400 shrink-0" />
-                        <span>장소 대표 유선 전화번호</span>
+                        <span>{lt('장소 대표 유선 전화번호', 'Venue Landline', '代表電話番号')}</span>
                       </label>
                       <input
                         type="tel"
                         value={phoneDraft}
                         onChange={(e) => setPhoneDraft(e.target.value)}
-                        placeholder="예: 02-588-4100"
+                        placeholder={lt('예: 02-588-4100', 'e.g., +82-2-588-4100', '例：03-1234-5678')}
                         className="w-full h-9 px-3 rounded-lg bg-[#0d1017] border border-white/[0.09] text-xs font-mono tabular-nums text-neutral-100 placeholder:text-neutral-600 outline-none"
                       />
                     </div>
@@ -1558,13 +1724,13 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                     <div>
                       <label className="block text-[11px] text-neutral-400 mb-1 flex items-center gap-1.5">
                         <Smartphone className="w-3 h-3 text-emerald-400 shrink-0" />
-                        <span>현장 안내 / 담당자 휴대전화</span>
+                        <span>{lt('현장 안내 / 담당자 휴대전화', 'On-site Mobile Contact', '現場担当者・携帯電話')}</span>
                       </label>
                       <input
                         type="tel"
                         value={mobilePhoneDraft}
                         onChange={(e) => setMobilePhoneDraft(e.target.value)}
-                        placeholder="예: 010-8492-3104"
+                        placeholder={lt('예: 010-8492-3104', 'e.g., +82-10-8492-3104', '例：090-1234-5678')}
                         className="w-full h-9 px-3 rounded-lg bg-[#0d1017] border border-white/[0.09] text-xs font-mono tabular-nums text-neutral-100 placeholder:text-neutral-600 outline-none"
                       />
                     </div>
@@ -1591,13 +1757,13 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                     }}
                     className="h-8 px-3 rounded-lg border border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.06] text-xs text-neutral-300 transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    취소
+                    {lt('취소', 'Cancel', 'キャンセル')}
                   </button>
                   <button
                     type="submit"
                     className="h-8 px-3.5 rounded-lg bg-white text-neutral-950 hover:bg-neutral-200 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    저장
+                    {lt('저장', 'Save', '保存')}
                   </button>
                 </div>
               </form>
@@ -1619,7 +1785,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                 className="w-full py-1.5 text-xs text-neutral-300 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer select-none"
               >
                 <Plus className="w-3.5 h-3.5 shrink-0" />
-                <span>장소명 · 상세 주소 · 연락처 등록</span>
+                <span>{lt('장소명 · 상세 주소 · 연락처 등록', 'Add Location · Address · Contact', '場所名・住所・連絡先を登録')}</span>
               </button>
             ) : null}
           </div>

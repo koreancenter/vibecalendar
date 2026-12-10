@@ -6,6 +6,8 @@ import {
 } from '../shared/recurrenceUtils';
 import { detectBrowserTimeZone, isValidTimeZone } from '../shared/timeZoneUtils';
 import { formatCombinedLocation, hasValidCoordinates } from '../shared/locationUtils';
+import { getActiveLocaleCode, pickLocaleText } from '../i18n/useLocaleText';
+import { formatLocalizedEventCategory } from './eventLocalization';
 
 function formatIcsDateTime(dateStr: string, timeStr?: string, isAllDay = false): string {
   const [y, m, d] = dateStr.split('-');
@@ -30,21 +32,29 @@ function escapeIcsText(str: string): string {
  */
 export function generateIcsContent(
   events: CalendarEventItem[],
-  calName = '바이브 캘린더'
+  calName?: string,
+  locale?: string
 ): string {
+  const activeLocale = getActiveLocaleCode(locale);
+  const resolvedCalName =
+    calName ?? pickLocaleText('바이브 캘린더', 'Vibe Calendar', 'Vibe カレンダー', activeLocale);
   const now = new Date();
   const dtStamp = now.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
   const masterEvents = stripVirtualOccurrences(events);
 
+  const prodLang = activeLocale.toUpperCase();
   const lines: string[] = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Vibe Smart Calendar//KO',
+    `PRODID:-//Vibe Smart Calendar//${prodLang}`,
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    `X-WR-CALNAME:${escapeIcsText(calName)}`,
+    `X-WR-CALNAME:${escapeIcsText(resolvedCalName)}`,
     `X-WR-TIMEZONE:${detectBrowserTimeZone()}`,
   ];
+
+  const checklistTitle = pickLocaleText('체크리스트', 'Checklist', 'チェックリスト', activeLocale);
+  const categoryPrefix = pickLocaleText('분류', 'Category', 'カテゴリ', activeLocale);
 
   for (const ev of masterEvents) {
     const isAllDay = ev.isAllDay || (!ev.startTime && !ev.endTime);
@@ -63,10 +73,13 @@ export function generateIcsContent(
       const checkText = ev.checklist
         .map((c) => `[${c.done ? 'v' : ' '}] ${c.text}`)
         .join('\n');
-      description += `\n\n[체크리스트]\n${checkText}`;
+      description += `\n\n[${checklistTitle}]\n${checkText}`;
     }
-    if (ev.category) {
-      description += `\n[분류: ${ev.category}]`;
+    const localizedCategory = ev.category
+      ? formatLocalizedEventCategory(ev.category, activeLocale)
+      : '';
+    if (localizedCategory) {
+      description += `\n[${categoryPrefix}: ${localizedCategory}]`;
     }
 
     lines.push('BEGIN:VEVENT');
@@ -113,8 +126,8 @@ export function generateIcsContent(
     if (hasValidCoordinates(ev.locationLat, ev.locationLng)) {
       lines.push(`GEO:${ev.locationLat!.toFixed(6)};${ev.locationLng!.toFixed(6)}`);
     }
-    if (ev.category) {
-      lines.push(`CATEGORIES:${escapeIcsText(ev.category)}`);
+    if (localizedCategory) {
+      lines.push(`CATEGORIES:${escapeIcsText(localizedCategory)}`);
     }
     lines.push('STATUS:CONFIRMED');
     lines.push('END:VEVENT');

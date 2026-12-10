@@ -23,6 +23,7 @@ import {
 } from '../shared/scheduleUtils';
 import {
   convertLocalSlotToEventZone,
+  getLocalizedTimeZoneCity,
   getTimeZoneMeta,
   projectEventToViewerTimeZone,
   resolveEventTimeZone,
@@ -44,6 +45,8 @@ import {
   downloadSharePassPng,
   renderSharePassToBlob,
 } from '../utils/shareCardCanvas';
+import { getLocalizedCategory } from '../constants/categories';
+import { useLocaleText } from '../i18n/useLocaleText';
 
 export type ShareModalTarget =
   | { kind: 'event'; event: CalendarEventItem }
@@ -78,6 +81,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
   onLaunchLiveCollab,
   showToast,
 }) => {
+  const { t, lang, lt } = useLocaleText();
   const [shareMode, setShareMode] = useState<'live-crdt' | 'static-pass'>('live-crdt');
   const [theme, setTheme] = useState<ShareCardTheme>('obsidian');
   const [senderNote, setSenderNote] = useState('');
@@ -112,7 +116,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
     if (!target || target.kind !== 'event' || target.event.isAllDay) return [];
     const ev = target.event;
     const sourceTz = resolveEventTimeZone(ev, viewerTimeZone);
-    const projectedEv = projectEventToViewerTimeZone(ev, viewerTimeZone);
+    const projectedEv = projectEventToViewerTimeZone(ev, viewerTimeZone, lang);
     const startMin = timeToMinutes(projectedEv.localStartTime);
     const endMin = timeToMinutes(projectedEv.localEndTime);
     const duration = Math.max(30, endMin > startMin ? endMin - startMin : 60);
@@ -122,7 +126,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
         date: ev.date,
         startTime: ev.startTime,
         endTime: ev.endTime,
-        label: '1순위 제안',
+        label: lt('1순위 제안', '1st Choice', '第1候補'),
       },
     ];
 
@@ -134,7 +138,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
       const checkLocalDate =
         dayOffset === 0 ? projectedEv.localDate : addDays(projectedEv.localDate, dayOffset);
       const dayEvents = projectedPool.filter((other) => other.date === checkLocalDate);
-      const gaps = calculateFreeTimeSlots(dayEvents, duration);
+      const gaps = calculateFreeTimeSlots(dayEvents, duration, lang);
 
       for (const gap of gaps) {
         const gStart = timeToMinutes(gap.startTime);
@@ -164,7 +168,10 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
               date: inSource.date,
               startTime: inSource.startTime,
               endTime: inSource.endTime,
-              label: dayOffset === 0 ? '당일 대안' : '익일 대안',
+              label:
+                dayOffset === 0
+                  ? lt('당일 대안', 'Same-day Alt', '当日代替')
+                  : lt('익일 대안', 'Next-day Alt', '翌日代替'),
             });
           }
         }
@@ -172,7 +179,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
     }
 
     return results;
-  }, [target, events, viewerTimeZone]);
+  }, [target, events, viewerTimeZone, lang, lt]);
 
   const payload = useMemo<SharedPassPayload | null>(() => {
     if (!target) return null;
@@ -228,28 +235,47 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
       ? Boolean(target.event.checklist && target.event.checklist.length > 0)
       : false;
 
+  const passSuffix = lt('브리핑패스', 'BriefingPass', 'ブリーフィングパス');
   const baseFilename =
     payload.kind === 'event' && payload.event
-      ? `${payload.event.date}_${payload.event.title}_브리핑패스`
+      ? `${payload.event.date}_${payload.event.title}_${passSuffix}`
       : payload.project
-      ? `${payload.project.name}_일정브리핑`
-      : '브리핑패스';
+      ? `${payload.project.name}_${lt('일정브리핑', 'ScheduleBriefing', '予定ブリーフィング')}`
+      : passSuffix;
 
   const handleCopyCardImage = async () => {
     if (busyAction) return;
     setBusyAction('image');
     try {
-      const blob = await renderSharePassToBlob(payload, theme);
+      const blob = await renderSharePassToBlob(payload, theme, lang);
       const copied = await copySharePassImageToClipboard(blob);
       if (copied) {
         markCopied('image');
-        showToast('브리핑 카드 이미지를 복사했습니다. 카카오톡이나 메시지에 바로 붙여넣으세요.');
+        showToast(
+          lt(
+            '브리핑 카드 이미지를 복사했습니다. 카카오톡이나 메시지에 바로 붙여넣으세요.',
+            'Briefing card image copied. Paste it directly into your messenger.',
+            'ブリーフィングカード画像をコピーしました。メッセージアプリにそのまま貼り付けできます。'
+          )
+        );
       } else {
         downloadSharePassPng(blob, baseFilename);
-        showToast('클립보드 이미지 제한 환경이어서 고해상도 PNG 파일로 저장했습니다.');
+        showToast(
+          lt(
+            '클립보드 이미지 제한 환경이어서 고해상도 PNG 파일로 저장했습니다.',
+            'Clipboard image copy is restricted here, so a high-res PNG was downloaded instead.',
+            'クリップボード画像コピーが制限されているため、高解像度PNGファイルとして保存しました。'
+          )
+        );
       }
     } catch {
-      showToast('브리핑 카드 이미지 생성 중 오류가 발생했습니다.');
+      showToast(
+        lt(
+          '브리핑 카드 이미지 생성 중 오류가 발생했습니다.',
+          'Failed to generate briefing card image.',
+          'ブリーフィングカード画像の生成中にエラーが発生しました。'
+        )
+      );
     } finally {
       setBusyAction(null);
     }
@@ -259,11 +285,23 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
     if (busyAction) return;
     setBusyAction('download');
     try {
-      const blob = await renderSharePassToBlob(payload, theme);
+      const blob = await renderSharePassToBlob(payload, theme, lang);
       downloadSharePassPng(blob, baseFilename);
-      showToast('고해상도 브리핑 카드 PNG 파일을 저장했습니다.');
+      showToast(
+        lt(
+          '고해상도 브리핑 카드 PNG 파일을 저장했습니다.',
+          'High-res briefing card PNG saved.',
+          '高解像度ブリーフィングカードPNGファイルを保存しました。'
+        )
+      );
     } catch {
-      showToast('PNG 파일 저장에 실패했습니다.');
+      showToast(
+        lt(
+          'PNG 파일 저장에 실패했습니다.',
+          'Failed to save PNG file.',
+          'PNGファイルの保存に失敗しました。'
+        )
+      );
     } finally {
       setBusyAction(null);
     }
@@ -277,9 +315,17 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
       const url = buildSharePassUrl(token);
       await navigator.clipboard.writeText(url);
       markCopied('link');
-      showToast('수신자 전용 브리핑 패스 링크를 복사했습니다.');
+      showToast(
+        lt(
+          '수신자 전용 브리핑 패스 링크를 복사했습니다.',
+          'Briefing pass share link copied.',
+          '受信者専用ブリーフィングパスリンクをコピーしました。'
+        )
+      );
     } catch {
-      showToast('링크 복사에 실패했습니다.');
+      showToast(
+        lt('링크 복사에 실패했습니다.', 'Failed to copy link.', 'リンクのコピーに失敗しました。')
+      );
     } finally {
       setBusyAction(null);
     }
@@ -291,12 +337,20 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
     try {
       const token = await encodeSharePayload(payload);
       const url = buildSharePassUrl(token);
-      const text = formatPassPlainText(payload, url);
+      const text = formatPassPlainText(payload, url, lang);
       await navigator.clipboard.writeText(text);
       markCopied('text');
-      showToast('브리핑 요약 문구와 전용 링크를 함께 복사했습니다.');
+      showToast(
+        lt(
+          '브리핑 요약 문구와 전용 링크를 함께 복사했습니다.',
+          'Briefing summary text and link copied.',
+          'ブリーフィング要約文と専用リンクをコピーしました。'
+        )
+      );
     } catch {
-      showToast('문구 복사에 실패했습니다.');
+      showToast(
+        lt('문구 복사에 실패했습니다.', 'Failed to copy text.', 'テキストのコピーに失敗しました。')
+      );
     } finally {
       setBusyAction(null);
     }
@@ -307,15 +361,15 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
     setBusyAction('native');
     try {
       const [blob, token] = await Promise.all([
-        renderSharePassToBlob(payload, theme),
+        renderSharePassToBlob(payload, theme, lang),
         encodeSharePayload(payload),
       ]);
       const url = buildSharePassUrl(token);
       const title =
         payload.kind === 'event' && payload.event
           ? payload.event.title
-          : payload.project?.name || '일정 브리핑 패스';
-      const text = formatPassPlainText(payload);
+          : payload.project?.name || lt('일정 브리핑 패스', 'Schedule Briefing Pass', '予定ブリーフィングパス');
+      const text = formatPassPlainText(payload, undefined, lang);
       const file = new File([blob], `${baseFilename}.png`, { type: 'image/png' });
 
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -336,7 +390,13 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
       if (err instanceof DOMException && err.name === 'AbortError') {
         // 사용자가 공유 시트를 닫은 경우 무시
       } else {
-        showToast('기기 공유 시트를 열지 못했습니다. 이미지 복사나 링크 복사를 이용해 주세요.');
+        showToast(
+          lt(
+            '기기 공유 시트를 열지 못했습니다. 이미지 복사나 링크 복사를 이용해 주세요.',
+            'Could not open system share sheet. Try copying the image or link instead.',
+            'デバイスの共有シートを開けませんでした。画像コピーまたはリンクコピーをご利用ください。'
+          )
+        );
       }
     } finally {
       setBusyAction(null);
@@ -368,11 +428,17 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
               id="share-pass-modal-title"
               className="text-sm font-semibold text-white tracking-tight truncate"
             >
-              {payload.kind === 'event' ? '일정 브리핑 패스 공유' : '프로젝트 일정표 패스 공유'}
+              {payload.kind === 'event'
+                ? lt('일정 브리핑 패스 공유', 'Share Event Briefing Pass', '予定ブリーフィングパス共有')
+                : lt('프로젝트 일정표 패스 공유', 'Share Project Schedule Pass', 'プロジェクト予定表パス共有')}
             </h3>
             <HelpTooltip
-              title="서버리스 종단간 암호화(E2EE) 패스"
-              content="외부 수신자의 회원가입이나 로그인 없이, URL 해시 파편(#sk=)을 통해 브라우저 간 종단간 암호화(AES-256-GCM)로 안전하게 단방향 공유됩니다."
+              title={lt('서버리스 종단간 암호화(E2EE) 패스', 'Serverless E2EE Briefing Pass', 'サーバーレスE2EE暗号化パス')}
+              content={lt(
+                '외부 수신자의 회원가입이나 로그인 없이, URL 해시 파편(#sk=)을 통해 브라우저 간 종단간 암호화(AES-256-GCM)로 안전하게 단방향 공유됩니다.',
+                'Shared securely between browsers using AES-256-GCM via the URL hash (#sk=) without requiring recipients to sign in.',
+                '外部受信者の登録やログインなしで、URLハッシュ(#sk=)を通じてAES-256-GCMによる安全な暗号化共有を行います。'
+              )}
               align="left"
               placement="bottom"
             />
@@ -382,7 +448,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
             type="button"
             onClick={onClose}
             className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer shrink-0"
-            title="닫기"
+            title={lt('닫기', 'Close', '閉じる')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -407,6 +473,8 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                 (() => {
                   const ev = payload.event;
                   const tzMeta = getTimeZoneMeta(ev.timeZone);
+                  const catLabel = getLocalizedCategory(ev.category, t);
+                  const cityLabel = getLocalizedTimeZoneCity(tzMeta, lang);
                   return (
                     <div className="space-y-4">
                       {/* 킥커 & 타이틀 */}
@@ -417,8 +485,8 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                           }`}
                         >
                           {ev.projectName
-                            ? `${ev.projectName} · ${ev.category}`
-                            : `일정 브리핑 패스 · ${ev.category}`}
+                            ? `${ev.projectName} · ${catLabel}`
+                            : `${lt('일정 브리핑 패스', 'Event Briefing Pass', '予定ブリーフィングパス')} · ${catLabel}`}
                         </p>
                         <h4
                           className={`mt-1.5 text-lg sm:text-xl font-bold leading-snug break-words [text-wrap:balance] ${
@@ -444,10 +512,10 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                               isEditorial ? 'text-slate-500' : 'text-neutral-400'
                             }`}
                           >
-                            일자
+                            {lt('일자', 'DATE', '日付')}
                           </span>
                           <span className="mt-0.5 block text-sm font-mono font-semibold tabular-nums">
-                            {formatKoreanDateWithDay(ev.date, false)}
+                            {formatKoreanDateWithDay(ev.date, false, lang)}
                           </span>
                         </div>
                         <div>
@@ -456,11 +524,11 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                               isEditorial ? 'text-slate-500' : 'text-neutral-400'
                             }`}
                           >
-                            시간 · 기준 시간대
+                            {lt('시간 · 기준 시간대', 'TIME · TIME ZONE', '時刻・タイムゾーン')}
                           </span>
                           <span className="mt-0.5 block text-sm font-mono font-semibold tabular-nums">
                             {ev.isAllDay
-                              ? '종일 일정'
+                              ? lt('종일 일정', 'All Day', '終日')
                               : `${ev.startTime} – ${ev.endTime} ${tzMeta.shortCode}`}
                           </span>
                           {!ev.isAllDay && (
@@ -469,7 +537,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                                 isEditorial ? 'text-slate-500' : 'text-neutral-500'
                               }`}
                             >
-                              {tzMeta.cityKo} 현지 시각 기준
+                              {lt(`${cityLabel} 현지 시각 기준`, `${cityLabel} local time`, `${cityLabel} 現地時刻基準`)}
                             </span>
                           )}
                         </div>
@@ -487,7 +555,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                               isEditorial ? 'text-slate-500' : 'text-neutral-400'
                             }`}
                           >
-                            장소 · 상세 주소
+                            {lt('장소 · 상세 주소', 'LOCATION · ADDRESS', '場所・詳細住所')}
                           </span>
                           <div className="mt-1 flex items-start gap-1.5">
                             <MapPin
@@ -529,7 +597,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                               isEditorial ? 'text-slate-500' : 'text-neutral-400'
                             }`}
                           >
-                            전달 사항
+                            {lt('전달 사항', 'NOTE', '連絡事項')}
                           </span>
                           <p className="text-xs sm:text-[13px] leading-relaxed break-words">
                             {payload.senderNote}
@@ -549,7 +617,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                               isEditorial ? 'text-slate-500' : 'text-neutral-400'
                             }`}
                           >
-                            상세 메모
+                            {lt('상세 메모', 'NOTES', '詳細メモ')}
                           </span>
                           <p
                             className={`text-xs whitespace-pre-wrap leading-relaxed line-clamp-4 ${
@@ -573,7 +641,11 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                               isEditorial ? 'text-slate-500' : 'text-neutral-400'
                             }`}
                           >
-                            체크리스트 · {ev.checklist.length}건
+                            {lt(
+                              `체크리스트 · ${ev.checklist.length}건`,
+                              `CHECKLIST · ${ev.checklist.length}`,
+                              `チェックリスト · ${ev.checklist.length}件`
+                            )}
                           </span>
                           {ev.checklist.slice(0, 4).map((item) => (
                             <div key={item.id} className="flex items-center gap-2 text-xs">
@@ -607,7 +679,11 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                               isEditorial ? 'text-slate-400' : 'text-neutral-400'
                             }`}
                           >
-                            후보 시간 제안 · {ev.proposedSlots.length}개 옵션
+                            {lt(
+                              `후보 시간 제안 · ${ev.proposedSlots.length}개 옵션`,
+                              `Proposed Times · ${ev.proposedSlots.length} options`,
+                              `候補日時 · ${ev.proposedSlots.length}件`
+                            )}
                           </span>
                           <div className="space-y-1">
                             {ev.proposedSlots.map((slot, idx) => (
@@ -644,8 +720,12 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                             : 'border-white/[0.07] text-neutral-500'
                         }`}
                       >
-                        <span>바이브 캘린더 · 브리핑 패스</span>
-                        <span className="font-mono tabular-nums">발행 {payload.issuedAt}</span>
+                        <span>
+                          {lt('바이브 캘린더 · 브리핑 패스', 'Vibe Calendar · Briefing Pass', 'バイブカレンダー · ブリーフィングパス')}
+                        </span>
+                        <span className="font-mono tabular-nums">
+                          {lt(`발행 ${payload.issuedAt}`, `Issued ${payload.issuedAt}`, `発行 ${payload.issuedAt}`)}
+                        </span>
                       </div>
                     </div>
                   );
@@ -658,7 +738,11 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                         isEditorial ? 'text-slate-500' : 'text-neutral-400'
                       }`}
                     >
-                      {['프로젝트 일정 브리핑', payload.project.clientOrOrg, payload.project.code]
+                      {[
+                        lt('프로젝트 일정 브리핑', 'Project Schedule Briefing', 'プロジェクト予定ブリーフィング'),
+                        payload.project.clientOrOrg,
+                        payload.project.code,
+                      ]
                         .filter(Boolean)
                         .join(' · ')}
                     </p>
@@ -675,10 +759,16 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                       }`}
                     >
                       {payload.project.startDate || payload.project.endDate
-                        ? `${payload.project.startDate || '미정'} – ${
-                            payload.project.endDate || '미정'
-                          } · 총 ${payload.project.events.length}건`
-                        : `전체 일정 ${payload.project.events.length}건`}
+                        ? lt(
+                            `${payload.project.startDate || '미정'} – ${payload.project.endDate || '미정'} · 총 ${payload.project.events.length}건`,
+                            `${payload.project.startDate || 'TBD'} – ${payload.project.endDate || 'TBD'} · ${payload.project.events.length} events`,
+                            `${payload.project.startDate || '未定'} – ${payload.project.endDate || '未定'} · 全${payload.project.events.length}件`
+                          )
+                        : lt(
+                            `전체 일정 ${payload.project.events.length}건`,
+                            `Total ${payload.project.events.length} events`,
+                            `全予定 ${payload.project.events.length}件`
+                          )}
                     </p>
                   </div>
 
@@ -695,7 +785,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                           isEditorial ? 'text-slate-500' : 'text-neutral-400'
                         }`}
                       >
-                        전달 사항
+                        {lt('전달 사항', 'NOTE', '連絡事項')}
                       </span>
                       <p className="text-xs leading-relaxed break-words">{payload.senderNote}</p>
                     </div>
@@ -713,7 +803,9 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                     }`}
                   >
                     {payload.project.events.length === 0 ? (
-                      <p className="py-4 text-xs text-neutral-500">공유할 일정이 없습니다.</p>
+                      <p className="py-4 text-xs text-neutral-500">
+                        {lt('공유할 일정이 없습니다.', 'No events to share.', '共有する予定がありません。')}
+                      </p>
                     ) : (
                       payload.project.events.slice(0, 5).map((ev) => {
                         const tzMeta = getTimeZoneMeta(ev.timeZone);
@@ -728,7 +820,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                               }`}
                             >
                               {ev.date.slice(5).replace('-', '.')}{' '}
-                              {ev.isAllDay ? '종일' : `${ev.startTime} ${tzMeta.shortCode}`}
+                              {ev.isAllDay ? lt('종일', 'All Day', '終日') : `${ev.startTime} ${tzMeta.shortCode}`}
                             </span>
                             <div className="min-w-0 flex-1">
                               <p className="font-semibold truncate">{ev.title}</p>
@@ -754,7 +846,11 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                         isEditorial ? 'text-slate-500' : 'text-neutral-400'
                       }`}
                     >
-                      외 {payload.project.events.length - 5}건 일정 포함
+                      {lt(
+                        `외 ${payload.project.events.length - 5}건 일정 포함`,
+                        `+${payload.project.events.length - 5} more events included`,
+                        `他 ${payload.project.events.length - 5}件の予定を含む`
+                      )}
                     </p>
                   )}
 
@@ -765,8 +861,12 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                         : 'border-white/[0.07] text-neutral-500'
                     }`}
                   >
-                    <span>바이브 캘린더 · 브리핑 패스</span>
-                    <span className="font-mono tabular-nums">발행 {payload.issuedAt}</span>
+                    <span>
+                      {lt('바이브 캘린더 · 브리핑 패스', 'Vibe Calendar · Briefing Pass', 'バイブカレンダー · ブリーフィングパス')}
+                    </span>
+                    <span className="font-mono tabular-nums">
+                      {lt(`발행 ${payload.issuedAt}`, `Issued ${payload.issuedAt}`, `発行 ${payload.issuedAt}`)}
+                    </span>
                   </div>
                 </div>
               ) : null}
@@ -780,9 +880,13 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
               {onLaunchE2eeSharePass && (
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-[11px] font-semibold text-neutral-400">공유 모드</span>
+                    <span className="text-[11px] font-semibold text-neutral-400">
+                      {lt('공유 모드', 'Share Mode', '共有モード')}
+                    </span>
                     <span className="text-[10.5px] text-neutral-500 font-mono">
-                      {shareMode === 'live-crdt' ? 'E2EE 실시간 협업' : '정적 스냅샷'}
+                      {shareMode === 'live-crdt'
+                        ? lt('E2EE 실시간 협업', 'E2EE Live Collab', 'E2EE ライブ共同')
+                        : lt('정적 스냅샷', 'Static Snapshot', '静的スナップショット')}
                     </span>
                   </div>
                   <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#141722] border border-white/[0.07]">
@@ -796,7 +900,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                       }`}
                     >
                       <Lock className="w-3.5 h-3.5" />
-                      <span>실시간 공동편집</span>
+                      <span>{lt('실시간 공동편집', 'Live Co-Edit', 'リアルタイム共同編集')}</span>
                     </button>
                     <button
                       type="button"
@@ -808,7 +912,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                       }`}
                     >
                       <Share2 className="w-3.5 h-3.5" />
-                      <span>정적 브리핑 카드</span>
+                      <span>{lt('정적 브리핑 카드', 'Static Card', '静的カード')}</span>
                     </button>
                   </div>
                 </div>
@@ -816,7 +920,9 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
 
               {/* 2. 패스 스킨 테마 (인라인 토글) */}
               <div className="flex items-center justify-between text-xs pt-0.5">
-                <span className="text-[11px] font-medium text-neutral-400">디자인 스킨</span>
+                <span className="text-[11px] font-medium text-neutral-400">
+                  {lt('디자인 스킨', 'Card Skin', 'デザインスキン')}
+                </span>
                 <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-[#141722] border border-white/[0.06]">
                   <button
                     type="button"
@@ -827,7 +933,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                         : 'text-neutral-400 hover:text-neutral-200'
                     }`}
                   >
-                    옵시디언 다크
+                    {lt('옵시디언 다크', 'Obsidian Dark', 'オブシディアンダーク')}
                   </button>
                   <button
                     type="button"
@@ -838,7 +944,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                         : 'text-neutral-400 hover:text-neutral-200'
                     }`}
                   >
-                    화이트 페이퍼
+                    {lt('화이트 페이퍼', 'White Paper', 'ホワイトペーパー')}
                   </button>
                 </div>
               </div>
@@ -850,8 +956,8 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                   className="text-[11px] font-medium text-neutral-400 block"
                 >
                   {shareMode === 'live-crdt'
-                    ? '초기 공동 메모 (참여자 실시간 동기화)'
-                    : '전달 사항 (카드 내 표시)'}
+                    ? lt('초기 공동 메모 (참여자 실시간 동기화)', 'Initial Shared Note (Synced in real time)', '初期共有メモ (参加者間で即時同期)')
+                    : lt('전달 사항 (카드 내 표시)', 'Message (Displayed on card)', '連絡事項 (カード内に表示)')}
                 </label>
                 <div className="relative">
                   <input
@@ -862,8 +968,16 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                     onChange={(e) => setSenderNote(e.target.value)}
                     placeholder={
                       shareMode === 'live-crdt'
-                        ? '예: 정문 회전교차로 앞 비상등 대기 부탁드립니다'
-                        : '수신자에게 전달할 메모를 입력하세요'
+                        ? lt(
+                            '예: 정문 회전교차로 앞 비상등 대기 부탁드립니다',
+                            'e.g. Meet at the main entrance lobby 10 mins early',
+                            '例: 正面玄関ロビーにて10分前集合をお願いします'
+                          )
+                        : lt(
+                            '수신자에게 전달할 메모를 입력하세요',
+                            'Enter a note for recipients',
+                            '受信者へのメモを入力してください'
+                          )
                     }
                     className="w-full h-8.5 px-3 pr-7 rounded-xl bg-[#141722] border border-white/[0.08] text-xs text-white placeholder:text-neutral-500 outline-none"
                   />
@@ -872,7 +986,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                       type="button"
                       onClick={() => setSenderNote('')}
                       className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-neutral-500 hover:text-neutral-200 cursor-pointer"
-                      title="입력 지우기"
+                      title={lt('입력 지우기', 'Clear', 'クリア')}
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -883,7 +997,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
               {/* 4. 공개 항목 (미니멀 칩 토글 버튼) */}
               <div className="space-y-1.5">
                 <span className="text-[11px] font-medium text-neutral-400 block">
-                  공개 항목 포함
+                  {lt('공개 항목 포함', 'Include Details', '公開項目')}
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {target.kind === 'event' ? (
@@ -901,7 +1015,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                           <Check
                             className={`w-3 h-3 ${includeMemo ? 'text-emerald-400' : 'opacity-0'}`}
                           />
-                          <span>상세 메모</span>
+                          <span>{lt('상세 메모', 'Detailed Notes', '詳細メモ')}</span>
                         </button>
                       )}
                       {hasEventChecklist && (
@@ -919,7 +1033,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                               includeChecklist ? 'text-emerald-400' : 'opacity-0'
                             }`}
                           />
-                          <span>체크리스트</span>
+                          <span>{lt('체크리스트', 'Checklist', 'チェックリスト')}</span>
                         </button>
                       )}
                       {!target.event.isAllDay && candidateProposedSlots.length > 0 && (
@@ -937,7 +1051,13 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                               includeProposedSlots ? 'text-emerald-400' : 'opacity-0'
                             }`}
                           />
-                          <span>후보 시간 ({candidateProposedSlots.length}개)</span>
+                          <span>
+                            {lt(
+                              `후보 시간 (${candidateProposedSlots.length}개)`,
+                              `Proposed Times (${candidateProposedSlots.length})`,
+                              `候補日時 (${candidateProposedSlots.length}件)`
+                            )}
+                          </span>
                         </button>
                       )}
                     </>
@@ -956,7 +1076,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                           includeCompleted ? 'text-emerald-400' : 'opacity-0'
                         }`}
                       />
-                      <span>완료된 일정 포함</span>
+                      <span>{lt('완료된 일정 포함', 'Include Completed', '完了済みの予定を含む')}</span>
                     </button>
                   )}
                 </div>
@@ -967,8 +1087,16 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                 <Lock className="w-3 h-3 text-emerald-400/90 shrink-0" />
                 <span>
                   {shareMode === 'live-crdt'
-                    ? 'Yjs CRDT 종단간 암호화: 마스터 키(#sk)는 서버로 전송되지 않습니다.'
-                    : '불변 암호화 패스: 선택된 항목만 안전하게 전달됩니다.'}
+                    ? lt(
+                        'Yjs CRDT 종단간 암호화: 마스터 키(#sk)는 서버로 전송되지 않습니다.',
+                        'Yjs CRDT E2EE: Master key (#sk) is never sent to the server.',
+                        'Yjs CRDT E2EE暗号化: マスターキー(#sk)はサーバーへ送信されません。'
+                      )
+                    : lt(
+                        '불변 암호화 패스: 선택된 항목만 안전하게 전달됩니다.',
+                        'Immutable encrypted pass: Only selected fields are shared.',
+                        '不変暗号化パス: 選択された項目のみ安全に共有されます。'
+                      )}
                 </span>
               </div>
             </div>
@@ -995,8 +1123,8 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                     <Lock className="w-4 h-4 shrink-0" />
                     <span>
                       {busyAction === 'e2ee-crdt'
-                        ? 'CRDT 암호화 스페이스 생성 중...'
-                        : '실시간 E2EE 협업 개설 · 링크 복사'}
+                        ? lt('CRDT 암호화 스페이스 생성 중...', 'Creating encrypted CRDT space...', 'CRDT暗号化スペース作成中...')
+                        : lt('실시간 E2EE 협업 개설 · 링크 복사', 'Launch Live E2EE Collab · Copy Link', 'リアルタイムE2EE共同編集を開設・コピー')}
                     </span>
                   </button>
 
@@ -1007,14 +1135,18 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                       onClick={handleCopyCardImage}
                       disabled={Boolean(busyAction)}
                       className="h-9 sm:h-8.5 px-1.5 sm:px-2 min-w-0 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.07] text-neutral-300 hover:text-white text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                      title="카드 이미지 복사 (메신저 바로 붙여넣기)"
+                      title={lt('카드 이미지 복사 (메신저 바로 붙여넣기)', 'Copy card image (paste into chat)', 'カード画像をコピー (チャットへ貼り付け)')}
                     >
                       {copiedAction === 'image' ? (
                         <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                       ) : (
                         <Copy className="w-3.5 h-3.5 shrink-0" />
                       )}
-                      <span className="truncate">{copiedAction === 'image' ? '복사됨' : '이미지 복사'}</span>
+                      <span className="truncate">
+                        {copiedAction === 'image'
+                          ? lt('복사됨', 'Copied', 'コピー済み')
+                          : lt('이미지 복사', 'Copy Image', '画像コピー')}
+                      </span>
                     </button>
 
                     <button
@@ -1022,10 +1154,10 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                       onClick={() => onPreviewStandalone(payload)}
                       disabled={Boolean(busyAction)}
                       className="h-9 sm:h-8.5 px-1.5 sm:px-2 min-w-0 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.07] text-neutral-300 hover:text-white text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                      title="수신자 화면 미리보기"
+                      title={lt('수신자 화면 미리보기', 'Preview recipient view', '受信者画面をプレビュー')}
                     >
                       <Eye className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">미리보기</span>
+                      <span className="truncate">{lt('미리보기', 'Preview', 'プレビュー')}</span>
                     </button>
 
                     {onLaunchLiveCollab ? (
@@ -1042,10 +1174,10 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                         }}
                         disabled={Boolean(busyAction)}
                         className="h-9 sm:h-8.5 px-1.5 sm:px-2 min-w-0 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/25 text-indigo-300 hover:text-white text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
-                        title="시간대 투표 전용 룸 개설"
+                        title={lt('시간대 투표 전용 룸 개설', 'Open time poll room', '時間調整投票ルームを開設')}
                       >
                         <Users className="w-3.5 h-3.5 text-indigo-300 shrink-0" />
-                        <span className="truncate">시간대 투표</span>
+                        <span className="truncate">{lt('시간대 투표', 'Time Poll', '時間調整')}</span>
                       </button>
                     ) : (
                       <button
@@ -1055,7 +1187,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                         className="h-9 sm:h-8.5 px-1.5 sm:px-2 min-w-0 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.07] text-neutral-300 hover:text-white text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                       >
                         <Download className="w-3.5 h-3.5 shrink-0" />
-                        <span className="truncate">PNG 저장</span>
+                        <span className="truncate">{lt('PNG 저장', 'Save PNG', 'PNG保存')}</span>
                       </button>
                     )}
                   </div>
@@ -1072,12 +1204,12 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                     {copiedAction === 'image' ? (
                       <>
                         <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-                        <span>카드 이미지 복사됨 (메신저 붙여넣기)</span>
+                        <span>{lt('카드 이미지 복사됨 (메신저 붙여넣기)', 'Card Image Copied (Paste in Chat)', 'カード画像をコピー済み (貼り付け可能)')}</span>
                       </>
                     ) : (
                       <>
                         <Copy className="w-4 h-4 shrink-0" />
-                        <span>카드 이미지 복사 (메신저 바로 전송)</span>
+                        <span>{lt('카드 이미지 복사 (메신저 바로 전송)', 'Copy Card Image (Send in Chat)', 'カード画像をコピー (チャット送信)')}</span>
                       </>
                     )}
                   </button>
@@ -1095,7 +1227,9 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                       ) : (
                         <Link2 className="w-3.5 h-3.5 shrink-0" />
                       )}
-                      <span className="truncate">{copiedAction === 'link' ? '복사됨' : '링크 복사'}</span>
+                      <span className="truncate">
+                        {copiedAction === 'link' ? lt('복사됨', 'Copied', 'コピー済み') : lt('링크 복사', 'Copy Link', 'リンクコピー')}
+                      </span>
                     </button>
 
                     <button
@@ -1105,7 +1239,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                       className="h-9 sm:h-8.5 px-1.5 sm:px-2 min-w-0 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.07] text-neutral-300 hover:text-white text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <Download className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">PNG 저장</span>
+                      <span className="truncate">{lt('PNG 저장', 'Save PNG', 'PNG保存')}</span>
                     </button>
 
                     <button
@@ -1115,7 +1249,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                       className="h-9 sm:h-8.5 px-1.5 sm:px-2 min-w-0 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.07] text-neutral-300 hover:text-white text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <Eye className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">미리보기</span>
+                      <span className="truncate">{lt('미리보기', 'Preview', 'プレビュー')}</span>
                     </button>
                   </div>
 
@@ -1127,7 +1261,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                       className="w-full h-8 px-3 rounded-lg bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.06] text-neutral-400 hover:text-neutral-200 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <Share2 className="w-3.5 h-3.5 shrink-0" />
-                      <span>기기 공유 시트 열기</span>
+                      <span>{lt('기기 공유 시트 열기', 'Open Device Share Sheet', '共有シートを開く')}</span>
                     </button>
                   )}
                 </>

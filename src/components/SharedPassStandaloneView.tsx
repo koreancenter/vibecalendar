@@ -17,6 +17,7 @@ import { formatKoreanDateWithDay } from '../shared/dateUtils';
 import { buildLocationSearchQuery } from '../shared/locationUtils';
 import {
   detectBrowserTimeZone,
+  getLocalizedTimeZoneCity,
   getTimeZoneMeta,
   projectEventToViewerTimeZone,
 } from '../shared/timeZoneUtils';
@@ -33,6 +34,8 @@ import {
   SharedPassPayload,
   sharedEventToCalendarItem,
 } from '../utils/shareCodec';
+import { getLocalizedCategory } from '../constants/categories';
+import { useLocaleText } from '../i18n/useLocaleText';
 
 interface SharedPassStandaloneViewProps {
   payload: SharedPassPayload;
@@ -49,6 +52,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
   onUpgradeToLiveE2eeWorkspace,
   onExit,
 }) => {
+  const { t, lang, lt } = useLocaleText();
   const [theme, setTheme] = useState<ShareCardTheme>(payload.theme || 'obsidian');
   const [isUpgradingToLive, setIsUpgradingToLive] = useState(false);
 
@@ -115,7 +119,11 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
     const idx = Math.min(selectedProposalIdx, ev.proposedSlots.length - 1);
     const slot = ev.proposedSlots[idx];
     const tzMeta = getTimeZoneMeta(ev.timeZone);
-    const reply = `[일정 확정 회신] '${ev.title}' 일정은 후보 ${idx + 1} (${slot.date} ${slot.startTime}–${slot.endTime} ${tzMeta.shortCode}) 시간대로 참석 가능합니다.`;
+    const reply = lt(
+      `[일정 확정 회신] '${ev.title}' 일정은 후보 ${idx + 1} (${slot.date} ${slot.startTime}–${slot.endTime} ${tzMeta.shortCode}) 시간대로 참석 가능합니다.`,
+      `[Schedule Confirmation] For '${ev.title}', Option ${idx + 1} (${slot.date} ${slot.startTime}–${slot.endTime} ${tzMeta.shortCode}) works for me.`,
+      `[日程確定返信] 「${ev.title}」は候補 ${idx + 1} (${slot.date} ${slot.startTime}–${slot.endTime} ${tzMeta.shortCode}) で参加可能です。`
+    );
     try {
       await navigator.clipboard.writeText(reply);
       setCopiedSlotReply(true);
@@ -129,18 +137,22 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
     if (!payload.project) return;
     const items = payload.project.events.map(sharedEventToCalendarItem);
     const ics = generateIcsContent(items, payload.project.name);
-    downloadIcsFile(`${payload.project.name}_일정표.ics`, ics);
+    downloadIcsFile(
+      `${payload.project.name}_${lt('일정표', 'Schedule', '予定表')}.ics`,
+      ics
+    );
   };
 
   const handleDownloadPassPng = async () => {
     if (downloadingPng) return;
     setDownloadingPng(true);
     try {
-      const blob = await renderSharePassToBlob(payload, theme);
+      const blob = await renderSharePassToBlob(payload, theme, lang);
+      const passSuffix = lt('브리핑패스', 'BriefingPass', 'ブリーフィングパス');
       const name =
         payload.kind === 'event' && payload.event
-          ? `${payload.event.date}_${payload.event.title}_브리핑패스`
-          : `${payload.project?.name || '프로젝트'}_브리핑패스`;
+          ? `${payload.event.date}_${payload.event.title}_${passSuffix}`
+          : `${payload.project?.name || lt('프로젝트', 'Project', 'プロジェクト')}_${passSuffix}`;
       downloadSharePassPng(blob, name);
     } finally {
       setDownloadingPng(false);
@@ -151,7 +163,8 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
     try {
       const text = formatPassPlainText(
         payload,
-        typeof window !== 'undefined' ? window.location.href : undefined
+        typeof window !== 'undefined' ? window.location.href : undefined,
+        lang
       );
       await navigator.clipboard.writeText(text);
       setCopiedText(true);
@@ -176,7 +189,9 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
         }`}
       >
         <div className="flex items-center gap-2 whitespace-nowrap min-w-0">
-          <span className="text-sm font-semibold tracking-tight truncate">바이브 캘린더</span>
+          <span className="text-sm font-semibold tracking-tight truncate">
+            {lt('바이브 캘린더', 'Vibe Calendar', 'バイブカレンダー')}
+          </span>
           <span
             aria-hidden="true"
             className={`hidden sm:inline ${isEditorial ? 'text-slate-300' : 'text-neutral-600'}`}
@@ -188,7 +203,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
               isEditorial ? 'text-slate-500' : 'text-neutral-400'
             }`}
           >
-            일정 브리핑 패스
+            {lt('일정 브리핑 패스', 'Event Briefing Pass', '予定ブリーフィングパス')}
           </span>
         </div>
 
@@ -210,7 +225,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                   : 'text-slate-500 hover:text-slate-900'
               }`}
             >
-              다크
+              {lt('다크', 'Dark', 'ダーク')}
             </button>
             <button
               type="button"
@@ -221,7 +236,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                   : 'text-neutral-400 hover:text-white'
               }`}
             >
-              화이트
+              {lt('화이트', 'Light', 'ライト')}
             </button>
           </div>
 
@@ -245,9 +260,11 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
               }`}
             >
               <Lock className="w-3.5 h-3.5 shrink-0" />
-              <span className="sm:hidden">{isUpgradingToLive ? '전환 중...' : 'E2EE'}</span>
+              <span className="sm:hidden">{isUpgradingToLive ? lt('전환 중...', 'Switching...', '切替中...') : 'E2EE'}</span>
               <span className="hidden sm:inline">
-                {isUpgradingToLive ? 'E2EE 전환 중...' : '실시간 E2EE 공동편집 전환'}
+                {isUpgradingToLive
+                  ? lt('E2EE 전환 중...', 'Upgrading to E2EE...', 'E2EEへ切替中...')
+                  : lt('실시간 E2EE 공동편집 전환', 'Upgrade to Live E2EE Co-Edit', 'リアルタイムE2EE共同編集へ切替')}
               </span>
             </button>
           )}
@@ -262,9 +279,13 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
             }`}
           >
             {isPreviewMode && <ArrowLeft className="w-3.5 h-3.5 shrink-0" />}
-            <span className="sm:hidden">{isPreviewMode ? '캘린더' : '내 캘린더'}</span>
+            <span className="sm:hidden">
+              {isPreviewMode ? lt('캘린더', 'Calendar', 'カレンダー') : lt('내 캘린더', 'My Cal', 'マイカレンダー')}
+            </span>
             <span className="hidden sm:inline">
-              {isPreviewMode ? '캘린더로 돌아가기' : '내 캘린더 열기'}
+              {isPreviewMode
+                ? lt('캘린더로 돌아가기', 'Back to Calendar', 'カレンダーに戻る')
+                : lt('내 캘린더 열기', 'Open My Calendar', 'マイカレンダーを開く')}
             </span>
           </button>
         </div>
@@ -276,8 +297,11 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
           (() => {
             const ev = payload.event;
             const calendarItem = sharedEventToCalendarItem(ev);
-            const timing = projectEventToViewerTimeZone(calendarItem, receiverTimeZone);
+            const timing = projectEventToViewerTimeZone(calendarItem, receiverTimeZone, lang);
             const tzMeta = getTimeZoneMeta(ev.timeZone);
+            const catLabel = getLocalizedCategory(ev.category, t);
+            const evCityLabel = getLocalizedTimeZoneCity(tzMeta, lang);
+            const viewerCityLabel = getLocalizedTimeZoneCity(timing.viewerMeta, lang);
 
             return (
               <article
@@ -294,9 +318,9 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                       isEditorial ? 'text-slate-500' : 'text-neutral-400'
                     }`}
                   >
-                    <span>{ev.projectName || '공유된 일정'}</span>
+                    <span>{ev.projectName || lt('공유된 일정', 'Shared Event', '共有された予定')}</span>
                     <span aria-hidden="true">·</span>
-                    <span>{ev.category}</span>
+                    <span>{catLabel}</span>
                   </div>
 
                   <h1
@@ -323,10 +347,10 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                         isEditorial ? 'text-slate-500' : 'text-neutral-400'
                       }`}
                     >
-                      일자
+                      {lt('일자', 'DATE', '日付')}
                     </span>
                     <p className="mt-1 text-lg font-mono font-semibold tabular-nums">
-                      {formatKoreanDateWithDay(ev.date, false)}
+                      {formatKoreanDateWithDay(ev.date, false, lang)}
                     </p>
                     {ev.endDate && ev.endDate !== ev.date && (
                       <p
@@ -334,7 +358,11 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                           isEditorial ? 'text-slate-500' : 'text-neutral-400'
                         }`}
                       >
-                        종료일 {formatKoreanDateWithDay(ev.endDate, false)}
+                        {lt(
+                          `종료일 ${formatKoreanDateWithDay(ev.endDate, false, lang)}`,
+                          `Ends ${formatKoreanDateWithDay(ev.endDate, false, lang)}`,
+                          `終了日 ${formatKoreanDateWithDay(ev.endDate, false, lang)}`
+                        )}
                       </p>
                     )}
                   </div>
@@ -345,11 +373,11 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                         isEditorial ? 'text-slate-500' : 'text-neutral-400'
                       }`}
                     >
-                      시간 · 기준 시간대
+                      {lt('시간 · 기준 시간대', 'TIME · TIME ZONE', '時刻・タイムゾーン')}
                     </span>
                     <p className="mt-1 text-lg font-mono font-semibold tabular-nums">
                       {ev.isAllDay
-                        ? '종일 일정'
+                        ? lt('종일 일정', 'All Day', '終日')
                         : `${ev.startTime} – ${ev.endTime} ${tzMeta.shortCode}`}
                     </p>
                     {!ev.isAllDay && (
@@ -358,7 +386,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                           isEditorial ? 'text-slate-500' : 'text-neutral-400'
                         }`}
                       >
-                        {tzMeta.cityKo} 현지 시각 기준
+                        {lt(`${evCityLabel} 현지 시각 기준`, `${evCityLabel} local time`, `${evCityLabel} 現地時刻基準`)}
                       </p>
                     )}
                     {!ev.isAllDay && timing.hasOffsetDiff && (
@@ -367,7 +395,11 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                           isEditorial ? 'text-slate-700' : 'text-neutral-300'
                         }`}
                       >
-                        내 휴대폰({timing.viewerMeta.cityKo}) 기준{' '}
+                        {lt(
+                          `내 휴대폰(${viewerCityLabel}) 기준 `,
+                          `Your local (${viewerCityLabel}): `,
+                          `現在地(${viewerCityLabel})基準 `
+                        )}
                         {timing.localDate !== ev.date ? `${timing.localDate} ` : ''}
                         {timing.localStartTime} – {timing.localEndTime}{' '}
                         {timing.viewerMeta.shortCode}
@@ -389,7 +421,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                           isEditorial ? 'text-slate-500' : 'text-neutral-400'
                         }`}
                       >
-                        장소 · 상세 주소
+                        {lt('장소 · 상세 주소', 'LOCATION · ADDRESS', '場所・詳細住所')}
                       </span>
                       <div className="mt-1 flex items-start gap-2">
                         <MapPin
@@ -428,7 +460,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                           : 'bg-white text-neutral-950 hover:bg-neutral-200'
                       }`}
                     >
-                      <span>지도 앱으로 위치 열기</span>
+                      <span>{lt('지도 앱으로 위치 열기', 'Open in Maps', 'マップで開く')}</span>
                       <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                     </a>
                   </div>
@@ -448,7 +480,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                         isEditorial ? 'text-slate-500' : 'text-neutral-400'
                       }`}
                     >
-                      전달 사항
+                      {lt('전달 사항', 'NOTE', '連絡事項')}
                     </span>
                     <p className="text-sm leading-relaxed break-keep">{payload.senderNote}</p>
                   </div>
@@ -466,7 +498,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                         isEditorial ? 'text-slate-500' : 'text-neutral-400'
                       }`}
                     >
-                      상세 메모
+                      {lt('상세 메모', 'NOTES', '詳細メモ')}
                     </span>
                     <p
                       className={`text-sm whitespace-pre-wrap leading-relaxed ${
@@ -487,7 +519,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                   >
                     <div className="flex items-center justify-between text-xs">
                       <span className={isEditorial ? 'text-slate-500' : 'text-neutral-400'}>
-                        현장 체크리스트
+                        {lt('현장 체크리스트', 'On-Site Checklist', '現場チェックリスト')}
                       </span>
                       <span
                         className={`font-mono tabular-nums ${
@@ -553,7 +585,13 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                         }`}
                       >
                         <Clock className="w-3.5 h-3.5 shrink-0" />
-                        <span>후보 시간 제안 선택 ({ev.proposedSlots.length}개 옵션)</span>
+                        <span>
+                          {lt(
+                            `후보 시간 제안 선택 (${ev.proposedSlots.length}개 옵션)`,
+                            `Select Proposed Time (${ev.proposedSlots.length} options)`,
+                            `候補日時を選択 (${ev.proposedSlots.length}件)`
+                          )}
+                        </span>
                       </span>
                       <button
                         type="button"
@@ -569,7 +607,11 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                         ) : (
                           <Copy className="w-3 h-3 shrink-0" />
                         )}
-                        <span>{copiedSlotReply ? '확정 회신 복사됨' : '선택 시간 확정 회신 복사'}</span>
+                        <span>
+                          {copiedSlotReply
+                            ? lt('확정 회신 복사됨', 'Confirmation Copied', '返信をコピー済み')
+                            : lt('선택 시간 확정 회신 복사', 'Copy Confirmation Reply', '選択時間の確定返信をコピー')}
+                        </span>
                       </button>
                     </div>
 
@@ -585,7 +627,8 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                         });
                         const slotTiming = projectEventToViewerTimeZone(
                           slotItem,
-                          receiverTimeZone
+                          receiverTimeZone,
+                          lang
                         );
 
                         return (
@@ -615,7 +658,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                                     : 'text-neutral-400'
                                 }`}
                               >
-                                후보 {idx + 1}
+                                {lt(`후보 ${idx + 1}`, `Option ${idx + 1}`, `候補 ${idx + 1}`)}
                                 {slot.label ? ` · ${slot.label}` : ''}
                               </span>
                               {isSelected && (
@@ -627,7 +670,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                               )}
                             </div>
                             <div className="mt-1 font-mono tabular-nums text-xs font-semibold">
-                              {formatKoreanDateWithDay(slot.date, true)} · {slot.startTime} –{' '}
+                              {formatKoreanDateWithDay(slot.date, true, lang)} · {slot.startTime} –{' '}
                               {slot.endTime} {tzMeta.shortCode}
                             </div>
                             {slotTiming.hasOffsetDiff && (
@@ -636,8 +679,8 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                                   isEditorial ? 'text-slate-500' : 'text-neutral-400'
                                 }`}
                               >
-                                내 위치 기준: {slotTiming.localDate} {slotTiming.localStartTime} –{' '}
-                                {slotTiming.localEndTime}
+                                {lt('내 위치 기준', 'Your local', '現在地')}: {slotTiming.localDate}{' '}
+                                {slotTiming.localStartTime} – {slotTiming.localEndTime}
                               </div>
                             )}
                           </button>
@@ -665,7 +708,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                         }`}
                       >
                         <FolderInput className="w-4 h-4 shrink-0" />
-                        <span>내 워크스페이스에 반영</span>
+                        <span>{lt('내 워크스페이스에 반영', 'Import to My Workspace', 'ワークスペースに追加')}</span>
                       </button>
                     )}
 
@@ -679,7 +722,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                       }`}
                     >
                       <CalendarPlus className="w-4 h-4 shrink-0" />
-                      <span>.ics 저장</span>
+                      <span>{lt('.ics 저장', 'Save .ics', '.ics 保存')}</span>
                     </button>
                   </div>
 
@@ -695,7 +738,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                       }`}
                     >
                       <Download className="w-3.5 h-3.5 shrink-0" />
-                      <span>이미지 저장</span>
+                      <span>{lt('이미지 저장', 'Save Image', '画像保存')}</span>
                     </button>
 
                     <button
@@ -712,7 +755,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                       ) : (
                         <Copy className="w-3.5 h-3.5 shrink-0" />
                       )}
-                      <span>{copiedText ? '복사됨' : '내용 복사'}</span>
+                      <span>{copiedText ? lt('복사됨', 'Copied', 'コピー済み') : lt('내용 복사', 'Copy Summary', '内容をコピー')}</span>
                     </button>
                   </div>
                 </div>
@@ -735,7 +778,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                     isEditorial ? 'text-slate-500' : 'text-neutral-400'
                   }`}
                 >
-                  <span>프로젝트 일정 브리핑</span>
+                  <span>{lt('프로젝트 일정 브리핑', 'Project Schedule Briefing', 'プロジェクト予定ブリーフィング')}</span>
                   {payload.project.clientOrOrg && (
                     <>
                       <span aria-hidden="true">·</span>
@@ -764,10 +807,16 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                   }`}
                 >
                   {payload.project.startDate || payload.project.endDate
-                    ? `${payload.project.startDate || '미정'} – ${
-                        payload.project.endDate || '미정'
-                      } · 총 ${payload.project.events.length}건`
-                    : `전체 일정 ${payload.project.events.length}건`}
+                    ? lt(
+                        `${payload.project.startDate || '미정'} – ${payload.project.endDate || '미정'} · 총 ${payload.project.events.length}건`,
+                        `${payload.project.startDate || 'TBD'} – ${payload.project.endDate || 'TBD'} · ${payload.project.events.length} events`,
+                        `${payload.project.startDate || '未定'} – ${payload.project.endDate || '未定'} · 全${payload.project.events.length}件`
+                      )
+                    : lt(
+                        `전체 일정 ${payload.project.events.length}건`,
+                        `Total ${payload.project.events.length} events`,
+                        `全予定 ${payload.project.events.length}件`
+                      )}
                 </p>
               </div>
 
@@ -784,7 +833,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                       isEditorial ? 'text-slate-500' : 'text-neutral-400'
                     }`}
                   >
-                    전달 사항
+                    {lt('전달 사항', 'NOTE', '連絡事項')}
                   </span>
                   <p className="text-sm leading-relaxed break-keep">{payload.senderNote}</p>
                 </div>
@@ -818,7 +867,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                       }`}
                     >
                       <FolderInput className="w-3.5 h-3.5 shrink-0" />
-                      <span>프로젝트·런시트 내 워크스페이스에 반영</span>
+                      <span>{lt('프로젝트·런시트 내 워크스페이스에 반영', 'Import Project to Workspace', 'プロジェクトをワークスペースに追加')}</span>
                     </button>
                   )}
 
@@ -833,7 +882,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                     }`}
                   >
                     <CalendarPlus className="w-3.5 h-3.5 shrink-0" />
-                    <span>.ics 저장</span>
+                    <span>{lt('.ics 저장', 'Save .ics', '.ics 保存')}</span>
                   </button>
                 </div>
 
@@ -849,7 +898,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                     }`}
                   >
                     <Download className="w-3.5 h-3.5 shrink-0" />
-                    <span>카드 이미지 저장</span>
+                    <span>{lt('카드 이미지 저장', 'Save Card Image', 'カード画像保存')}</span>
                   </button>
 
                   <button
@@ -866,7 +915,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                     ) : (
                       <Copy className="w-3.5 h-3.5 shrink-0" />
                     )}
-                    <span>{copiedText ? '복사됨' : '요약 복사'}</span>
+                    <span>{copiedText ? lt('복사됨', 'Copied', 'コピー済み') : lt('요약 복사', 'Copy Summary', '要約コピー')}</span>
                   </button>
                 </div>
               </div>
@@ -881,7 +930,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                     : 'bg-[#10131c] border-white/[0.08] text-neutral-400'
                 }`}
               >
-                공유된 일정 항목이 없습니다.
+                {lt('공유된 일정 항목이 없습니다.', 'No shared events.', '共有された予定はありません。')}
               </div>
             ) : (
               groupedProjectEvents.map(([dateStr, dayEvents]) => (
@@ -901,10 +950,10 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                     }`}
                   >
                     <span className="font-semibold">
-                      {formatKoreanDateWithDay(dateStr, false)}
+                      {formatKoreanDateWithDay(dateStr, false, lang)}
                     </span>
                     <span className={isEditorial ? 'text-slate-500' : 'text-neutral-400'}>
-                      {dayEvents.length}건
+                      {lt(`${dayEvents.length}건`, `${dayEvents.length} events`, `${dayEvents.length}件`)}
                     </span>
                   </div>
 
@@ -917,8 +966,10 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                       const tzMeta = getTimeZoneMeta(ev.timeZone);
                       const timing = projectEventToViewerTimeZone(
                         sharedEventToCalendarItem(ev),
-                        receiverTimeZone
+                        receiverTimeZone,
+                        lang
                       );
+                      const catLabel = getLocalizedCategory(ev.category, t);
                       return (
                         <div
                           key={ev.id}
@@ -928,7 +979,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                             <div className="sm:w-36 shrink-0 font-mono tabular-nums">
                               <span className="text-xs sm:text-sm font-semibold block">
                                 {ev.isAllDay
-                                  ? '종일'
+                                  ? lt('종일', 'All Day', '終日')
                                   : `${ev.startTime} – ${ev.endTime} ${tzMeta.shortCode}`}
                               </span>
                               {!ev.isAllDay && timing.hasOffsetDiff && (
@@ -937,7 +988,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                                     isEditorial ? 'text-slate-500' : 'text-neutral-400'
                                   }`}
                                 >
-                                  현지 {timing.localStartTime} {timing.viewerMeta.shortCode}
+                                  {lt('현지', 'Local', '現地')} {timing.localStartTime} {timing.viewerMeta.shortCode}
                                 </span>
                               )}
                             </div>
@@ -960,7 +1011,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                                     isEditorial ? 'text-slate-500' : 'text-neutral-400'
                                   }`}
                                 >
-                                  {ev.category}
+                                  {catLabel}
                                 </span>
                               </div>
 
@@ -1014,7 +1065,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                                     : 'border-white/[0.08] hover:bg-white/[0.07] text-neutral-200'
                                 }`}
                               >
-                                <span>지도</span>
+                                <span>{lt('지도', 'Map', '地図')}</span>
                                 <ExternalLink className="w-3 h-3 shrink-0" />
                               </a>
                             )}
@@ -1027,7 +1078,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                                   ? 'border-slate-200 hover:bg-slate-100 text-slate-700'
                                   : 'border-white/[0.08] hover:bg-white/[0.07] text-neutral-300'
                               }`}
-                              title="이 일정만 캘린더 저장"
+                              title={lt('이 일정만 캘린더 저장', 'Save this event to calendar', 'この予定のみ保存')}
                             >
                               <CalendarPlus className="w-3 h-3 shrink-0" />
                               <span>ICS</span>

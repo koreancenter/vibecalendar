@@ -6,6 +6,7 @@ import {
   CollabSharedEvent,
   CreateCollabRoomRequest,
 } from '../shared/collabSchema';
+import { pickLocaleText } from '../i18n/useLocaleText';
 
 const E2EE_PREFIX = 'e2e1:';
 const COLLAB_AAD_BYTES = new TextEncoder().encode('vibe-collab-e2ee-v1');
@@ -93,11 +94,19 @@ export async function decryptCollabText(
 ): Promise<string> {
   if (!maybeCipher) return '';
   if (!maybeCipher.startsWith(E2EE_PREFIX)) return maybeCipher;
-  if (!cryptoKey) return '종단간 암호화 보호된 항목 (초대 링크 키 필요)';
+  if (!cryptoKey) {
+    return pickLocaleText(
+      '종단간 암호화 보호된 항목 (초대 링크 키 필요)',
+      'End-to-end encrypted item (invite link key required)',
+      'E2E暗号化で保護された項目（招待リンクキーが必要）'
+    );
+  }
 
   const payload = maybeCipher.slice(E2EE_PREFIX.length);
   const sepIdx = payload.indexOf(':');
-  if (sepIdx <= 0) return '암호화된 항목';
+  if (sepIdx <= 0) {
+    return pickLocaleText('암호화된 항목', 'Encrypted item', '暗号化された項目');
+  }
 
   try {
     const iv = base64UrlToBytes(payload.slice(0, sepIdx));
@@ -113,7 +122,11 @@ export async function decryptCollabText(
     );
     return new TextDecoder().decode(plainBuf);
   } catch {
-    return '복호화할 수 없는 암호화 항목 (초대 링크 확인 필요)';
+    return pickLocaleText(
+      '복호화할 수 없는 암호화 항목 (초대 링크 확인 필요)',
+      'Unable to decrypt encrypted item (please check invite link)',
+      '復号できない暗号化項目（招待リンクをご確認ください）'
+    );
   }
 }
 

@@ -357,36 +357,38 @@ interface RegionalAnchor {
   lat: number;
   lng: number;
   label: string;
+  labelEn: string;
+  labelJa: string;
 }
 
 const REGIONAL_ANCHORS: RegionalAnchor[] = [
-  { pattern: /성동구|성수/, lat: 37.54458, lng: 127.05597, label: '서울 성동권역' },
-  { pattern: /강남구|역삼|삼성동|테헤란로|코엑스|청담|압구정/, lat: 37.50881, lng: 127.06012, label: '서울 강남권역' },
-  { pattern: /서초구|반포|양재/, lat: 37.49195, lng: 127.00768, label: '서울 서초권역' },
-  { pattern: /송파구|잠실|올림픽로/, lat: 37.51326, lng: 127.10013, label: '서울 송파권역' },
-  { pattern: /용산구|한남|이태원/, lat: 37.5326, lng: 126.9904, label: '서울 용산권역' },
-  { pattern: /영등포|여의도/, lat: 37.52451, lng: 126.92542, label: '서울 여의도권역' },
-  { pattern: /마포구|상암|홍대|합정/, lat: 37.56632, lng: 126.90149, label: '서울 마포권역' },
-  { pattern: /종로구|광화문|종각/, lat: 37.57295, lng: 126.97936, label: '서울 광화문권역' },
-  { pattern: /중구|을지로|명동|서울역/, lat: 37.56412, lng: 126.98155, label: '서울 도심권역' },
-  { pattern: /마곡|강서구/, lat: 37.56095, lng: 126.82724, label: '서울 마곡권역' },
-  { pattern: /분당|판교|성남/, lat: 37.39476, lng: 127.11116, label: '성남 판교·분당권역' },
-  { pattern: /수원|광교/, lat: 37.28471, lng: 127.05582, label: '수원·광교권역' },
-  { pattern: /고양|일산|킨텍스/, lat: 37.66905, lng: 126.74582, label: '고양 일산권역' },
-  { pattern: /의정부/, lat: 37.73808, lng: 127.04591, label: '경기 의정부권역' },
-  { pattern: /인천|송도/, lat: 37.39175, lng: 126.64326, label: '인천 송도권역' },
-  { pattern: /부산|해운대|벡스코/, lat: 35.16895, lng: 129.13604, label: '부산 해운대권역' },
-  { pattern: /대전|유성/, lat: 36.37462, lng: 127.38124, label: '대전 유성권역' },
-  { pattern: /대구|엑스코/, lat: 35.90642, lng: 128.61264, label: '대구권역' },
-  { pattern: /광주/, lat: 35.15954, lng: 126.8526, label: '광주권역' },
-  { pattern: /제주|서귀포/, lat: 33.48901, lng: 126.4983, label: '제주권역' },
-  { pattern: /자카르타|Jakarta/i, lat: -6.20876, lng: 106.8456, label: 'Jakarta' },
-  { pattern: /발리|Bali/i, lat: -8.65, lng: 115.21667, label: 'Bali' },
-  { pattern: /싱가포르|Singapore/i, lat: 1.28967, lng: 103.85007, label: 'Singapore' },
-  { pattern: /도쿄|Tokyo/i, lat: 35.6762, lng: 139.6503, label: 'Tokyo' },
-  { pattern: /뉴욕|New\s*York/i, lat: 40.758, lng: -73.9855, label: 'New York' },
-  { pattern: /런던|London/i, lat: 51.5074, lng: -0.1278, label: 'London' },
-  { pattern: /파리|Paris/i, lat: 48.8566, lng: 2.3522, label: 'Paris' },
+  { pattern: /성동구|성수/, lat: 37.54458, lng: 127.05597, label: '서울 성동권역', labelEn: 'Seongdong, Seoul', labelJa: 'ソウル・城東エリア' },
+  { pattern: /강남구|역삼|삼성동|테헤란로|코엑스|청담|압구정/, lat: 37.50881, lng: 127.06012, label: '서울 강남권역', labelEn: 'Gangnam, Seoul', labelJa: 'ソウル・江南エリア' },
+  { pattern: /서초구|반포|양재/, lat: 37.49195, lng: 127.00768, label: '서울 서초권역', labelEn: 'Seocho, Seoul', labelJa: 'ソウル・瑞草エリア' },
+  { pattern: /송파구|잠실|올림픽로/, lat: 37.51326, lng: 127.10013, label: '서울 송파권역', labelEn: 'Songpa, Seoul', labelJa: 'ソウル・松坡エリア' },
+  { pattern: /용산구|한남|이태원/, lat: 37.5326, lng: 126.9904, label: '서울 용산권역', labelEn: 'Yongsan, Seoul', labelJa: 'ソウル・龍山エリア' },
+  { pattern: /영등포|여의도/, lat: 37.52451, lng: 126.92542, label: '서울 여의도권역', labelEn: 'Yeouido, Seoul', labelJa: 'ソウル・汝矣島エリア' },
+  { pattern: /마포구|상암|홍대|합정/, lat: 37.56632, lng: 126.90149, label: '서울 마포권역', labelEn: 'Mapo, Seoul', labelJa: 'ソウル・麻浦エリア' },
+  { pattern: /종로구|광화문|종각/, lat: 37.57295, lng: 126.97936, label: '서울 광화문권역', labelEn: 'Gwanghwamun, Seoul', labelJa: 'ソウル・光化門エリア' },
+  { pattern: /중구|을지로|명동|서울역/, lat: 37.56412, lng: 126.98155, label: '서울 도심권역', labelEn: 'Central Seoul', labelJa: 'ソウル都心エリア' },
+  { pattern: /마곡|강서구/, lat: 37.56095, lng: 126.82724, label: '서울 마곡권역', labelEn: 'Magok, Seoul', labelJa: 'ソウル・麻谷エリア' },
+  { pattern: /분당|판교|성남/, lat: 37.39476, lng: 127.11116, label: '성남 판교·분당권역', labelEn: 'Pangyo / Bundang', labelJa: '板橋・盆唐エリア' },
+  { pattern: /수원|광교/, lat: 37.28471, lng: 127.05582, label: '수원·광교권역', labelEn: 'Suwon / Gwanggyo', labelJa: '水原・光教エリア' },
+  { pattern: /고양|일산|킨텍스/, lat: 37.66905, lng: 126.74582, label: '고양 일산권역', labelEn: 'Goyang / Ilsan', labelJa: '高陽・一山エリア' },
+  { pattern: /의정부/, lat: 37.73808, lng: 127.04591, label: '경기 의정부권역', labelEn: 'Uijeongbu, Gyeonggi', labelJa: '京畿・議政府エリア' },
+  { pattern: /인천|송도/, lat: 37.39175, lng: 126.64326, label: '인천 송도권역', labelEn: 'Songdo, Incheon', labelJa: '仁川・松島エリア' },
+  { pattern: /부산|해운대|벡스코/, lat: 35.16895, lng: 129.13604, label: '부산 해운대권역', labelEn: 'Haeundae, Busan', labelJa: '釜山・海雲台エリア' },
+  { pattern: /대전|유성/, lat: 36.37462, lng: 127.38124, label: '대전 유성권역', labelEn: 'Yuseong, Daejeon', labelJa: '大田・儒城エリア' },
+  { pattern: /대구|엑스코/, lat: 35.90642, lng: 128.61264, label: '대구권역', labelEn: 'Daegu Area', labelJa: '大邱エリア' },
+  { pattern: /광주/, lat: 35.15954, lng: 126.8526, label: '광주권역', labelEn: 'Gwangju Area', labelJa: '光州エリア' },
+  { pattern: /제주|서귀포/, lat: 33.48901, lng: 126.4983, label: '제주권역', labelEn: 'Jeju Area', labelJa: '済州エリア' },
+  { pattern: /자카르타|Jakarta/i, lat: -6.20876, lng: 106.8456, label: 'Jakarta', labelEn: 'Jakarta', labelJa: 'ジャカルタ' },
+  { pattern: /발리|Bali/i, lat: -8.65, lng: 115.21667, label: 'Bali', labelEn: 'Bali', labelJa: 'バリ島' },
+  { pattern: /싱가포르|Singapore/i, lat: 1.28967, lng: 103.85007, label: 'Singapore', labelEn: 'Singapore', labelJa: 'シンガポール' },
+  { pattern: /도쿄|Tokyo/i, lat: 35.6762, lng: 139.6503, label: 'Tokyo', labelEn: 'Tokyo', labelJa: '東京' },
+  { pattern: /뉴욕|New\s*York/i, lat: 40.758, lng: -73.9855, label: 'New York', labelEn: 'New York', labelJa: 'ニューヨーク' },
+  { pattern: /런던|London/i, lat: 51.5074, lng: -0.1278, label: 'London', labelEn: 'London', labelJa: 'ロンドン' },
+  { pattern: /파리|Paris/i, lat: 48.8566, lng: 2.3522, label: 'Paris', labelEn: 'Paris', labelJa: 'パリ' },
 ];
 
 /**
@@ -394,22 +396,26 @@ const REGIONAL_ANCHORS: RegionalAnchor[] = [
  */
 export function inferRegionalMapAnchor(
   location?: string,
-  locationAddress?: string
+  locationAddress?: string,
+  locale: string = 'ko'
 ): { lat: number; lng: number; regionLabel: string } {
+  const lower = locale.toLowerCase();
+  const isEn = lower.startsWith('en');
+  const isJa = lower.startsWith('ja');
   const combined = `${locationAddress || ''} ${location || ''}`.trim();
   for (const anchor of REGIONAL_ANCHORS) {
     if (anchor.pattern.test(combined)) {
       return {
         lat: anchor.lat,
         lng: anchor.lng,
-        regionLabel: anchor.label,
+        regionLabel: isEn ? anchor.labelEn : isJa ? anchor.labelJa : anchor.label,
       };
     }
   }
   return {
     lat: 37.566535,
     lng: 126.977969,
-    regionLabel: '서울 기준 프리뷰',
+    regionLabel: isEn ? 'Seoul Default Preview' : isJa ? 'ソウル基準プレビュー' : '서울 기준 프리뷰',
   };
 }
 

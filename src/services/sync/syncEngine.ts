@@ -8,6 +8,7 @@ import {
   SyncConflictItem,
 } from '../../types';
 import { NormalizedRemoteEventPayload } from '../../shared/icsSyncCodec';
+import { pickLocaleText } from '../../i18n/useLocaleText';
 
 /**
  * Deterministic digest of sync-relevant event fields for 3-way merge comparison.
@@ -68,7 +69,13 @@ export function buildCalendarEventFromRemotePayload(params: {
   const isMasked = calendar.syncMode === 'read_only_masking';
   const readOnly = isMasked || Boolean(calendar.readOnlyRemote);
 
-  const maskTitle = (calendar.maskLabel || '').trim() || `외부 일정 (${calendar.name})`;
+  const maskTitle =
+    (calendar.maskLabel || '').trim() ||
+    pickLocaleText(
+      `외부 일정 (${calendar.name})`,
+      `External Event (${calendar.name})`,
+      `外部予定 (${calendar.name})`
+    );
 
   // In Read-only Masking Sync, strip ALL sensitive PII (title, description, location, checklist, geo)
   const effectiveTitle = isMasked ? maskTitle : payload.title;
@@ -516,7 +523,13 @@ export function applySyncModeTransitionToEvents(
   maskLabel: string,
   calendarName: string
 ): CalendarEventItem[] {
-  const effectiveMask = maskLabel.trim() || `외부 일정 (${calendarName})`;
+  const effectiveMask =
+    maskLabel.trim() ||
+    pickLocaleText(
+      `외부 일정 (${calendarName})`,
+      `External Event (${calendarName})`,
+      `外部予定 (${calendarName})`
+    );
   return events.map((ev) => {
     const sync = ev.externalSync;
     if (!sync || sync.accountId !== accountId || sync.calendarId !== calendarId) {

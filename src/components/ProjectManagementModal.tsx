@@ -14,10 +14,11 @@ import {
   Share2,
 } from 'lucide-react';
 import { ProjectItem, CalendarEventItem, ProjectStatus } from '../types';
-import { PROJECT_STATUS_MAP } from '../constants/projects';
+import { PROJECT_STATUS_MAP, getLocalizedProjectStatusLabel } from '../constants/projects';
 import { parseLocalDate, formatDateString } from '../shared/dateUtils';
 import { calculateCompletionStats } from '../shared/scheduleUtils';
 import { HelpTooltip } from './common/HelpTooltip';
+import { useLocaleText } from '../i18n/useLocaleText';
 
 interface ProjectManagementModalProps {
   isOpen: boolean;
@@ -50,6 +51,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
   onUpdateProject,
   onShareProject,
 }) => {
+  const { lt, lang } = useLocaleText();
   const [viewType, setViewType] = useState<'list' | 'timeline'>('list');
   const [onlySelectedInTimeline, setOnlySelectedInTimeline] = useState(false);
   const [activeStatusMenuId, setActiveStatusMenuId] = useState<string | null>(null);
@@ -102,7 +104,12 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
     const seg2 = new Date(minTime + duration / 3);
     const seg3 = new Date(minTime + (duration * 2) / 3);
 
-    const formatMonthLabel = (dt: Date) => `${dt.getFullYear()}년 ${dt.getMonth() + 1}월`;
+    const formatMonthLabel = (dt: Date) =>
+      lang === 'en'
+        ? dt.toLocaleDateString('en-US', { year: 'numeric', month: 'short' })
+        : lang === 'ja'
+        ? `${dt.getFullYear()}年${dt.getMonth() + 1}月`
+        : `${dt.getFullYear()}년 ${dt.getMonth() + 1}월`;
 
     return {
       minTime,
@@ -112,7 +119,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
       defaultEndStr: formatDateString(new Date(maxTime)),
       headers: [formatMonthLabel(seg1), formatMonthLabel(seg2), formatMonthLabel(seg3)],
     };
-  }, [projects]);
+  }, [projects, lang]);
 
   if (!isOpen) return null;
 
@@ -156,13 +163,19 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
         {/* 1. 상단 헤더 */}
         <div className="h-14 px-6 border-b border-white/[0.06] flex items-center justify-between bg-[#10121a] shrink-0">
           <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold text-white tracking-tight">프로젝트 관리</h3>
+            <h3 className="text-sm font-semibold text-white tracking-tight">
+              {lt('프로젝트 관리', 'Manage Projects', 'プロジェクト管理')}
+            </h3>
             <span className="text-[11px] font-mono text-neutral-500 tabular-nums">
               {projects.length}
             </span>
             <HelpTooltip
-              title="프로젝트 관리 및 간트 타임라인"
-              content="프로젝트별 색상 테마, 마일스톤 현황, 일정 그룹핑 및 타임라인 비교 분석을 관리합니다."
+              title={lt('프로젝트 관리 및 간트 타임라인', 'Project Management & Gantt Timeline', 'プロジェクト管理・ガントタイムライン')}
+              content={lt(
+                '프로젝트별 색상 테마, 마일스톤 현황, 일정 그룹핑 및 타임라인 비교 분석을 관리합니다.',
+                'Manage project color themes, milestone progress, event grouping, and timeline comparisons.',
+                'プロジェクト別のカラーテーマ、マイルストーン状況、予定グループ化、タイムライン比較を管理します。'
+              )}
               align="left"
               placement="bottom"
             />
@@ -178,10 +191,10 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                     ? 'bg-white/[0.12] text-white'
                     : 'text-neutral-400 hover:text-white hover:bg-white/[0.05]'
                 }`}
-                title="선택된 비교 대상 프로젝트만 타임라인에 표시"
+                title={lt('선택된 비교 대상 프로젝트만 타임라인에 표시', 'Show only selected projects on timeline', '比較選択中のプロジェクトのみタイムラインに表示')}
               >
                 <Layers className="w-3.5 h-3.5" />
-                <span>선택 프로젝트만 ({selectedProjectIds.length})</span>
+                <span>{lt(`선택 프로젝트만 (${selectedProjectIds.length})`, `Selected Only (${selectedProjectIds.length})`, `選択のみ (${selectedProjectIds.length})`)}</span>
               </button>
             )}
 
@@ -193,7 +206,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                   ? 'text-white bg-white/[0.08]'
                   : 'text-neutral-400 hover:text-white hover:bg-white/[0.04]'
               }`}
-              title="목록 뷰"
+              title={lt('목록 뷰', 'List View', 'リスト表示')}
             >
               <LayoutList className="w-4 h-4" />
             </button>
@@ -205,7 +218,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                   ? 'text-white bg-white/[0.08]'
                   : 'text-neutral-400 hover:text-white hover:bg-white/[0.04]'
               }`}
-              title="간트 타임라인 뷰"
+              title={lt('간트 타임라인 뷰', 'Gantt Timeline View', 'ガントタイムライン表示')}
             >
               <GanttChartSquare className="w-4 h-4" />
             </button>
@@ -219,7 +232,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                 onOpenCreateModal();
               }}
               className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
-              title="새 프로젝트 등록"
+              title={lt('새 프로젝트 등록', 'Create New Project', '新規プロジェクト登録')}
             >
               <Plus className="w-4 h-4 text-indigo-400" />
             </button>
@@ -231,7 +244,9 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
           {projects.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center text-neutral-500 space-y-2">
               <FolderKanban className="w-8 h-8 text-neutral-600 opacity-60" />
-              <p className="text-xs font-medium text-neutral-300">등록된 프로젝트가 없습니다.</p>
+              <p className="text-xs font-medium text-neutral-300">
+                {lt('등록된 프로젝트가 없습니다.', 'No projects created yet.', '登録されたプロジェクトはありません。')}
+              </p>
               <button
                 type="button"
                 onClick={() => {
@@ -241,7 +256,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                 className="mt-2 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] text-xs text-white transition-colors cursor-pointer flex items-center gap-1.5"
               >
                 <Plus className="w-3.5 h-3.5 text-indigo-400" />
-                <span>새 프로젝트 등록</span>
+                <span>{lt('새 프로젝트 등록', 'New Project', '新規プロジェクト登録')}</span>
               </button>
             </div>
           ) : viewType === 'list' ? (
@@ -274,8 +289,8 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                           }`}
                           title={
                             isSelectedInCompare
-                              ? '비교 선택에서 제외'
-                              : '체크하여 다중 프로젝트 비교에 추가'
+                              ? lt('비교 선택에서 제외', 'Remove from comparison', '比較選択から除外')
+                              : lt('체크하여 다중 프로젝트 비교에 추가', 'Add to multi-project comparison', 'チェックして複数プロジェクト比較に追加')
                           }
                         >
                           {isSelectedInCompare && <Check className="w-3 h-3 stroke-[2.5]" />}
@@ -306,10 +321,10 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                               setActiveStatusMenuId(isMenuOpen ? null : proj.id);
                             }}
                             className="inline-flex items-center gap-1.5 text-[11px] font-medium text-neutral-400 hover:text-white transition-colors cursor-pointer py-0.5 rounded px-1.5 hover:bg-white/[0.06]"
-                            title="클릭하여 상태 변경"
+                            title={lt('클릭하여 상태 변경', 'Click to change status', 'クリックしてステータス変更')}
                           >
                             <span className={`w-1.5 h-1.5 rounded-full ${statusInfo.dotClass}`} />
-                            <span className={statusInfo.textClass}>{statusInfo.label}</span>
+                            <span className={statusInfo.textClass}>{getLocalizedProjectStatusLabel(proj.status, lang)}</span>
                             <ChevronDown className="w-3 h-3 text-neutral-500" />
                           </button>
 
@@ -339,7 +354,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                                       <span
                                         className={`w-1.5 h-1.5 rounded-full ${sInfo.dotClass}`}
                                       />
-                                      <span className="text-[11px]">{sInfo.label}</span>
+                                      <span className="text-[11px]">{getLocalizedProjectStatusLabel(st, lang)}</span>
                                     </div>
                                     {isSelected && <Check className="w-3 h-3 text-indigo-400" />}
                                   </button>
@@ -362,7 +377,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                       )}
                       {(proj.startDate || proj.endDate) && (
                         <span className="text-neutral-500 text-[10px]">
-                          {proj.startDate?.slice(5) || '미정'} ~ {proj.endDate?.slice(5) || '미정'}
+                          {proj.startDate?.slice(5) || lt('미정', 'TBD', '未定')} ~ {proj.endDate?.slice(5) || lt('미정', 'TBD', '未定')}
                         </span>
                       )}
                     </div>
@@ -397,8 +412,8 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                           }`}
                           title={
                             isCurrentFiltered
-                              ? '현재 필터링 중 (클릭 시 전체 보기)'
-                              : '이 프로젝트 일정만 캘린더에 표시'
+                              ? lt('현재 필터링 중 (클릭 시 전체 보기)', 'Currently filtered (click to view all)', 'フィルター中（クリックで全表示）')
+                              : lt('이 프로젝트 일정만 캘린더에 표시', 'Filter calendar to this project', 'このプロジェクトの予定のみ表示')
                           }
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
@@ -412,7 +427,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                               onShareProject(proj);
                             }}
                             className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
-                            title="프로젝트 일정표 브리핑 패스 공유"
+                            title={lt('프로젝트 일정표 브리핑 패스 공유', 'Share project briefing pass', 'プロジェクト予定ブリーフィングパスを共有')}
                           >
                             <Share2 className="w-3.5 h-3.5" />
                           </button>
@@ -425,7 +440,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                             onEditProject(proj);
                           }}
                           className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
-                          title="프로젝트 수정"
+                          title={lt('프로젝트 수정', 'Edit project', 'プロジェクトを編集')}
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
@@ -434,7 +449,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                           type="button"
                           onClick={() => onRequestDeleteProject(proj)}
                           className="p-1.5 rounded-lg text-neutral-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
-                          title="프로젝트 삭제"
+                          title={lt('프로젝트 삭제', 'Delete project', 'プロジェクトを削除')}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -483,7 +498,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                                   ? 'bg-white text-neutral-950 border-white'
                                   : 'border-white/20 hover:border-white/45 bg-white/[0.02]'
                               }`}
-                              title="다중 프로젝트 비교 선택/해제"
+                              title={lt('다중 프로젝트 비교 선택/해제', 'Toggle multi-project comparison', '複数プロジェクト比較の選択/解除')}
                             >
                               {isSelectedInCompare && <Check className="w-2.5 h-2.5 stroke-[2.5]" />}
                             </button>
@@ -515,7 +530,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                                 onShareProject(proj);
                               }}
                               className="p-1 rounded-md text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
-                              title="프로젝트 일정표 브리핑 패스 공유"
+                              title={lt('프로젝트 일정표 브리핑 패스 공유', 'Share project briefing pass', 'プロジェクト予定ブリーフィングパスを共有')}
                             >
                               <Share2 className="w-3 h-3" />
                             </button>
@@ -532,7 +547,11 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                                 ? 'text-indigo-300 bg-white/[0.08]'
                                 : 'text-neutral-400 hover:text-white hover:bg-white/[0.06]'
                             }`}
-                            title={isCurrentFiltered ? '필터 해제' : '캘린더 포커스'}
+                            title={
+                              isCurrentFiltered
+                                ? lt('필터 해제', 'Clear filter', 'フィルター解除')
+                                : lt('캘린더 포커스', 'Focus calendar', 'カレンダーにフォーカス')
+                            }
                           >
                             <ExternalLink className="w-3 h-3" />
                           </button>
@@ -573,13 +592,17 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
         {/* 3. 하단 바 */}
         <div className="h-11 px-6 border-t border-white/[0.06] flex items-center justify-between bg-[#10121a] text-xs shrink-0">
           <div className="text-[11px] text-neutral-400 flex items-center gap-2">
-            <span className="text-neutral-500">포커스:</span>
+            <span className="text-neutral-500">{lt('포커스:', 'Focus:', 'フォーカス:')}</span>
             <span className="font-medium text-white font-mono tabular-nums">
               {selectedProjectIds.length >= 2
-                ? `${selectedProjectIds.length}개 프로젝트 비교 중`
+                ? lt(
+                    `${selectedProjectIds.length}개 프로젝트 비교 중`,
+                    `Comparing ${selectedProjectIds.length} projects`,
+                    `${selectedProjectIds.length}件のプロジェクトを比較中`
+                  )
                 : selectedProjectIds.length === 1
-                ? projects.find((p) => p.id === selectedProjectIds[0])?.name || '선택됨'
-                : '전체'}
+                ? projects.find((p) => p.id === selectedProjectIds[0])?.name || lt('선택됨', 'Selected', '選択済み')
+                : lt('전체', 'All', 'すべて')}
             </span>
             {selectedProjectIds.length > 0 && (
               <button
@@ -589,7 +612,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                   onSelectProject('all');
                 }}
                 className="p-1 rounded text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer ml-1"
-                title="전체 보기로 복귀"
+                title={lt('전체 보기로 복귀', 'Reset to all projects', '全表示に戻る')}
               >
                 <RotateCcw className="w-3 h-3" />
               </button>
@@ -601,7 +624,9 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
             onClick={onClose}
             className="px-3.5 py-1.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] text-white text-xs font-medium transition-colors cursor-pointer"
           >
-            {selectedProjectIds.length >= 2 ? '비교 화면 보기' : '닫기'}
+            {selectedProjectIds.length >= 2
+              ? lt('비교 화면 보기', 'View Comparison', '比較画面を見る')
+              : lt('닫기', 'Close', '閉じる')}
           </button>
         </div>
       </div>
