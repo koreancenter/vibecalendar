@@ -373,7 +373,7 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
                   <Fingerprint className="w-3.5 h-3.5 shrink-0" strokeWidth={1.7} />
                   <span>{lt('WebAuthn 생체 인증 설정', 'Configure WebAuthn Biometrics', 'WebAuthn 生体認証設定')}</span>
                 </span>
-                <span className="text-[10.5px] text-[var(--text-muted)]">
+                <span className="text-[11px] text-[var(--text-muted)]">
                   {isBiometricHardwareAvailable
                     ? lt('지원', 'Ready', '対応')
                     : lt('PIN 필요', 'PIN Req.', 'PIN必須')}
@@ -415,7 +415,7 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
                   setIsOpen(false);
                   onClearSampleData();
                 }}
-                className="w-full px-3.5 py-2 text-left hover:bg-[var(--bg-hover)] text-amber-400 light:text-amber-700 transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                className="w-full px-3.5 py-2 text-left hover:bg-[var(--bg-hover)] text-amber-400 transition-colors duration-150 cursor-pointer whitespace-nowrap"
               >
                 {lt('샘플 데이터 비우기', 'Clear Sample Data', 'サンプルデータを削除')}
               </button>

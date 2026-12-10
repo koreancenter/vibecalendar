@@ -177,7 +177,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
   return (
     <div
       className={`min-h-[100dvh] w-full max-w-full overflow-x-clip overflow-y-auto font-sans antialiased transition-colors duration-150 ${
-        isEditorial ? 'bg-[#f1f3f6] text-slate-900' : 'bg-[#080a10] text-neutral-100'
+        isEditorial ? 'bg-slate-100 text-slate-900' : 'bg-[var(--bg-canvas)] text-[var(--text-primary)]'
       }`}
     >
       {/* 최소한의 상단 브리핑 바 (단 1줄, 3-Zone 규율 준수) */}
@@ -185,7 +185,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
         className={`h-12 px-3.5 sm:px-8 border-b flex items-center justify-between gap-2 sm:gap-4 ${
           isEditorial
             ? 'bg-white/90 border-slate-200/90 text-slate-900'
-            : 'bg-[#0c0f17]/90 border-white/[0.07] text-white'
+            : 'bg-[var(--bg-surface)]/90 border-[var(--border-subtle)] text-[var(--text-primary)]'
         }`}
       >
         <div className="flex items-center gap-2 whitespace-nowrap min-w-0">
@@ -233,7 +233,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
               className={`px-2 py-1 rounded-md font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 isEditorial
                   ? 'bg-white text-slate-900 shadow-2xs'
-                  : 'text-neutral-400 hover:text-white'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               {lt('화이트', 'Light', 'ライト')}
@@ -308,7 +308,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                 className={`rounded-2xl border p-5 sm:p-8 space-y-5 sm:space-y-6 ${
                   isEditorial
                     ? 'bg-white border-slate-900/[0.10] shadow-xs'
-                    : 'bg-[#10131c] border-white/[0.11]'
+                    : 'bg-[var(--bg-surface)] border-[var(--border-strong)]'
                 }`}
               >
                 {/* 상단 메타데이터 킥커 & 일정 제목 */}
@@ -457,7 +457,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                       className={`h-9 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
                         isEditorial
                           ? 'bg-slate-900 text-white hover:bg-slate-800'
-                          : 'bg-white text-neutral-950 hover:bg-neutral-200'
+                          : 'bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90'
                       }`}
                     >
                       <span>{lt('지도 앱으로 위치 열기', 'Open in Maps', 'マップで開く')}</span>
@@ -472,7 +472,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                     className={`p-4 rounded-xl border ${
                       isEditorial
                         ? 'bg-slate-50 border-slate-200/90 text-slate-900'
-                        : 'bg-[#161a26] border-white/[0.08] text-neutral-100'
+                        : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-primary)]'
                     }`}
                   >
                     <span
@@ -701,10 +701,10 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                       <button
                         type="button"
                         onClick={() => onImportToWorkspace(payload, selectedProposalIdx)}
-                        className={`h-10 px-4 rounded-xl text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                        className={`h-9 px-4 rounded-xl text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                           isEditorial
                             ? 'bg-slate-900 hover:bg-slate-800 text-white'
-                            : 'bg-white hover:bg-neutral-200 text-neutral-950'
+                            : 'bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-canvas)]'
                         }`}
                       >
                         <FolderInput className="w-4 h-4 shrink-0" />
@@ -769,7 +769,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
               className={`rounded-2xl border p-6 sm:p-7 space-y-4 ${
                 isEditorial
                   ? 'bg-white border-slate-900/[0.10] shadow-xs'
-                  : 'bg-[#10131c] border-white/[0.11]'
+                  : 'bg-[var(--bg-surface)] border-[var(--border-strong)]'
               }`}
             >
               <div className="space-y-1.5">
@@ -825,7 +825,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                   className={`p-3.5 rounded-xl border ${
                     isEditorial
                       ? 'bg-slate-50 border-slate-200 text-slate-800'
-                      : 'bg-[#161a26] border-white/[0.08] text-neutral-100'
+                      : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-primary)]'
                   }`}
                 >
                   <span
@@ -863,7 +863,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                       className={`h-9 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50 ${
                         isEditorial
                           ? 'bg-slate-900 text-white hover:bg-slate-800'
-                          : 'bg-white text-neutral-950 hover:bg-neutral-200'
+                          : 'bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90'
                       }`}
                     >
                       <FolderInput className="w-3.5 h-3.5 shrink-0" />
@@ -927,7 +927,7 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                 className={`rounded-2xl border p-10 text-center text-sm ${
                   isEditorial
                     ? 'bg-white border-slate-200 text-slate-500'
-                    : 'bg-[#10131c] border-white/[0.08] text-neutral-400'
+                    : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
                 }`}
               >
                 {lt('공유된 일정 항목이 없습니다.', 'No shared events.', '共有された予定はありません。')}
@@ -939,14 +939,14 @@ export const SharedPassStandaloneView: React.FC<SharedPassStandaloneViewProps> =
                   className={`rounded-2xl border overflow-hidden ${
                     isEditorial
                       ? 'bg-white border-slate-900/[0.09]'
-                      : 'bg-[#10131c] border-white/[0.09]'
+                      : 'bg-[var(--bg-surface)] border-[var(--border-subtle)]'
                   }`}
                 >
                   <div
                     className={`px-5 py-3 border-b flex items-center justify-between text-xs font-mono tabular-nums ${
                       isEditorial
                         ? 'bg-slate-50 border-slate-200/80 text-slate-700'
-                        : 'bg-[#141824] border-white/[0.07] text-neutral-200'
+                        : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-primary)]'
                     }`}
                   >
                     <span className="font-semibold">

@@ -415,18 +415,18 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="luxury-glass-border w-full max-w-4xl h-auto max-h-[92dvh] lg:h-[560px] lg:max-h-[90vh] bg-gradient-to-b from-[#141724]/96 via-[#0f121a]/96 to-[#090b12]/98 backdrop-blur-xl border border-white/[0.09] rounded-t-2xl sm:rounded-2xl shadow-[0_28px_72px_-16px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col select-none"
+        className="luxury-glass-border luxury-popover-surface w-full max-w-4xl h-auto max-h-[92dvh] lg:h-[560px] lg:max-h-[90vh] backdrop-blur-xl border border-[var(--border-subtle)] rounded-t-2xl sm:rounded-2xl shadow-[0_28px_72px_-16px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col select-none"
       >
         <div
           aria-hidden="true"
-          className="sm:hidden w-9 h-1 rounded-full bg-white/20 mx-auto mt-2.5 mb-0.5 shrink-0"
+          className="sm:hidden w-9 h-1 rounded-full bg-[var(--border-strong)] mx-auto mt-2.5 mb-0.5 shrink-0"
         />
         {/* 상단 헤더 */}
-        <div className="h-12 px-4 sm:px-6 border-b border-white/[0.06] bg-[#11141d]/80 flex items-center justify-between gap-2 shrink-0">
+        <div className="h-12 px-4 sm:px-6 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <h3
               id="share-pass-modal-title"
-              className="text-sm font-semibold text-white tracking-tight truncate"
+              className="text-sm font-semibold text-[var(--text-primary)] tracking-tight truncate"
             >
               {payload.kind === 'event'
                 ? lt('일정 브리핑 패스 공유', 'Share Event Briefing Pass', '予定ブリーフィングパス共有')
@@ -447,7 +447,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer shrink-0"
+            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer shrink-0"
             title={lt('닫기', 'Close', '閉じる')}
           >
             <X className="w-4 h-4" />
@@ -458,15 +458,15 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
         <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-y-auto lg:overflow-hidden">
           {/* 좌측: 실시간 브리핑 패스 미리보기 */}
           <div
-            className={`lg:col-span-7 p-4 sm:p-6 flex items-center justify-center border-b lg:border-b-0 lg:border-r border-white/[0.07] overflow-visible lg:overflow-y-auto transition-colors duration-150 ${
-              isEditorial ? 'bg-[#eef1f5]' : 'bg-[#080a10]'
+            className={`lg:col-span-7 p-4 sm:p-6 flex items-center justify-center border-b lg:border-b-0 lg:border-r border-[var(--border-subtle)] overflow-visible lg:overflow-y-auto transition-colors duration-150 ${
+              isEditorial ? 'bg-slate-100' : 'bg-[var(--bg-canvas)]'
             }`}
           >
             <div
               className={`w-full max-w-md rounded-2xl border p-5 sm:p-6 transition-colors duration-150 select-text ${
                 isEditorial
                   ? 'bg-white border-slate-900/[0.11] text-slate-900 shadow-sm'
-                  : 'bg-[#10131c] border-white/[0.12] text-slate-50'
+                  : 'bg-[var(--bg-surface)] border-[var(--border-strong)] text-[var(--text-primary)]'
               }`}
             >
               {payload.kind === 'event' && payload.event ? (
@@ -589,7 +589,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                           className={`p-3 rounded-xl border ${
                             isEditorial
                               ? 'bg-slate-50 border-slate-200 text-slate-800'
-                              : 'bg-[#161a26] border-white/[0.08] text-neutral-100'
+                              : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-primary)]'
                           }`}
                         >
                           <span
@@ -599,7 +599,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                           >
                             {lt('전달 사항', 'NOTE', '連絡事項')}
                           </span>
-                          <p className="text-xs sm:text-[13px] leading-relaxed break-words">
+                          <p className="text-xs sm:text-sm leading-relaxed break-words">
                             {payload.senderNote}
                           </p>
                         </div>
@@ -777,7 +777,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                       className={`p-3 rounded-xl border ${
                         isEditorial
                           ? 'bg-slate-50 border-slate-200 text-slate-800'
-                          : 'bg-[#161a26] border-white/[0.08] text-neutral-100'
+                          : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-primary)]'
                       }`}
                     >
                       <span
@@ -874,29 +874,29 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
           </div>
 
           {/* 우측: 브리핑 패스 구성 & 직관적 미니멀 액션 */}
-          <div className="lg:col-span-5 p-4 sm:p-6 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:pb-6 flex flex-col justify-between gap-4 bg-[#0e1118] overflow-visible lg:overflow-y-auto">
+          <div className="lg:col-span-5 p-4 sm:p-6 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:pb-6 flex flex-col justify-between gap-4 bg-[var(--bg-surface)] overflow-visible lg:overflow-y-auto">
             <div className="space-y-3.5">
               {/* 1. 패스 공유 방식 (단일 직관적 세그먼트) */}
               {onLaunchE2eeSharePass && (
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-[11px] font-semibold text-neutral-400">
+                    <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
                       {lt('공유 모드', 'Share Mode', '共有モード')}
                     </span>
-                    <span className="text-[10.5px] text-neutral-500 font-mono">
+                    <span className="text-[11px] text-[var(--text-muted)] font-mono">
                       {shareMode === 'live-crdt'
                         ? lt('E2EE 실시간 협업', 'E2EE Live Collab', 'E2EE ライブ共同')
                         : lt('정적 스냅샷', 'Static Snapshot', '静的スナップショット')}
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#141722] border border-white/[0.07]">
+                  <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
                     <button
                       type="button"
                       onClick={() => setShareMode('live-crdt')}
                       className={`h-8 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
                         shareMode === 'live-crdt'
-                          ? 'bg-white text-neutral-950 shadow-xs'
-                          : 'text-neutral-400 hover:text-white'
+                          ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)] shadow-xs'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                       }`}
                     >
                       <Lock className="w-3.5 h-3.5" />
@@ -907,8 +907,8 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                       onClick={() => setShareMode('static-pass')}
                       className={`h-8 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
                         shareMode === 'static-pass'
-                          ? 'bg-white text-neutral-950 shadow-xs'
-                          : 'text-neutral-400 hover:text-white'
+                          ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)] shadow-xs'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                       }`}
                     >
                       <Share2 className="w-3.5 h-3.5" />
@@ -920,17 +920,17 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
 
               {/* 2. 패스 스킨 테마 (인라인 토글) */}
               <div className="flex items-center justify-between text-xs pt-0.5">
-                <span className="text-[11px] font-medium text-neutral-400">
+                <span className="text-[11px] font-medium text-[var(--text-secondary)]">
                   {lt('디자인 스킨', 'Card Skin', 'デザインスキン')}
                 </span>
-                <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-[#141722] border border-white/[0.06]">
+                <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
                   <button
                     type="button"
                     onClick={() => setTheme('obsidian')}
                     className={`h-6 px-2.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
                       theme === 'obsidian'
-                        ? 'bg-white/[0.14] text-white font-semibold'
-                        : 'text-neutral-400 hover:text-neutral-200'
+                        ? 'bg-[var(--bg-active)] text-[var(--text-primary)] font-semibold'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     {lt('옵시디언 다크', 'Obsidian Dark', 'オブシディアンダーク')}
@@ -940,8 +940,8 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                     onClick={() => setTheme('editorial')}
                     className={`h-6 px-2.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
                       theme === 'editorial'
-                        ? 'bg-white text-slate-900 font-semibold'
-                        : 'text-neutral-400 hover:text-neutral-200'
+                        ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)] font-semibold'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     {lt('화이트 페이퍼', 'White Paper', 'ホワイトペーパー')}
@@ -953,7 +953,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
               <div className="space-y-1.5">
                 <label
                   htmlFor="share-sender-note"
-                  className="text-[11px] font-medium text-neutral-400 block"
+                  className="text-[11px] font-medium text-[var(--text-secondary)] block"
                 >
                   {shareMode === 'live-crdt'
                     ? lt('초기 공동 메모 (참여자 실시간 동기화)', 'Initial Shared Note (Synced in real time)', '初期共有メモ (参加者間で即時同期)')
@@ -979,13 +979,13 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                             '受信者へのメモを入力してください'
                           )
                     }
-                    className="w-full h-8.5 px-3 pr-7 rounded-xl bg-[#141722] border border-white/[0.08] text-xs text-white placeholder:text-neutral-500 outline-none"
+                    className="w-full h-8 px-3 pr-7 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none"
                   />
                   {senderNote && (
                     <button
                       type="button"
                       onClick={() => setSenderNote('')}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-neutral-500 hover:text-neutral-200 cursor-pointer"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                       title={lt('입력 지우기', 'Clear', 'クリア')}
                     >
                       <X className="w-3.5 h-3.5" />
@@ -996,7 +996,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
 
               {/* 4. 공개 항목 (미니멀 칩 토글 버튼) */}
               <div className="space-y-1.5">
-                <span className="text-[11px] font-medium text-neutral-400 block">
+                <span className="text-[11px] font-medium text-[var(--text-secondary)] block">
                   {lt('공개 항목 포함', 'Include Details', '公開項目')}
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -1008,8 +1008,8 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                           onClick={() => setIncludeMemo(!includeMemo)}
                           className={`h-7 px-2.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 border transition-all cursor-pointer ${
                             includeMemo
-                              ? 'bg-white/[0.12] border-white/20 text-white'
-                              : 'bg-[#141722] border-white/[0.06] text-neutral-500 hover:text-neutral-300'
+                              ? 'bg-[var(--bg-active)] border-[var(--border-strong)] text-[var(--text-primary)]'
+                              : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
                           }`}
                         >
                           <Check
@@ -1024,8 +1024,8 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                           onClick={() => setIncludeChecklist(!includeChecklist)}
                           className={`h-7 px-2.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 border transition-all cursor-pointer ${
                             includeChecklist
-                              ? 'bg-white/[0.12] border-white/20 text-white'
-                              : 'bg-[#141722] border-white/[0.06] text-neutral-500 hover:text-neutral-300'
+                              ? 'bg-[var(--bg-active)] border-[var(--border-strong)] text-[var(--text-primary)]'
+                              : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
                           }`}
                         >
                           <Check
@@ -1042,8 +1042,8 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                           onClick={() => setIncludeProposedSlots(!includeProposedSlots)}
                           className={`h-7 px-2.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 border transition-all cursor-pointer ${
                             includeProposedSlots
-                              ? 'bg-white/[0.12] border-white/20 text-white'
-                              : 'bg-[#141722] border-white/[0.06] text-neutral-500 hover:text-neutral-300'
+                              ? 'bg-[var(--bg-active)] border-[var(--border-strong)] text-[var(--text-primary)]'
+                              : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
                           }`}
                         >
                           <Check
@@ -1067,8 +1067,8 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                       onClick={() => setIncludeCompleted(!includeCompleted)}
                       className={`h-7 px-2.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 border transition-all cursor-pointer ${
                         includeCompleted
-                          ? 'bg-white/[0.12] border-white/20 text-white'
-                          : 'bg-[#141722] border-white/[0.06] text-neutral-500 hover:text-neutral-300'
+                          ? 'bg-[var(--bg-active)] border-[var(--border-strong)] text-[var(--text-primary)]'
+                          : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
                       }`}
                     >
                       <Check
@@ -1083,7 +1083,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
               </div>
 
               {/* 암호화 보안 안내 */}
-              <div className="flex items-center gap-1.5 text-[11px] text-neutral-400 pt-0.5">
+              <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] pt-0.5">
                 <Lock className="w-3 h-3 text-emerald-400/90 shrink-0" />
                 <span>
                   {shareMode === 'live-crdt'
@@ -1102,7 +1102,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
             </div>
 
             {/* 5. 공유 액션 버튼 그룹 (미니멀리즘 집중 레이아웃) */}
-            <div className="space-y-2 pt-3 border-t border-white/[0.06]">
+            <div className="space-y-2 pt-3 border-t border-[var(--border-subtle)]">
               {shareMode === 'live-crdt' && onLaunchE2eeSharePass ? (
                 <>
                   {/* 대표 액션: 실시간 협업 개설 및 링크 복사 */}
@@ -1118,7 +1118,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                       }
                     }}
                     disabled={Boolean(busyAction)}
-                    className="w-full h-10 px-4 rounded-xl bg-white hover:bg-neutral-200 text-neutral-950 text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60 shadow-xs"
+                    className="w-full h-9 px-4 rounded-xl bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-canvas)] text-xs font-semibold flex items-center justify-center gap-2 transition-opacity cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60 shadow-xs"
                   >
                     <Lock className="w-4 h-4 shrink-0" />
                     <span>
@@ -1134,7 +1134,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                       type="button"
                       onClick={handleCopyCardImage}
                       disabled={Boolean(busyAction)}
-                      className="h-9 sm:h-8.5 px-1.5 sm:px-2 min-w-0 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.07] text-neutral-300 hover:text-white text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                      className="h-9 sm:h-8 px-1.5 sm:px-2 min-w-0 rounded-lg bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                       title={lt('카드 이미지 복사 (메신저 바로 붙여넣기)', 'Copy card image (paste into chat)', 'カード画像をコピー (チャットへ貼り付け)')}
                     >
                       {copiedAction === 'image' ? (
@@ -1153,7 +1153,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                       type="button"
                       onClick={() => onPreviewStandalone(payload)}
                       disabled={Boolean(busyAction)}
-                      className="h-9 sm:h-8.5 px-1.5 sm:px-2 min-w-0 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.07] text-neutral-300 hover:text-white text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                      className="h-9 sm:h-8 px-1.5 sm:px-2 min-w-0 rounded-lg bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                       title={lt('수신자 화면 미리보기', 'Preview recipient view', '受信者画面をプレビュー')}
                     >
                       <Eye className="w-3.5 h-3.5 shrink-0" />
@@ -1173,7 +1173,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                           }
                         }}
                         disabled={Boolean(busyAction)}
-                        className="h-9 sm:h-8.5 px-1.5 sm:px-2 min-w-0 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/25 text-indigo-300 hover:text-white text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
+                        className="h-9 sm:h-8 px-1.5 sm:px-2 min-w-0 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/25 text-indigo-300 hover:text-[var(--text-primary)] text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
                         title={lt('시간대 투표 전용 룸 개설', 'Open time poll room', '時間調整投票ルームを開設')}
                       >
                         <Users className="w-3.5 h-3.5 text-indigo-300 shrink-0" />
@@ -1184,7 +1184,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                         type="button"
                         onClick={handleDownloadPng}
                         disabled={Boolean(busyAction)}
-                        className="h-9 sm:h-8.5 px-1.5 sm:px-2 min-w-0 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.07] text-neutral-300 hover:text-white text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                        className="h-9 sm:h-8 px-1.5 sm:px-2 min-w-0 rounded-lg bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                       >
                         <Download className="w-3.5 h-3.5 shrink-0" />
                         <span className="truncate">{lt('PNG 저장', 'Save PNG', 'PNG保存')}</span>
@@ -1199,11 +1199,11 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                     type="button"
                     onClick={handleCopyCardImage}
                     disabled={Boolean(busyAction)}
-                    className="w-full h-10 px-4 rounded-xl bg-white hover:bg-neutral-200 text-neutral-950 text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60 shadow-xs"
+                    className="w-full h-9 px-4 rounded-xl bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-canvas)] text-xs font-semibold flex items-center justify-center gap-2 transition-opacity cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60 shadow-xs"
                   >
                     {copiedAction === 'image' ? (
                       <>
-                        <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <Check className="w-4 h-4 text-emerald-500 shrink-0" />
                         <span>{lt('카드 이미지 복사됨 (메신저 붙여넣기)', 'Card Image Copied (Paste in Chat)', 'カード画像をコピー済み (貼り付け可能)')}</span>
                       </>
                     ) : (
@@ -1220,7 +1220,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                       type="button"
                       onClick={handleCopyShareLink}
                       disabled={Boolean(busyAction)}
-                      className="h-9 sm:h-8.5 px-1.5 sm:px-2 min-w-0 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.07] text-neutral-300 hover:text-white text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                      className="h-9 sm:h-8 px-1.5 sm:px-2 min-w-0 rounded-lg bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                     >
                       {copiedAction === 'link' ? (
                         <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
@@ -1236,7 +1236,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                       type="button"
                       onClick={handleDownloadPng}
                       disabled={Boolean(busyAction)}
-                      className="h-9 sm:h-8.5 px-1.5 sm:px-2 min-w-0 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.07] text-neutral-300 hover:text-white text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                      className="h-9 sm:h-8 px-1.5 sm:px-2 min-w-0 rounded-lg bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <Download className="w-3.5 h-3.5 shrink-0" />
                       <span className="truncate">{lt('PNG 저장', 'Save PNG', 'PNG保存')}</span>
@@ -1246,7 +1246,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                       type="button"
                       onClick={() => onPreviewStandalone(payload)}
                       disabled={Boolean(busyAction)}
-                      className="h-9 sm:h-8.5 px-1.5 sm:px-2 min-w-0 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.07] text-neutral-300 hover:text-white text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                      className="h-9 sm:h-8 px-1.5 sm:px-2 min-w-0 rounded-lg bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <Eye className="w-3.5 h-3.5 shrink-0" />
                       <span className="truncate">{lt('미리보기', 'Preview', 'プレビュー')}</span>
@@ -1258,7 +1258,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                       type="button"
                       onClick={handleNativeShare}
                       disabled={Boolean(busyAction)}
-                      className="w-full h-8 px-3 rounded-lg bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.06] text-neutral-400 hover:text-neutral-200 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      className="w-full h-8 px-3 rounded-lg bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <Share2 className="w-3.5 h-3.5 shrink-0" />
                       <span>{lt('기기 공유 시트 열기', 'Open Device Share Sheet', '共有シートを開く')}</span>

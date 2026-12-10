@@ -1246,7 +1246,7 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
         onClick={(e) => e.stopPropagation()}
         onSubmit={handleSubmit}
         onKeyDown={handleFormKeyDown}
-        className="luxury-glass-border relative w-full max-w-2xl bg-gradient-to-b from-[#171b26]/95 via-[#11141d]/96 to-[#0c0e15]/98 backdrop-blur-xl backdrop-saturate-150 rounded-2xl shadow-[0_24px_56px_-12px_rgba(0,0,0,0.82),0_8px_20px_-4px_rgba(0,0,0,0.5)] flex flex-col max-h-[84dvh] sm:max-h-[82vh]"
+        className="luxury-glass-border luxury-popover-surface relative w-full max-w-2xl backdrop-blur-xl backdrop-saturate-150 rounded-2xl shadow-[0_24px_56px_-12px_rgba(0,0,0,0.82),0_8px_20px_-4px_rgba(0,0,0,0.5)] flex flex-col max-h-[84dvh] sm:max-h-[82vh]"
       >
         {/* 헤더 */}
         <div className="px-4 py-3 sm:px-5 rounded-t-2xl border-b border-white/[0.06] flex items-center justify-between gap-3 shrink-0">
@@ -1578,7 +1578,7 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
             {/* Absolute Floating Override Popover (No In-Flow Layout Jitter) */}
             {activePopover && (
               <div
-                className="absolute top-full left-0 right-0 z-30 mt-1.5 p-3 rounded-xl bg-[#151924]/98 backdrop-blur-xl border border-white/[0.12] shadow-[0_14px_36px_rgba(0,0,0,0.68)] space-y-2.5"
+                className="absolute top-full left-0 right-0 z-30 mt-1.5 p-3 rounded-xl bg-[var(--bg-elevated)] backdrop-blur-xl border border-[var(--border-strong)] shadow-[0_14px_36px_rgba(0,0,0,0.68)] space-y-2.5"
                 role="region"
                 aria-label={lt('선택 항목 빠른 편집', 'Quick edit field', '選択項目のクイック編集')}
               >
@@ -1646,7 +1646,7 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
                           }
                           triggerChipPulse('date');
                         }}
-                        className="h-8 px-2.5 rounded-lg bg-white/[0.03] border border-white/[0.10] text-xs font-mono tabular-nums text-neutral-100 outline-none [color-scheme:dark]"
+                        className="h-8 px-2.5 rounded-lg bg-white/[0.03] border border-[var(--border-subtle)] text-xs font-mono tabular-nums text-[var(--text-primary)] outline-none"
                       />
                       {showEndDateInput ? (
                         <div className="inline-flex items-center gap-1.5">
@@ -1660,7 +1660,7 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
                               setEndDate(e.target.value);
                               triggerChipPulse('date');
                             }}
-                            className="h-8 px-2.5 rounded-lg bg-white/[0.03] border border-white/[0.10] text-xs font-mono tabular-nums text-neutral-100 outline-none [color-scheme:dark]"
+                            className="h-8 px-2.5 rounded-lg bg-white/[0.03] border border-[var(--border-subtle)] text-xs font-mono tabular-nums text-[var(--text-primary)] outline-none"
                           />
                           <button
                             type="button"
@@ -1704,7 +1704,7 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
                             setIsAllDay(e.target.checked);
                             triggerChipPulse('time');
                           }}
-                          className="rounded border-white/20 bg-[#0d1017] accent-white cursor-pointer"
+                          className="rounded border-[var(--border-strong)] bg-[var(--bg-canvas)] accent-[var(--text-primary)] cursor-pointer"
                         />
                         <span>{lt('종일', 'All Day', '終日')}</span>
                       </label>
@@ -1715,7 +1715,7 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
                             type="time"
                             value={startTime}
                             onChange={(e) => handleStartTimeChange(e.target.value)}
-                            className="h-8 px-2 rounded-lg bg-white/[0.03] border border-white/[0.10] text-xs font-mono tabular-nums text-neutral-100 outline-none [color-scheme:dark]"
+                            className="h-8 px-2 rounded-lg bg-white/[0.03] border border-[var(--border-subtle)] text-xs font-mono tabular-nums text-[var(--text-primary)] outline-none"
                           />
                           <span className="text-xs text-neutral-500">–</span>
                           <input
@@ -1726,7 +1726,7 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
                               setEndTime(e.target.value);
                               triggerChipPulse('time');
                             }}
-                            className="h-8 px-2 rounded-lg bg-white/[0.03] border border-white/[0.10] text-xs font-mono tabular-nums text-neutral-100 outline-none [color-scheme:dark]"
+                            className="h-8 px-2 rounded-lg bg-white/[0.03] border border-[var(--border-subtle)] text-xs font-mono tabular-nums text-[var(--text-primary)] outline-none"
                           />
                           {[30, 60, 120].map((mins) => (
                             <button
@@ -2050,7 +2050,7 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
                             '繰り返し終了日（未指定時は無期限）'
                           )}
                           aria-label={lt('반복 종료일', 'Repeat until', '繰り返し終了日')}
-                          className="h-8 px-2.5 rounded-lg bg-white/[0.03] border border-white/[0.10] text-xs font-mono tabular-nums text-neutral-100 outline-none [color-scheme:dark]"
+                          className="h-8 px-2.5 rounded-lg bg-white/[0.03] border border-[var(--border-subtle)] text-xs font-mono tabular-nums text-[var(--text-primary)] outline-none"
                         />
                         {recurrenceUntil && (
                           <button
@@ -2123,37 +2123,37 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
                       aria-label={lt('일정 알림 리드타임', 'Event reminder', '予定の通知設定')}
                       className="w-full h-8 pl-8 pr-7 rounded-lg bg-white/[0.03] border border-white/[0.10] hover:border-white/[0.18] text-xs text-neutral-200 outline-none cursor-pointer appearance-none transition-colors tabular-nums"
                     >
-                      <option value="default" className="bg-[#12151e] text-neutral-100">
+                      <option value="default" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                         {lt('기본 알림 따름', 'Use default alert', 'デフォルト通知に従う')}
                       </option>
-                      <option value="off" className="bg-[#12151e] text-neutral-100">
+                      <option value="off" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                         {lt('이 일정 알림 끔', 'No alert', '通知オフ')}
                       </option>
-                      <option value="0" className="bg-[#12151e] text-neutral-100">
+                      <option value="0" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                         {formatLeadMinutesLabel(0, false, lang)}
                       </option>
-                      <option value="5" className="bg-[#12151e] text-neutral-100">
+                      <option value="5" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                         {formatLeadMinutesLabel(5, false, lang)}
                       </option>
-                      <option value="10" className="bg-[#12151e] text-neutral-100">
+                      <option value="10" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                         {formatLeadMinutesLabel(10, false, lang)}
                       </option>
-                      <option value="15" className="bg-[#12151e] text-neutral-100">
+                      <option value="15" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                         {formatLeadMinutesLabel(15, false, lang)}
                       </option>
-                      <option value="30" className="bg-[#12151e] text-neutral-100">
+                      <option value="30" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                         {formatLeadMinutesLabel(30, false, lang)}
                       </option>
-                      <option value="60" className="bg-[#12151e] text-neutral-100">
+                      <option value="60" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                         {formatLeadMinutesLabel(60, false, lang)}
                       </option>
-                      <option value="10,60" className="bg-[#12151e] text-neutral-100">
+                      <option value="10,60" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                         {lt('1시간 + 10분 전', '1h + 10m before', '1時間 + 10分前')}
                       </option>
-                      <option value="1440" className="bg-[#12151e] text-neutral-100">
+                      <option value="1440" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                         {formatLeadMinutesLabel(1440, false, lang)}
                       </option>
-                      <option value="custom" className="bg-[#12151e] text-neutral-100">
+                      <option value="custom" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                         {lt('분 직접 입력...', 'Custom minutes...', '分数を直接入力...')}
                       </option>
                     </select>
@@ -2333,7 +2333,7 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
             <button
               type="submit"
               title={lt('일정 등록 (Enter 또는 ⌘/Ctrl + Enter)', 'Create event (Enter or ⌘/Ctrl + Enter)', '予定を登録 (Enter または ⌘/Ctrl + Enter)')}
-              className="h-9 px-4 rounded-lg bg-white text-neutral-950 hover:bg-neutral-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="h-9 px-4 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 text-xs font-semibold inline-flex items-center gap-1.5 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
             >
               <span>{lt('일정 등록', 'Create Event', '予定を登録')}</span>
               <CornerDownLeft className="w-3 h-3 opacity-70 shrink-0" />

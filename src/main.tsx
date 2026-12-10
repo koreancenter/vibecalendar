@@ -24,16 +24,16 @@ class RootErrorBoundary extends Component<{children: ReactNode}, RootErrorBounda
   render() {
     if (this.state.error) {
       return (
-        <div className="min-h-screen w-screen bg-[#0c0e14] text-neutral-100 flex items-center justify-center p-6 font-sans">
-          <div className="w-full max-w-md rounded-2xl border border-white/[0.1] bg-[#13161f] p-6 space-y-4">
-            <h1 className="text-sm font-semibold text-white">
+        <div className="min-h-screen w-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex items-center justify-center p-6 font-sans">
+          <div className="w-full max-w-md rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 space-y-4">
+            <h1 className="text-sm font-semibold text-[var(--text-primary)]">
               {pickLocaleText(
                 '화면을 표시하는 중 오류가 발생했습니다',
                 'An error occurred while rendering this screen',
                 '画面の表示中にエラーが発生しました',
               )}
             </h1>
-            <p className="text-xs text-neutral-400 break-words leading-relaxed">
+            <p className="text-xs text-[var(--text-secondary)] break-words leading-relaxed">
               {this.state.error.message ||
                 pickLocaleText(
                   '알 수 없는 렌더링 오류',
@@ -45,14 +45,14 @@ class RootErrorBoundary extends Component<{children: ReactNode}, RootErrorBounda
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="px-3.5 py-2 rounded-lg bg-white text-neutral-950 text-xs font-medium hover:bg-neutral-200 transition-colors cursor-pointer"
+                className="px-3.5 py-2 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] text-xs font-medium hover:opacity-90 transition-opacity cursor-pointer"
               >
                 {pickLocaleText('새로고침', 'Reload', '再読み込み')}
               </button>
               <button
                 type="button"
                 onClick={() => this.setState({error: null})}
-                className="px-3.5 py-2 rounded-lg bg-white/[0.06] text-neutral-200 text-xs font-medium hover:bg-white/[0.1] transition-colors cursor-pointer"
+                className="px-3.5 py-2 rounded-lg bg-[var(--bg-hover)] text-[var(--text-primary)] text-xs font-medium hover:bg-[var(--bg-active)] transition-colors cursor-pointer"
               >
                 {pickLocaleText('다시 시도', 'Try Again', '再試行')}
               </button>

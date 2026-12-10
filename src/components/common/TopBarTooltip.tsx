@@ -35,10 +35,10 @@ export const TopBarTooltip: React.FC<TopBarTooltipProps> = ({
           role="tooltip"
           className={`hidden md:block pointer-events-none absolute top-full mt-2 ${alignmentClass} z-[60] opacity-0 -translate-y-0.5 group-hover/tip:opacity-100 group-hover/tip:translate-y-0 transition-all duration-150 ease-out whitespace-nowrap`}
         >
-          <div className="luxury-glass-border relative px-2.5 py-1 rounded-lg bg-gradient-to-b from-[#181c27]/92 via-[#11141d]/90 to-[#0c0e15]/95 backdrop-blur-xl backdrop-saturate-150 shadow-[0_12px_28px_-6px_rgba(0,0,0,0.78),0_4px_12px_-2px_rgba(0,0,0,0.5)] flex items-center gap-1.5 text-[11px] leading-none text-neutral-100">
+          <div className="luxury-glass-border luxury-popover-surface relative px-2.5 py-1 rounded-lg backdrop-blur-xl backdrop-saturate-150 shadow-[0_12px_28px_-6px_rgba(0,0,0,0.78),0_4px_12px_-2px_rgba(0,0,0,0.5)] flex items-center gap-1.5 text-[11px] leading-none text-[var(--text-primary)]">
             <span className="tracking-tight">{label}</span>
             {shortcut && (
-              <span className="font-mono text-[10px] text-neutral-400 tabular-nums">
+              <span className="font-mono text-[10px] text-[var(--text-muted)] tabular-nums">
                 {shortcut}
               </span>
             )}

@@ -842,11 +842,11 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       <div
         ref={modalRef}
         onClick={(e) => e.stopPropagation()}
-        className="luxury-glass-border relative w-full max-w-[388px] bg-[#11141d]/98 border border-white/[0.09] rounded-xl shadow-[0_24px_60px_-12px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col max-h-[min(388px,50vh)]"
+        className="luxury-glass-border relative w-full max-w-[388px] bg-[var(--bg-surface)]/98 border border-[var(--border-subtle)] rounded-xl shadow-[0_24px_60px_-12px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col max-h-[min(388px,50vh)]"
       >
         {/* 검색 입력창 */}
-        <div className="h-[42px] px-3.5 border-b border-white/[0.06] bg-[#131722] flex items-center gap-2.5 shrink-0">
-          <Search className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+        <div className="h-10 px-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center gap-2.5 shrink-0">
+          <Search className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -857,19 +857,19 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
               'Search events, venues, projects or commands...',
               '予定・場所・プロジェクトを検索またはコマンド...'
             )}
-            className="no-focus-outline flex-1 bg-transparent text-[12.5px] text-neutral-100 placeholder:text-neutral-500 outline-none"
+            className="no-focus-outline flex-1 bg-transparent text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none"
           />
           {query ? (
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="no-focus-outline p-1 rounded text-neutral-500 hover:text-neutral-200 cursor-pointer"
+              className="no-focus-outline p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
               title={lt('검색어 지우기', 'Clear search', '検索語をクリア')}
             >
               <X className="w-3 h-3" />
             </button>
           ) : (
-            <span className="text-[9.5px] font-mono text-neutral-500 px-1.5 py-0.5 rounded bg-white/[0.03] border border-white/[0.06] shrink-0">
+            <span className="text-[11px] font-mono text-[var(--text-muted)] px-1.5 py-0.5 rounded bg-[var(--bg-hover)] border border-[var(--border-subtle)] shrink-0">
               ESC
             </span>
           )}
@@ -883,7 +883,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           className="flex-1 overflow-y-auto p-1.5 space-y-0.5"
         >
           {items.length === 0 ? (
-            <div className="py-8 text-center text-[11.5px] text-neutral-500">
+            <div className="py-8 text-center text-xs text-[var(--text-muted)]">
               {lt('일치하는 일정이나 명령이 없습니다.', 'No matching events or commands.', '一致する予定またはコマンドがありません。')}
             </div>
           ) : (
@@ -962,7 +962,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         </div>
 
         {/* 하단 단축키 안내 헤어라인 */}
-        <div className="h-7 px-3.5 bg-[#0d1017] border-t border-white/[0.06] flex items-center justify-between text-[10px] text-neutral-500 font-mono shrink-0">
+        <div className="h-7 px-3.5 bg-[var(--bg-canvas)] border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px] text-[var(--text-muted)] font-mono shrink-0">
           <span>{lt('↑↓ 이동 · ↵ 실행', '↑↓ Move · ↵ Run', '↑↓ 移動 · ↵ 実行')}</span>
           <span className="hidden sm:inline">{lt('N 새 일정 · T 오늘 · M/W/D/O 뷰', 'N New · T Today · M/W/D/O Views', 'N 新規 · T 今日 · M/W/D/O 表示')}</span>
         </div>
@@ -983,14 +983,14 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
               hoveredTooltip.placement === 'side'
                 ? '-translate-y-1/2 max-w-[156px] md:max-w-[184px] lg:max-w-[280px] xl:max-w-[340px]'
                 : '-translate-y-full max-w-[min(388px,calc(100vw-32px))]'
-            } px-2.5 py-1.5 rounded-lg bg-[#151925]/96 backdrop-blur-md border border-white/[0.14] shadow-[0_12px_32px_-6px_rgba(0,0,0,0.75)] flex items-start gap-1.5 text-[11px] leading-relaxed text-neutral-200 ${
+            } px-2.5 py-1.5 rounded-lg bg-[var(--bg-elevated)]/96 backdrop-blur-md border border-[var(--border-strong)] shadow-[0_12px_32px_-6px_rgba(0,0,0,0.75)] flex items-start gap-1.5 text-[11px] leading-relaxed text-[var(--text-primary)] ${
               hoveredTooltip.section === 'event' ? 'font-mono tabular-nums' : 'tabular-nums'
             }`}
           >
             {hoveredTooltip.placement === 'side' && (
               <span
                 aria-hidden="true"
-                className="absolute -left-[4px] top-1/2 -translate-y-1/2 w-[7px] h-[7px] rotate-45 bg-[#151925] border-l border-b border-white/[0.14]"
+                className="absolute -left-[4px] top-1/2 -translate-y-1/2 w-[7px] h-[7px] rotate-45 bg-[var(--bg-elevated)] border-l border-b border-[var(--border-strong)]"
               />
             )}
             {hoveredTooltip.section === 'event' && (

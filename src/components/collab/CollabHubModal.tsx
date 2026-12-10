@@ -309,13 +309,13 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="luxury-glass-border relative w-full max-w-2xl h-[580px] max-h-[90vh] rounded-2xl bg-gradient-to-b from-[#181c27]/96 via-[#11141d]/96 to-[#0c0e15]/98 backdrop-blur-xl shadow-[0_28px_72px_-16px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden text-neutral-200"
+        className="luxury-glass-border luxury-popover-surface relative w-full max-w-2xl h-[580px] max-h-[90vh] rounded-2xl backdrop-blur-xl shadow-[0_28px_72px_-16px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden text-[var(--text-primary)]"
       >
         {/* 헤더 */}
-        <div className="px-6 py-4 border-b border-white/[0.06] flex items-center justify-between gap-4 shrink-0">
+        <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <Users className="w-4 h-4 text-neutral-300 shrink-0" strokeWidth={1.75} />
-            <h2 className="text-[15px] font-semibold text-white tracking-tight truncate">
+            <Users className="w-4 h-4 text-[var(--text-secondary)] shrink-0" strokeWidth={1.75} />
+            <h2 className="text-sm font-semibold text-[var(--text-primary)] tracking-tight truncate">
               {lt(
                 '라이브 협업 룸 및 실시간 일정 조율 허브',
                 'Live Collaboration & Time Poll Hub',
@@ -342,15 +342,15 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label={lt('닫기', 'Close', '閉じる')}
-            className="h-8 w-8 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
+            className="h-8 w-8 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* 내 표시 이름 + 탭 바 */}
-        <div className="px-6 py-3 border-b border-white/[0.06] bg-[#0e1119] flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-white/[0.03] border border-white/[0.07] flex-wrap">
+        <div className="px-6 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-[var(--bg-hover)] border border-[var(--border-subtle)] flex-wrap">
             {(
               [
                 {
@@ -373,8 +373,8 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
                 onClick={() => setActiveTab(tab.id)}
                 className={`h-7 px-3 rounded-md text-xs tabular-nums transition-colors cursor-pointer whitespace-nowrap ${
                   activeTab === tab.id
-                    ? 'bg-white/[0.12] text-white font-medium'
-                    : 'text-neutral-400 hover:text-neutral-200'
+                    ? 'bg-[var(--bg-active)] text-[var(--text-primary)] font-medium'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {tab.label}
@@ -397,18 +397,18 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
             }}
             className="flex items-center gap-1.5"
           >
-            <span className="text-[11px] text-neutral-500">{lt('내 이름', 'My Name', '表示名')}</span>
+            <span className="text-[11px] text-[var(--text-muted)]">{lt('내 이름', 'My Name', '表示名')}</span>
             <input
               type="text"
               value={nameInput}
               onChange={(e) => setNameInput(e.target.value)}
               maxLength={32}
-              className="h-7 w-28 px-2 rounded-md bg-[#090b10] border border-white/[0.09] text-xs text-white outline-none"
+              className="h-7 w-28 px-2 rounded-md bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] outline-none"
             />
             {nameInput.trim() !== profile.displayName && (
               <button
                 type="submit"
-                className="h-7 px-2 rounded-md bg-white text-[#0b0d14] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                className="h-7 px-2 rounded-md bg-[var(--text-primary)] text-[var(--bg-canvas)] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
               >
                 {lt('적용', 'Apply', '適用')}
               </button>
@@ -450,11 +450,11 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
                       'Paste https://...?spass=sp_...#sk=... or ?collab=rm_...#rk=...',
                       'https://...?spass=sp_...#sk=... または ?collab=rm_...#rk=... を貼り付け'
                     )}
-                    className="h-9 flex-1 px-3 rounded-lg bg-[#090b10] border border-white/[0.1] text-xs text-white placeholder:text-neutral-500 outline-none"
+                    className="h-9 flex-1 px-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none"
                   />
                   <button
                     type="submit"
-                    className="h-9 px-4 rounded-lg bg-white text-[#0b0d14] hover:bg-neutral-200 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    className="h-9 px-4 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 text-xs font-semibold transition-opacity cursor-pointer whitespace-nowrap shrink-0"
                   >
                     {lt('룸 입장', 'Join Room', '入室')}
                   </button>
@@ -463,13 +463,13 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
               </form>
 
               {/* 내 협업 룸 목록 */}
-              <div className="space-y-2 pt-2 border-t border-white/[0.06]">
-                <span className="text-xs font-medium text-neutral-300 block">
+              <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
+                <span className="text-xs font-medium text-[var(--text-secondary)] block">
                   {lt('최근 개설 · 참여한 라이브 협업 스페이스', 'Recent Live Collaboration Spaces', '最近開設・参加したライブ共同スペース')}
                 </span>
 
                 {savedRooms.length === 0 ? (
-                  <p className="py-6 text-xs text-neutral-500">
+                  <p className="py-6 text-xs text-[var(--text-muted)]">
                     {lt(
                       '아직 저장된 협업 룸이 없습니다. 상단 탭에서 ‘새 E2EE 공동편집’, ‘새 시간대 조율’, 또는 ‘새 공동 런시트’를 개설해 보세요.',
                       'No saved collaboration rooms yet. Start one using the tabs above.',
@@ -477,7 +477,7 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
                     )}
                   </p>
                 ) : (
-                  <div className="divide-y divide-white/[0.06] border-t border-b border-white/[0.06]">
+                  <div className="divide-y divide-[var(--border-subtle)] border-t border-b border-[var(--border-subtle)]">
                     {savedRooms.map((item) => (
                       <div
                         key={item.roomId}
@@ -486,13 +486,13 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
                         <div className="min-w-0 flex-1 space-y-0.5">
                           <div className="flex items-center gap-2">
                             {item.kind === 'sharepass-crdt' ? (
-                              <Edit3 className="w-3.5 h-3.5 text-neutral-300 shrink-0" />
+                              <Edit3 className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
                             ) : item.kind === 'proposal' ? (
-                              <CalendarClock className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+                              <CalendarClock className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
                             ) : (
-                              <ListChecks className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+                              <ListChecks className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
                             )}
-                            <span className="text-xs font-semibold text-white truncate">
+                            <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
                               {item.localTitle}
                             </span>
                           </div>
@@ -650,14 +650,14 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#090b10] border border-white/[0.08]">
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-subtle)]">
                 <button
                   type="button"
                   onClick={() => setSpScope('event')}
                   className={`h-8 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                     spScope === 'event'
-                      ? 'bg-white text-slate-950 font-semibold'
-                      : 'text-neutral-400 hover:text-neutral-200'
+                      ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)] font-semibold'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {lt('단일 일정 공동편집 패스', 'Single Event Co-Edit Pass', '単一予定共同編集パス')}
@@ -667,8 +667,8 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
                   onClick={() => setSpScope('project')}
                   className={`h-8 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                     spScope === 'project'
-                      ? 'bg-white text-slate-950 font-semibold'
-                      : 'text-neutral-400 hover:text-neutral-200'
+                      ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)] font-semibold'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {lt('프로젝트 통합 공동편집 패스', 'Project Co-Edit Pass', 'プロジェクト共同編集パス')}
@@ -677,19 +677,19 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
 
               {spScope === 'event' ? (
                 <div>
-                  <label className="block text-xs text-neutral-300 mb-1.5">
+                  <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
                     {lt('대상 일정 선택', 'Select Event', '対象予定を選択')}
                   </label>
                   <select
                     value={spEventId}
                     onChange={(e) => setSpEventId(e.target.value)}
-                    className="h-9 w-full px-3 rounded-lg bg-[#090b10] border border-white/[0.1] text-xs text-white outline-none"
+                    className="h-9 w-full px-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] outline-none"
                   >
                     {upcomingCandidateEvents.length === 0 ? (
-                      <option value="">{lt('등록된 일정이 없습니다', 'No events available', '登録された予定がありません')}</option>
+                      <option value="" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">{lt('등록된 일정이 없습니다', 'No events available', '登録された予定がありません')}</option>
                     ) : (
                       upcomingCandidateEvents.map((ev) => (
-                        <option key={ev.id} value={ev.id}>
+                        <option key={ev.id} value={ev.id} className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                           [{ev.date} {ev.isAllDay ? lt('종일', 'All Day', '終日') : ev.startTime}] {ev.title}
                         </option>
                       ))
@@ -698,21 +698,21 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
                 </div>
               ) : (
                 <div>
-                  <label className="block text-xs text-neutral-300 mb-1.5">
+                  <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
                     {lt('대상 프로젝트 선택', 'Select Project', '対象プロジェクトを選択')}
                   </label>
                   <select
                     value={spProjectId}
                     onChange={(e) => setSpProjectId(e.target.value)}
-                    className="h-9 w-full px-3 rounded-lg bg-[#090b10] border border-white/[0.1] text-xs text-white outline-none"
+                    className="h-9 w-full px-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] outline-none"
                   >
                     {projects.length === 0 ? (
-                      <option value="">{lt('등록된 프로젝트가 없습니다', 'No projects available', '登録されたプロジェクトがありません')}</option>
+                      <option value="" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">{lt('등록된 프로젝트가 없습니다', 'No projects available', '登録されたプロジェクトがありません')}</option>
                     ) : (
                       projects.map((p) => {
                         const count = events.filter((e) => e.projectId === p.id).length;
                         return (
-                          <option key={p.id} value={p.id}>
+                          <option key={p.id} value={p.id} className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                             {p.name} ({lt(`${count}개 일정`, `${count} events`, `${count}件の予定`)})
                           </option>
                         );
@@ -722,10 +722,10 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
                 </div>
               )}
 
-              <div className="py-2.5 border-t border-b border-white/[0.06] flex items-center justify-between gap-3">
-                <div className="flex items-center gap-1.5 text-xs text-neutral-300">
-                  <Lock className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
-                  <span className="font-medium text-white">
+              <div className="py-2.5 border-t border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
+                <div className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+                  <Lock className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                  <span className="font-medium text-[var(--text-primary)]">
                     {lt('HKDF-SHA256 키 분리 · AES-256-GCM 암호화', 'HKDF-SHA256 Key Derivation · AES-256-GCM', 'HKDF-SHA256 鍵分離 · AES-256-GCM 暗号化')}
                   </span>
                 </div>
@@ -745,7 +745,7 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
                 <button
                   type="submit"
                   disabled={isCreatingSharePass}
-                  className="h-9 px-4 rounded-lg bg-white text-[#0b0d14] hover:bg-neutral-200 disabled:opacity-50 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                  className="h-9 px-4 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 disabled:opacity-50 text-xs font-semibold inline-flex items-center gap-1.5 transition-opacity cursor-pointer whitespace-nowrap"
                 >
                   {isCreatingSharePass && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>
@@ -797,13 +797,13 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
                       setProposalLocation(matched.location || '');
                     }
                   }}
-                  className="h-9 w-full px-3 rounded-lg bg-[#090b10] border border-white/[0.1] text-xs text-white outline-none"
+                  className="h-9 w-full px-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] outline-none"
                 >
-                  <option value="custom">
+                  <option value="custom" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                     {lt('새로운 미팅 · 행사 조율 직접 작성', 'Create custom meeting / event poll', '新しい会議・イベント調整を新規作成')}
                   </option>
                   {upcomingCandidateEvents.map((ev) => (
-                    <option key={ev.id} value={ev.id}>
+                    <option key={ev.id} value={ev.id} className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                       [{ev.date} {ev.startTime}] {ev.title}
                     </option>
                   ))}
@@ -812,7 +812,7 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs text-neutral-300 mb-1.5">
+                  <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
                     {lt('조율 안건 제목', 'Poll Title', '調整タイトル')}
                   </label>
                   <input
@@ -820,28 +820,28 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
                     value={proposalTitle}
                     onChange={(e) => setProposalTitle(e.target.value)}
                     placeholder={lt('예: 글로벌 파트너십 킥오프 미팅', 'e.g. Global Partnership Kickoff', '例: グローバルパートナーシップ定例')}
-                    className="h-9 w-full px-3 rounded-lg bg-[#090b10] border border-white/[0.1] text-xs text-white outline-none"
+                    className="h-9 w-full px-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-neutral-300 mb-1.5">
+                  <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
                     {lt('예상 소요 시간', 'Duration', '所要時間')}
                   </label>
                   <select
                     value={proposalDuration}
                     onChange={(e) => setProposalDuration(Number(e.target.value))}
-                    className="h-9 w-full px-3 rounded-lg bg-[#090b10] border border-white/[0.1] text-xs text-white tabular-nums outline-none"
+                    className="h-9 w-full px-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] tabular-nums outline-none"
                   >
-                    <option value={30}>{lt('30분', '30 min', '30分')}</option>
-                    <option value={60}>{lt('60분 (1시간)', '60 min (1 hr)', '60分 (1時間)')}</option>
-                    <option value={90}>{lt('90분 (1시간 30분)', '90 min (1.5 hr)', '90分 (1時間30分)')}</option>
-                    <option value={120}>{lt('120분 (2시간)', '120 min (2 hr)', '120分 (2時間)')}</option>
+                    <option value={30} className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">{lt('30분', '30 min', '30分')}</option>
+                    <option value={60} className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">{lt('60분 (1시간)', '60 min (1 hr)', '60分 (1時間)')}</option>
+                    <option value={90} className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">{lt('90분 (1시간 30분)', '90 min (1.5 hr)', '90分 (1時間30分)')}</option>
+                    <option value={120} className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">{lt('120분 (2시간)', '120 min (2 hr)', '120分 (2時間)')}</option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs text-neutral-300 mb-1.5">
+                <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
                   {lt('장소 또는 화상회의 안내 (선택)', 'Location or Meeting Link (Optional)', '場所またはオンライン会議案内 (任意)')}
                 </label>
                 <input
@@ -849,14 +849,14 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
                   value={proposalLocation}
                   onChange={(e) => setProposalLocation(e.target.value)}
                   placeholder={lt('예: Google Meet 또는 코엑스 컨퍼런스룸', 'e.g. Google Meet or Conference Room A', '例: Google Meet または大会議室')}
-                  className="h-9 w-full px-3 rounded-lg bg-[#090b10] border border-white/[0.1] text-xs text-white outline-none"
+                  className="h-9 w-full px-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] outline-none"
                 />
               </div>
 
-              <label className="flex items-center justify-between gap-3 py-2.5 border-t border-b border-white/[0.06] cursor-pointer">
+              <label className="flex items-center justify-between gap-3 py-2.5 border-t border-b border-[var(--border-subtle)] cursor-pointer">
                 <div className="flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
-                  <span className="text-xs font-medium text-white">
+                  <Lock className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                  <span className="text-xs font-medium text-[var(--text-primary)]">
                     {lt('AES-256-GCM 종단간 암호화(E2EE) 적용', 'Enable AES-256-GCM End-to-End Encryption', 'AES-256-GCM エンドツーエンド暗号化を適用')}
                   </span>
                   <HelpTooltip
@@ -874,7 +874,7 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
                   type="checkbox"
                   checked={proposalE2ee}
                   onChange={(e) => setProposalE2ee(e.target.checked)}
-                  className="accent-white w-4 h-4 cursor-pointer shrink-0"
+                  className="accent-[var(--text-primary)] w-4 h-4 cursor-pointer shrink-0"
                 />
               </label>
 
@@ -882,7 +882,7 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
                 <button
                   type="submit"
                   disabled={isCreatingRoom}
-                  className="h-9 px-4 rounded-lg bg-white text-[#0b0d14] hover:bg-neutral-200 disabled:opacity-50 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                  className="h-9 px-4 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 disabled:opacity-50 text-xs font-semibold inline-flex items-center gap-1.5 transition-opacity cursor-pointer whitespace-nowrap"
                 >
                   {isCreatingRoom && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>
@@ -929,24 +929,24 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
                       setRunsheetTitle(lt(`${p.name} 공동 런시트`, `${p.name} Shared Runsheet`, `${p.name} 共同ランシート`));
                     }
                   }}
-                  className="h-9 w-full px-3 rounded-lg bg-[#090b10] border border-white/[0.1] text-xs text-white outline-none"
+                  className="h-9 w-full px-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] outline-none"
                 >
                   {projects.map((p) => {
                     const count = events.filter((e) => e.projectId === p.id).length;
                     return (
-                      <option key={p.id} value={p.id}>
+                      <option key={p.id} value={p.id} className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                         {p.name} ({lt(`${count}개 일정`, `${count} events`, `${count}件`)})
                       </option>
                     );
                   })}
-                  <option value="all">
+                  <option value="all" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                     {lt(`전체 워크스페이스 일정 (${events.length}건)`, `All Workspace Events (${events.length})`, `全ワークスペース予定 (${events.length}件)`)}
                   </option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs text-neutral-300 mb-1.5">
+                <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
                   {lt('공동 런시트 룸 이름', 'Runsheet Room Title', '共同ランシート名')}
                 </label>
                 <input
@@ -958,9 +958,9 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
                       ? lt(`${selectedRunsheetProject.name} 현장 런시트`, `${selectedRunsheetProject.name} Runsheet`, `${selectedRunsheetProject.name} 現場ランシート`)
                       : lt('공동 진행 런시트', 'Shared Operations Runsheet', '共同進行ランシート')
                   }
-                  className="h-9 w-full px-3 rounded-lg bg-[#090b10] border border-white/[0.1] text-xs text-white outline-none"
+                  className="h-9 w-full px-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] outline-none"
                 />
-                <span className="mt-1 block text-[11px] text-neutral-500 tabular-nums">
+                <span className="mt-1 block text-[11px] text-[var(--text-muted)] tabular-nums">
                   {lt(
                     `총 ${runsheetTargetEvents.length}개 일정 및 하위 체크리스트가 초기 동기화됩니다.`,
                     `${runsheetTargetEvents.length} events and their checklists will be initially synced.`,
@@ -969,10 +969,10 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
                 </span>
               </div>
 
-              <label className="flex items-center justify-between gap-3 py-2.5 border-t border-b border-white/[0.06] cursor-pointer">
+              <label className="flex items-center justify-between gap-3 py-2.5 border-t border-b border-[var(--border-subtle)] cursor-pointer">
                 <div className="flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
-                  <span className="text-xs font-medium text-white">
+                  <Lock className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                  <span className="text-xs font-medium text-[var(--text-primary)]">
                     {lt('AES-256-GCM 종단간 암호화(E2EE) 적용', 'Enable AES-256-GCM End-to-End Encryption', 'AES-256-GCM エンドツーエンド暗号化を適用')}
                   </span>
                   <HelpTooltip
@@ -990,7 +990,7 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
                   type="checkbox"
                   checked={runsheetE2ee}
                   onChange={(e) => setRunsheetE2ee(e.target.checked)}
-                  className="accent-white w-4 h-4 cursor-pointer shrink-0"
+                  className="accent-[var(--text-primary)] w-4 h-4 cursor-pointer shrink-0"
                 />
               </label>
 
@@ -998,7 +998,7 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
                 <button
                   type="submit"
                   disabled={isCreatingRoom}
-                  className="h-9 px-4 rounded-lg bg-white text-[#0b0d14] hover:bg-neutral-200 disabled:opacity-50 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                  className="h-9 px-4 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 disabled:opacity-50 text-xs font-semibold inline-flex items-center gap-1.5 transition-opacity cursor-pointer whitespace-nowrap"
                 >
                   {isCreatingRoom && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>
@@ -1015,7 +1015,7 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
         </div>
 
         {/* 푸터 */}
-        <div className="px-6 py-3 border-t border-white/[0.06] bg-[#0b0d13]/80 flex items-center justify-between text-[11px] text-neutral-500 shrink-0">
+        <div className="px-6 py-3 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 flex items-center justify-between text-[11px] text-[var(--text-muted)] shrink-0">
           <span>
             {lt(
               '단축키 R로 언제든 라이브 협업 허브를 열 수 있습니다.',
@@ -1026,7 +1026,7 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="h-7 px-3 rounded-md border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-xs text-neutral-200 cursor-pointer"
+            className="h-7 px-3 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] text-xs text-[var(--text-primary)] cursor-pointer"
           >
             {lt('닫기', 'Close', '閉じる')}
           </button>

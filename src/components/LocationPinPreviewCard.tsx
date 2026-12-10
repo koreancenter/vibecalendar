@@ -333,7 +333,7 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
         onPointerCancel={handlePointerUp}
         className={`relative w-full ${
           compact ? 'h-36' : 'h-44 sm:h-48'
-        } rounded-lg bg-[#0b0f17] overflow-hidden select-none border border-white/[0.08] ${
+        } rounded-lg bg-[var(--bg-canvas)] overflow-hidden select-none border border-[var(--border-subtle)] ${
           isDragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >
@@ -537,7 +537,7 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
             href={naverMapUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="h-6.5 px-2.5 rounded-md bg-[#0e121b]/88 backdrop-blur-xs hover:bg-[#192030] border border-white/[0.11] hover:border-emerald-500/40 text-[11px] font-medium text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1 shadow-md transition-colors whitespace-nowrap shrink-0"
+            className="h-7 px-2.5 rounded-md bg-[var(--bg-surface)]/90 backdrop-blur-xs hover:bg-[var(--bg-elevated)] border border-[var(--border-strong)] hover:border-emerald-500/40 text-[11px] font-medium text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1 shadow-md transition-colors whitespace-nowrap shrink-0"
             title={lt('네이버 지도에서 해당 위치 열기', 'Open in Naver Map', 'Naverマップで開く')}
           >
             <span>{lt('네이버 지도', 'Naver Map', 'Naver Map')}</span>
@@ -547,35 +547,35 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
             href={kakaoMapUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="h-6.5 px-2.5 rounded-md bg-[#0e121b]/88 backdrop-blur-xs hover:bg-[#192030] border border-white/[0.11] hover:border-amber-400/40 text-[11px] font-medium text-amber-300 hover:text-amber-200 inline-flex items-center gap-1 shadow-md transition-colors whitespace-nowrap shrink-0"
+            className="h-7 px-2.5 rounded-md bg-[var(--bg-surface)]/90 backdrop-blur-xs hover:bg-[var(--bg-elevated)] border border-[var(--border-strong)] hover:border-amber-400/40 text-[11px] font-medium text-amber-400 hover:text-amber-300 inline-flex items-center gap-1 shadow-md transition-colors whitespace-nowrap shrink-0"
             title={lt('카카오맵에서 해당 위치 열기', 'Open in KakaoMap', 'KakaoMapで開く')}
           >
             <span>{lt('카카오맵', 'KakaoMap', 'KakaoMap')}</span>
-            <ExternalLink className="w-2.5 h-2.5 text-amber-300/80 shrink-0" />
+            <ExternalLink className="w-2.5 h-2.5 text-amber-400/80 shrink-0" />
           </a>
           <a
             href={googleMapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="h-6.5 px-2.5 rounded-md bg-[#0e121b]/88 backdrop-blur-xs hover:bg-[#192030] border border-white/[0.11] hover:border-white/[0.24] text-[11px] font-medium text-neutral-100 inline-flex items-center gap-1 shadow-md transition-colors whitespace-nowrap shrink-0"
+            className="h-7 px-2.5 rounded-md bg-[var(--bg-surface)]/90 backdrop-blur-xs hover:bg-[var(--bg-elevated)] border border-[var(--border-strong)] hover:border-[var(--border-strong)] text-[11px] font-medium text-[var(--text-primary)] inline-flex items-center gap-1 shadow-md transition-colors whitespace-nowrap shrink-0"
             title={lt('Google 지도에서 해당 위치 열기', 'Open in Google Maps', 'Googleマップで開く')}
           >
             <span>{lt('Google 지도', 'Google Maps', 'Googleマップ')}</span>
-            <ExternalLink className="w-2.5 h-2.5 text-neutral-300 shrink-0" />
+            <ExternalLink className="w-2.5 h-2.5 text-[var(--text-secondary)] shrink-0" />
           </a>
         </div>
 
         {/* 좌측 하단: 축척(Scale) & 지역 앵커 표시 */}
-        <div className="pointer-events-none absolute bottom-2.5 left-2.5 px-2 py-1 rounded-md bg-[#0e121b]/85 border border-white/[0.08] flex items-center gap-2">
-          <span className="text-[10px] font-mono tabular-nums text-neutral-300">
+        <div className="pointer-events-none absolute bottom-2.5 left-2.5 px-2 py-1 rounded-md bg-[var(--bg-surface)]/90 border border-[var(--border-subtle)] flex items-center gap-2">
+          <span className="text-[11px] font-mono tabular-nums text-[var(--text-secondary)]">
             {ZOOM_SCALE_METERS[zoom] || '100m'}
           </span>
-          <div className="w-10 h-1.5 border-b border-l border-r border-neutral-300/80" />
-          <span className="text-[9.5px] font-mono tabular-nums text-neutral-500">
+          <div className="w-10 h-1.5 border-b border-l border-r border-[var(--text-muted)]" />
+          <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
             Z{zoom}
           </span>
           {regionalAnchor.regionLabel && !exactCoords && (
-            <span className="text-[9.5px] text-neutral-400 border-l border-white/[0.10] pl-1.5">
+            <span className="text-[11px] text-[var(--text-secondary)] border-l border-[var(--border-subtle)] pl-1.5">
               {regionalAnchor.regionLabel}
             </span>
           )}
@@ -587,7 +587,7 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
             <button
               type="button"
               onClick={handleResetView}
-              className="w-7 h-7 rounded-md bg-[#0e121b]/90 hover:bg-[#1a2030] border border-white/[0.12] text-neutral-200 hover:text-white flex items-center justify-center shadow-md transition-colors cursor-pointer"
+              className="w-7 h-7 rounded-md bg-[var(--bg-surface)]/90 hover:bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center shadow-md transition-colors cursor-pointer"
               title={lt('핀 중심으로 화면 정렬', 'Center on pin', 'ピンを中心に揃える')}
               aria-label={lt('핀 중심으로 화면 정렬', 'Center on pin', 'ピンを中心に揃える')}
             >
@@ -595,12 +595,12 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
             </button>
           )}
 
-          <div className="flex flex-col rounded-md bg-[#0e121b]/90 border border-white/[0.12] divide-y divide-white/[0.09] shadow-md overflow-hidden">
+          <div className="flex flex-col rounded-md bg-[var(--bg-surface)]/90 border border-[var(--border-strong)] divide-y divide-[var(--border-subtle)] shadow-md overflow-hidden">
             <button
               type="button"
               onClick={() => setZoom((z) => Math.min(18, z + 1))}
               disabled={zoom >= 18}
-              className="w-7 h-6 hover:bg-white/[0.08] disabled:opacity-35 text-neutral-200 flex items-center justify-center transition-colors cursor-pointer"
+              className="w-7 h-6 hover:bg-[var(--bg-hover)] disabled:opacity-35 text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
               title={lt('지도 확대', 'Zoom in', '拡大')}
               aria-label={lt('지도 확대', 'Zoom in', '拡大')}
             >
@@ -610,7 +610,7 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
               type="button"
               onClick={() => setZoom((z) => Math.max(14, z - 1))}
               disabled={zoom <= 14}
-              className="w-7 h-6 hover:bg-white/[0.08] disabled:opacity-35 text-neutral-200 flex items-center justify-center transition-colors cursor-pointer"
+              className="w-7 h-6 hover:bg-[var(--bg-hover)] disabled:opacity-35 text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
               title={lt('지도 축소', 'Zoom out', '縮小')}
               aria-label={lt('지도 축소', 'Zoom out', '縮小')}
             >
@@ -636,7 +636,7 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
           </span>
           <div className="flex items-center gap-1.5 min-w-0 text-right">
             <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${accentDotClass}`} />
-            <p className="text-[13px] font-medium text-white leading-snug break-keep">
+            <p className="text-sm font-medium text-[var(--text-primary)] leading-snug break-keep">
               {event.location || lt('장소명 미기재', 'Venue unspecified', '場所未設定')}
             </p>
           </div>

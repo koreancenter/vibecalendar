@@ -277,16 +277,16 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
   );
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-[#111318] select-none min-h-0">
+    <div className="flex-1 flex flex-col h-full bg-[var(--bg-canvas)] select-none min-h-0">
       {/* 1. 요일 헤더 */}
-      <div className="h-9 md:h-10 grid grid-cols-7 border-b border-white/[0.06] bg-[#101218] text-center text-xs shrink-0 items-center z-10">
+      <div className="h-9 md:h-10 grid grid-cols-7 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center text-xs shrink-0 items-center z-10">
         {weekdays.map((day, idx) => (
           <div
             key={day + idx}
             className={
               idx === 0 || idx === 6
-                ? 'text-white/68 font-medium tracking-tight'
-                : 'text-white/85 font-medium tracking-tight'
+                ? 'text-[var(--text-muted)] font-medium tracking-tight'
+                : 'text-[var(--text-secondary)] font-medium tracking-tight'
             }
           >
             {day}
@@ -359,25 +359,25 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                   handleCellDrop(e, cell.date);
                 }}
                 className={`min-w-0 min-h-0 px-1 py-1 md:px-2.5 md:py-2 flex flex-col transition-colors duration-150 cursor-pointer relative group h-full ${
-                  cell.isCurrentMonth ? 'bg-[#12141b]' : 'bg-[#0e1015] text-white/52'
+                  cell.isCurrentMonth ? 'bg-[var(--bg-surface)]' : 'bg-[var(--bg-canvas)] text-[var(--text-muted)]'
                 } ${
                   isExpanded
-                    ? 'z-50 ring-1 ring-inset ring-white/20 bg-[#161923]'
+                    ? 'z-50 ring-1 ring-inset ring-[var(--border-strong)] bg-[var(--bg-elevated)]'
                     : isDragOver
-                    ? 'ring-1 ring-inset ring-white/30 bg-white/[0.05] z-30'
+                    ? 'ring-1 ring-inset ring-[var(--border-strong)] bg-[var(--bg-active)] z-30'
                     : isHoveredCell
                     ? isSelected
-                      ? 'ring-1 ring-inset ring-white/[0.14] bg-[#161923] z-40'
-                      : 'bg-[#151821] z-40'
+                      ? 'ring-1 ring-inset ring-[var(--border-strong)] bg-[var(--bg-elevated)] z-40'
+                      : 'bg-[var(--bg-elevated)] z-40'
                     : isSelected
-                    ? 'ring-1 ring-inset ring-white/[0.14] bg-[#161923] z-10'
-                    : 'hover:bg-[#141720]'
+                    ? 'ring-1 ring-inset ring-[var(--border-strong)] bg-[var(--bg-elevated)] z-10'
+                    : 'hover:bg-[var(--bg-elevated)]'
                 }`}
               >
                 {/* 드래그 오버 시 가이드 텍스트 */}
                 {isDragOver && (
                   <div className="absolute top-2 right-2.5 z-30 pointer-events-none">
-                    <span className="text-[10px] font-medium text-white/75 tracking-tight">
+                    <span className="text-[10px] font-medium text-[var(--text-secondary)] tracking-tight">
                       {lt('여기로 이동', 'Drop here', 'ここに移動')}
                     </span>
                   </div>
@@ -386,14 +386,14 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                 {/* 날짜 번호 및 우측 상단 카운트 · 빠른 추가 버튼 */}
                 <div className="flex items-center justify-between mb-1 md:mb-2 shrink-0">
                   <span
-                    className={`h-[20px] md:h-[22px] px-1 md:px-0.5 inline-flex items-center rounded-md text-[11px] md:text-[11.5px] tabular-nums tracking-[0.02em] transition-colors ${
+                    className={`h-[20px] md:h-[22px] px-1 md:px-0.5 inline-flex items-center rounded-md text-[11px] md:text-xs tabular-nums tracking-[0.02em] transition-colors ${
                       cell.isToday
-                        ? 'max-md:bg-white max-md:text-neutral-950 max-md:font-semibold text-white font-semibold'
+                        ? 'max-md:bg-[var(--text-primary)] max-md:text-[var(--bg-canvas)] max-md:font-semibold text-[var(--text-primary)] font-semibold'
                         : isSelected
-                        ? 'text-white font-medium'
+                        ? 'text-[var(--text-primary)] font-medium'
                         : cell.isCurrentMonth
-                        ? 'text-white/88 font-normal'
-                        : 'text-white/50 font-normal'
+                        ? 'text-[var(--text-primary)] font-normal'
+                        : 'text-[var(--text-muted)] font-normal'
                     }`}
                   >
                     {cell.dayNumber}
@@ -421,7 +421,7 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                                   {distinctProjIds.slice(0, 4).map((pid) => {
                                     const dotClass =
                                       (pid ? projectThemesById.get(pid)?.dotClass : undefined) ||
-                                      'bg-[#94a3b8]';
+                                      'bg-slate-400';
                                     return (
                                       <span
                                         key={pid}
@@ -432,7 +432,7 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                                 </span>
                               );
                             })()}
-                          <span className="text-[10px] md:text-[10.5px] font-medium text-white/60 md:text-white/68 tabular-nums tracking-[0.03em]">
+                          <span className="text-[11px] font-medium text-[var(--text-muted)] tabular-nums tracking-[0.03em]">
                             {dayEvents.length}
                           </span>
                         </>
@@ -549,10 +549,10 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                         onSelectDate(cell.date);
                         setExpandedDate((prev) => (prev === cell.date ? null : cell.date));
                       }}
-                      className={`h-[21px] w-full px-2 rounded-[5px] flex items-center justify-between gap-1.5 text-[10.5px] font-medium tabular-nums tracking-[0.025em] transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
+                      className={`h-[21px] w-full px-2 rounded-[5px] flex items-center justify-between gap-1.5 text-[11px] font-medium tabular-nums tracking-[0.025em] transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
                         isExpanded
-                          ? 'bg-white/[0.12] text-white'
-                          : 'text-white/75 hover:text-white hover:bg-white/[0.07]'
+                          ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
                       }`}
                     >
                       <span className="truncate">
@@ -562,7 +562,7 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                           `他${dayEvents.length - 3}件を表示`
                         )}
                       </span>
-                      <MoreHorizontal className="w-3.5 h-3.5 text-white/65 shrink-0" aria-hidden="true" />
+                      <MoreHorizontal className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
                     </button>
                   )}
                 </div>
@@ -578,24 +578,24 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                       `${cell.date} の全予定 (${dayEvents.length}件)`
                     )}
                     onClick={(e) => e.stopPropagation()}
-                    className={`month-expanded-popover luxury-glass-border absolute ${getExpandedPopoverPositionClasses(
+                    className={`month-expanded-popover luxury-glass-border luxury-popover-surface absolute ${getExpandedPopoverPositionClasses(
                       rowIdx,
                       rowCount,
                       colIdx
-                    )} w-[268px] sm:w-[296px] max-h-[min(340px,52vh)] rounded-xl bg-gradient-to-b from-[#171b25]/98 via-[#12151e]/98 to-[#0e1118]/98 backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.88),0_8px_20px_-4px_rgba(0,0,0,0.6),inset_0_1px_0_0_rgba(255,255,255,0.07)] flex flex-col overflow-hidden z-50 transition-opacity duration-150 ${
+                    )} w-[268px] sm:w-[296px] max-h-[min(340px,52vh)] rounded-xl backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.88),0_8px_20px_-4px_rgba(0,0,0,0.6),inset_0_1px_0_0_rgba(255,255,255,0.07)] flex flex-col overflow-hidden z-50 transition-opacity duration-150 ${
                       isCellDragging ? 'pointer-events-none opacity-30' : ''
                     }`}
                   >
-                    <div className="px-3.5 py-2.5 border-b border-white/[0.06] flex items-center justify-between gap-2 shrink-0">
+                    <div className="px-3.5 py-2.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 shrink-0">
                       <div className="flex items-baseline gap-1.5 min-w-0">
-                        <span className="text-[12.5px] font-semibold text-white tracking-tight truncate">
+                        <span className="text-xs font-semibold text-[var(--text-primary)] tracking-tight truncate">
                           {formatLocalizedDate(cell.date, lang, {
                             month: 'long',
                             day: 'numeric',
                             weekday: 'short',
                           })}
                         </span>
-                        <span className="text-[11px] text-white/50 tabular-nums shrink-0">
+                        <span className="text-[11px] text-[var(--text-muted)] tabular-nums shrink-0">
                           · {lt(`${dayEvents.length}건`, `${dayEvents.length}`, `${dayEvents.length}件`)}
                         </span>
                       </div>
@@ -713,7 +713,7 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                         rowIdx >= rowCount - 2 ? '-bottom-2.5' : '-top-2.5'
                       }`}
                     />
-                    <div className="luxury-glass-border relative rounded-xl bg-gradient-to-b from-[#171b25]/96 via-[#12151e]/96 to-[#0e1118]/98 backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.86),0_8px_20px_-4px_rgba(0,0,0,0.58),inset_0_1px_0_0_rgba(255,255,255,0.07)] p-4 overflow-hidden">
+                    <div className="luxury-glass-border luxury-popover-surface relative rounded-xl backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.86),0_8px_20px_-4px_rgba(0,0,0,0.58),inset_0_1px_0_0_rgba(255,255,255,0.07)] p-4 overflow-hidden text-[var(--text-primary)]">
                     {/* 상단: 주얼 인레이 + 일정 제목 */}
                     <div className="flex items-start gap-3">
                       <span
@@ -724,10 +724,10 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                       />
                       <div className="flex-1 min-w-0 flex items-start justify-between gap-2.5">
                         <p
-                          className={`text-[13px] font-medium leading-[1.54] tracking-[0.015em] line-clamp-2 break-keep ${
+                          className={`text-sm font-medium leading-[1.54] tracking-[0.015em] line-clamp-2 break-keep ${
                             activeTooltipEvent.isCompleted
-                              ? 'text-white/62 line-through'
-                              : 'text-white'
+                              ? 'text-[var(--text-muted)] line-through'
+                              : 'text-[var(--text-primary)]'
                           }`}
                         >
                           {localizedTooltip.title}
@@ -817,7 +817,7 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                             </p>
                             {activeTooltipEvent.location &&
                               activeTooltipEvent.locationAddress && (
-                                <p className="text-[10.5px] font-normal text-white/72 leading-[1.5] tracking-[0.02em] line-clamp-2 break-keep">
+                                <p className="text-[11px] font-normal text-[var(--text-secondary)] leading-[1.5] tracking-[0.02em] line-clamp-2 break-keep">
                                   {activeTooltipEvent.locationAddress}
                                 </p>
                               )}
@@ -825,16 +825,16 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                         </>
                       )}
 
-                      <span className="font-normal text-white/70 tracking-[0.025em]">
+                      <span className="font-normal text-[var(--text-secondary)] tracking-[0.025em]">
                         {t('calendar.checklist', '체크리스트')}
                       </span>
                       {totalChecks > 0 ? (
                         <div className="min-w-0">
                           <div className="flex items-baseline gap-2 tabular-nums whitespace-nowrap">
-                            <span className="text-white font-medium tracking-[0.03em]">
+                            <span className="text-[var(--text-primary)] font-medium tracking-[0.03em]">
                               {checkRate}%
                             </span>
-                            <span className="text-[10.5px] font-normal text-white/72 tracking-[0.035em]">
+                            <span className="text-[11px] font-normal text-[var(--text-secondary)] tracking-[0.035em]">
                               {doneChecks}/{totalChecks}
                             </span>
                           </div>
@@ -863,10 +863,10 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
       </div>
 
       {/* 3. 모바일 전용(< md) 선택 날짜 일정 어젠다 리스트 */}
-      <div className="md:hidden flex-1 min-h-0 flex flex-col border-t border-white/[0.07] bg-[#0d1017]">
-        <div className="h-10 px-3.5 border-b border-white/[0.05] flex items-center justify-between gap-2 shrink-0 bg-[#10121a]">
+      <div className="md:hidden flex-1 min-h-0 flex flex-col border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
+        <div className="h-10 px-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 shrink-0 bg-[var(--bg-surface)]">
           <div className="flex items-baseline gap-2 min-w-0">
-            <span className="text-xs font-semibold text-white tracking-tight truncate">
+            <span className="text-xs font-semibold text-[var(--text-primary)] tracking-tight truncate">
               {formatLocalizedDate(selectedDate, lang, {
                 month: 'long',
                 day: 'numeric',
@@ -921,8 +921,8 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                   onClick={() => onSelectEvent(ev)}
                   className={`w-full min-h-[52px] px-3 py-2.5 rounded-xl border text-left flex items-start gap-2.5 transition-colors cursor-pointer ${
                     isSelectedEv
-                      ? 'bg-white/[0.08] border-white/[0.20]'
-                      : 'bg-[#141722]/90 border-white/[0.07] hover:bg-white/[0.05]'
+                      ? 'bg-[var(--bg-active)] border-[var(--border-strong)]'
+                      : 'bg-[var(--bg-elevated)]/90 border-[var(--border-subtle)] hover:bg-[var(--bg-hover)]'
                   }`}
                 >
                   <span
@@ -932,14 +932,14 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                   <div className="flex-1 min-w-0 space-y-0.5">
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className={`text-[13px] font-medium leading-snug break-keep ${
-                          ev.isCompleted ? 'line-through text-neutral-500' : 'text-white'
+                        className={`text-sm font-medium leading-snug break-keep ${
+                          ev.isCompleted ? 'line-through text-[var(--text-muted)]' : 'text-[var(--text-primary)]'
                         }`}
                       >
                         {localized.title}
                       </span>
                       {chk.total > 0 && (
-                        <span className="text-[10.5px] font-mono tabular-nums text-neutral-400 shrink-0">
+                        <span className="text-[11px] font-mono tabular-nums text-[var(--text-secondary)] shrink-0">
                           {chk.done}/{chk.total}
                         </span>
                       )}

@@ -620,18 +620,18 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
   const showKeypadOnMobile = mode === 'locked' || mobilePinExpanded || isResetConfirmOpen;
 
   return (
-    <div className="min-h-screen lg:h-screen w-full max-w-full overflow-x-clip lg:overflow-hidden bg-[#0b0d12] text-neutral-200 font-sans antialiased grid grid-cols-1 lg:grid-cols-[1.32fr_1fr] lg:grid-rows-[auto_1fr_auto] select-none pb-[env(safe-area-inset-bottom)]">
+    <div className="min-h-screen lg:h-screen w-full max-w-full overflow-x-clip lg:overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] font-sans antialiased grid grid-cols-1 lg:grid-cols-[1.32fr_1fr] lg:grid-rows-[auto_1fr_auto] select-none pb-[env(safe-area-inset-bottom)]">
       {/* 1. 브랜드 헤더 (모바일 1번 / 데스크톱 좌측 상단) */}
       <header className="min-w-0 order-1 lg:order-none lg:col-start-1 lg:row-start-1 px-5 sm:px-10 lg:px-14 xl:px-20 pt-5 pb-3 lg:pt-8 lg:pb-2 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="text-[15px] font-semibold text-white tracking-tight whitespace-nowrap">
+          <span className="text-sm font-semibold text-[var(--text-primary)] tracking-tight whitespace-nowrap">
             {lt('바이브 캘린더', 'Vibe Calendar', 'バイブカレンダー')}
           </span>
-          <span className="text-[11px] font-mono text-neutral-500 hidden sm:inline whitespace-nowrap">
+          <span className="text-[11px] font-mono text-[var(--text-muted)] hidden sm:inline whitespace-nowrap">
             Vibe Calendar
           </span>
         </div>
-        <span className="text-xs text-neutral-500 hidden sm:inline whitespace-nowrap">
+        <span className="text-xs text-[var(--text-muted)] hidden sm:inline whitespace-nowrap">
           Local-First Calendar Workspace
         </span>
       </header>
@@ -644,11 +644,11 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
       >
         <div className="max-w-xl space-y-5 lg:space-y-7">
           <div className="space-y-3 lg:space-y-4">
-            <p className="text-[11.5px] font-medium text-neutral-400 tracking-wide">
+            <p className="text-xs font-medium text-[var(--text-secondary)] tracking-wide">
               {lt('프라이빗 로컬 아키텍처', 'Private Local-First Architecture', 'プライベート ローカルアーキテクチャ')}
             </p>
 
-            <h1 className="text-[clamp(1.65rem,3vw,2.75rem)] font-semibold text-white tracking-tight leading-[1.22] break-keep [text-wrap:balance]">
+            <h1 className="text-[clamp(1.65rem,3vw,2.75rem)] font-semibold text-[var(--text-primary)] tracking-tight leading-[1.22] break-keep [text-wrap:balance]">
               {lt(
                 '복잡한 일정과 프로젝트를 고요하게 통제하는 로컬 볼트.',
                 'A serene local vault for mastering complex events and timelines.',
@@ -656,7 +656,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
               )}
             </h1>
 
-            <p className="text-[13.5px] sm:text-[15px] text-neutral-400 leading-[1.68] max-w-[46ch] break-keep">
+            <p className="text-sm text-[var(--text-secondary)] leading-[1.68] max-w-[46ch] break-keep">
               {lt(
                 '아이디나 중앙 서버 가입 없이 모든 일정, 프로젝트, 체크리스트를 사용자의 기기 내부에만 보관합니다. AES-256-GCM 볼트 암호화와 생체 인증으로 보호하거나, 잠금 없이 즉시 둘러보실 수 있습니다.',
                 'Store all events, projects, and checklists exclusively on your device without any account or central server. Protect them with AES-256-GCM encryption and biometrics, or browse unlocked right away.',
@@ -669,14 +669,14 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
           <div
             className={`${
               showKeypadOnMobile ? 'grid' : 'hidden lg:grid'
-            } grid-cols-1 sm:grid-cols-3 gap-4 pt-5 border-t border-white/[0.06]`}
+            } grid-cols-1 sm:grid-cols-3 gap-4 pt-5 border-t border-[var(--border-subtle)]`}
           >
             {workspacePillars.map((pillar) => (
               <div key={pillar.title} className="space-y-1">
-                <h2 className="text-[12.5px] font-semibold text-neutral-100 tracking-tight break-keep">
+                <h2 className="text-xs font-semibold text-[var(--text-primary)] tracking-tight break-keep">
                   {pillar.title}
                 </h2>
-                <p className="text-[11.5px] text-neutral-500 leading-relaxed break-keep">
+                <p className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
                   {pillar.description}
                 </p>
               </div>
@@ -688,16 +688,16 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
       {/* 모바일 온보딩 초기 뷰 전용: CTA 아래 보조 역량 요약 (모바일 4번) */}
       {!showKeypadOnMobile && (
         <section className="min-w-0 order-4 lg:hidden px-5 sm:px-10 pt-2 pb-6">
-          <div className="border-t border-white/[0.06] pt-5 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div className="border-t border-[var(--border-subtle)] pt-5 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             {workspacePillars.map((pillar) => (
               <div
                 key={`m-${pillar.title}`}
-                className="flex flex-col gap-0.5 pb-3 border-b border-white/[0.04] last:border-b-0 last:pb-0 sm:border-b-0 sm:pb-0"
+                className="flex flex-col gap-0.5 pb-3 border-b border-[var(--border-subtle)] last:border-b-0 last:pb-0 sm:border-b-0 sm:pb-0"
               >
-                <span className="text-xs font-semibold text-neutral-200 break-keep">
+                <span className="text-xs font-semibold text-[var(--text-primary)] break-keep">
                   {pillar.title}
                 </span>
-                <span className="text-[11.5px] text-neutral-500 leading-relaxed break-keep">
+                <span className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
                   {pillar.description}
                 </span>
               </div>
@@ -710,17 +710,17 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
       <section
         className={`min-w-0 ${
           showKeypadOnMobile ? 'order-2' : 'order-3'
-        } lg:order-none lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:bg-[#0f1219] lg:border-l border-white/[0.05] flex flex-col items-center justify-center px-5 sm:px-10 py-3 sm:py-5 lg:py-8`}
+        } lg:order-none lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:bg-[var(--bg-surface)] lg:border-l border-[var(--border-subtle)] flex flex-col items-center justify-center px-5 sm:px-10 py-3 sm:py-5 lg:py-8`}
       >
         <div className="w-full max-w-[392px]">
           {isResetConfirmOpen ? (
             /* 로컬 볼트 초기화 확인 패널 */
-            <div className="relative rounded-2xl bg-gradient-to-b from-[#171b26]/95 via-[#12151f]/95 to-[#0e1018]/98 p-6 luxury-glass-border shadow-[0_24px_56px_-14px_rgba(0,0,0,0.75)] space-y-5">
+            <div className="relative rounded-2xl luxury-popover-surface border border-[var(--border-subtle)] p-6 luxury-glass-border shadow-[0_24px_56px_-14px_rgba(0,0,0,0.45)] space-y-5">
               <div className="space-y-2">
-                <h2 className="text-base font-semibold text-white tracking-tight break-keep">
+                <h2 className="text-base font-semibold text-[var(--text-primary)] tracking-tight break-keep">
                   {lt('로컬 암호화 볼트 초기화', 'Reset Local Encrypted Vault', 'ローカル暗号化ボールト初期化')}
                 </h2>
-                <p className="text-[13px] text-neutral-400 leading-relaxed break-keep">
+                <p className="text-sm text-[var(--text-secondary)] leading-relaxed break-keep">
                   {lt(
                     '이 워크스페이스는 중앙 서버에 PIN이나 복구 키를 보관하지 않는 순수 로컬 AES-256-GCM 암호화 구조입니다. 초기화를 실행하면 현재 브라우저에 암호화되어 저장된 일정, 프로젝트 및 등록된 생체 인증 연결이 모두 영구 삭제됩니다.',
                     'This workspace uses pure local AES-256-GCM encryption with no server-stored PIN or recovery key. Resetting permanently deletes all encrypted events, projects, and enrolled biometric bindings in this browser.',
@@ -733,7 +733,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsResetConfirmOpen(false)}
-                  className="flex-1 h-11 rounded-xl border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07] text-xs font-medium text-neutral-300 transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                  className="flex-1 h-11 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150 cursor-pointer whitespace-nowrap"
                 >
                   {lt('취소', 'Cancel', 'キャンセル')}
                 </button>
@@ -755,23 +755,23 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
               </div>
             </div>
           ) : (
-            <div className="luxury-glass-border relative rounded-2xl bg-gradient-to-b from-[#171b26]/95 via-[#12151f]/95 to-[#0d1017]/98 backdrop-blur-xl p-5 sm:p-6 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.78),inset_0_1px_0_0_rgba(255,255,255,0.05)] space-y-4 overflow-hidden">
+            <div className="luxury-glass-border luxury-popover-surface border border-[var(--border-subtle)] relative rounded-2xl backdrop-blur-xl p-5 sm:p-6 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.45)] space-y-4 overflow-hidden">
               {/* 모바일 초기 뷰 전용: 한 화면 안에 들어오는 컴팩트 시작 선택지 */}
               {mode === 'onboarding' && !mobilePinExpanded && (
                 <div className="lg:hidden space-y-3.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <Lock className="w-4 h-4 text-neutral-300 shrink-0" strokeWidth={1.75} />
-                      <h2 className="text-[15px] font-semibold text-white tracking-tight">
+                      <Lock className="w-4 h-4 text-[var(--text-secondary)] shrink-0" strokeWidth={1.75} />
+                      <h2 className="text-sm font-semibold text-[var(--text-primary)] tracking-tight">
                         {lt('로컬 워크스페이스 시작', 'Start Local Workspace', 'ローカルワークスペースを開始')}
                       </h2>
                     </div>
-                    <span className="text-[11px] font-mono text-neutral-500 tabular-nums">
+                    <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
                       AES-256-GCM
                     </span>
                   </div>
 
-                  <p className="text-xs text-neutral-400 leading-relaxed break-keep">
+                  <p className="text-xs text-[var(--text-secondary)] leading-relaxed break-keep">
                     {lt(
                       'PIN 잠금으로 기기 데이터를 암호화하거나, 잠금 없이 바로 캘린더를 둘러볼 수 있습니다.',
                       'Encrypt your device data with a PIN lock, or browse the calendar right away without a lock.',
@@ -780,7 +780,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                   </p>
 
                   {statusMessage && (
-                    <p className="text-xs text-amber-300/95 leading-snug break-keep">
+                    <p className="text-xs text-amber-500 leading-snug break-keep">
                       {statusMessage}
                     </p>
                   )}
@@ -790,7 +790,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                       type="button"
                       disabled={isBusy || isBioVerifying}
                       onClick={handleBrowseWithoutLockClick}
-                      className="w-full h-11 rounded-xl bg-white text-[#0b0d12] hover:bg-neutral-200 disabled:opacity-50 text-[13px] font-semibold transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                      className="w-full h-11 rounded-xl bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 disabled:opacity-50 text-sm font-semibold transition-opacity duration-150 cursor-pointer whitespace-nowrap"
                     >
                       {lt('잠금 없이 바로 시작', 'Start Without Lock', 'ロックなしですぐに開始')}
                     </button>
@@ -802,9 +802,9 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                         setStatusMessage(null);
                         setMobilePinExpanded(true);
                       }}
-                      className="w-full h-11 rounded-xl border border-white/[0.12] bg-white/[0.04] hover:bg-white/[0.08] text-[13px] font-medium text-neutral-100 flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                      className="w-full h-11 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] text-sm font-medium text-[var(--text-primary)] flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap"
                     >
-                      <Lock className="w-3.5 h-3.5 text-neutral-300 shrink-0" strokeWidth={1.75} />
+                      <Lock className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" strokeWidth={1.75} />
                       <span>{lt('PIN 암호화 볼트 설정', 'Set Up PIN Encrypted Vault', 'PIN暗号化ボールトを設定')}</span>
                     </button>
                   </div>
@@ -829,13 +829,13 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                             setMobilePinExpanded(false);
                           }}
                           aria-label={lt('이전 선택으로 돌아가기', 'Back to previous options', '前の選択に戻る')}
-                          className="lg:hidden h-7 w-7 -ml-1 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
+                          className="lg:hidden h-7 w-7 -ml-1 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer shrink-0"
                         >
                           <ArrowLeft className="w-4 h-4" />
                         </button>
                       )}
-                      <Lock className="w-4 h-4 text-neutral-300 shrink-0" strokeWidth={1.75} />
-                      <h2 className="text-[15px] font-semibold text-white tracking-tight truncate">
+                      <Lock className="w-4 h-4 text-[var(--text-secondary)] shrink-0" strokeWidth={1.75} />
+                      <h2 className="text-sm font-semibold text-[var(--text-primary)] tracking-tight truncate">
                         {mode === 'locked'
                           ? lt('볼트 잠금 해제', 'Unlock Vault', 'ボールトのロック解除')
                           : lt('AES-256-GCM 볼트 설정', 'AES-256-GCM Vault Setup', 'AES-256-GCM ボールト設定')}
@@ -844,7 +844,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
 
                     {mode === 'onboarding' ? (
                       <div
-                        className="flex items-center gap-1 p-0.5 rounded-lg bg-white/[0.04] border border-white/[0.07] shrink-0"
+                        className="flex items-center gap-1 p-0.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] shrink-0"
                         role="group"
                         aria-label={lt('PIN 자릿수 선택', 'Select PIN length', 'PIN桁数を選択')}
                       >
@@ -857,8 +857,8 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                               onClick={() => resetSetupFlow(len)}
                               className={`px-2.5 py-1 rounded-md text-xs tabular-nums transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
                                 active
-                                  ? 'bg-white/[0.14] text-white font-medium'
-                                  : 'text-neutral-500 hover:text-neutral-300'
+                                  ? 'bg-[var(--bg-active)] text-[var(--text-primary)] font-medium'
+                                  : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
                               }`}
                             >
                               {lt(`${len}자리`, `${len}-digit`, `${len}桁`)}
@@ -867,7 +867,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                         })}
                       </div>
                     ) : (
-                      <span className="text-xs text-neutral-500 tabular-nums whitespace-nowrap shrink-0">
+                      <span className="text-xs text-[var(--text-muted)] tabular-nums whitespace-nowrap shrink-0">
                         {canUseBiometricOnGate
                           ? lt(`${pinLength}자리 PIN · 생체 인증`, `${pinLength}-digit PIN · Biometrics`, `${pinLength}桁PIN・生体認証`)
                           : lt(`${pinLength}자리 PIN`, `${pinLength}-digit PIN`, `${pinLength}桁PIN`)}
@@ -876,7 +876,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                   </div>
 
                   <div className="flex items-center justify-between gap-2 min-h-[20px]">
-                    <p className="text-xs text-neutral-400 break-keep">
+                    <p className="text-xs text-[var(--text-secondary)] break-keep">
                       {mode === 'locked' &&
                         (canUseBiometricOnGate
                           ? lt('생체 인증 또는 PIN 번호로 볼트를 잠금 해제해 주세요.', 'Unlock the vault with biometrics or your PIN.', '生体認証またはPIN番号でボールトのロックを解除してください。')
@@ -908,7 +908,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                       <button
                         type="button"
                         onClick={() => resetSetupFlow()}
-                        className="text-xs text-neutral-400 hover:text-white underline underline-offset-4 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
+                        className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] underline underline-offset-4 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
                       >
                         {lt('다시 입력', 'Re-enter', '再入力')}
                       </button>
@@ -918,7 +918,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
 
                 {/* PIN 슬롯 디스플레이 */}
                 <div
-                  className={`relative h-12 rounded-xl bg-[#0d1017] border border-white/[0.08] shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)] flex items-center justify-center gap-4 px-6 ${
+                  className={`relative h-12 rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-strong)] shadow-[inset_0_1px_2px_rgba(0,0,0,0.25)] flex items-center justify-center gap-4 px-6 ${
                     isErrorShake ? 'vault-shake' : ''
                   }`}
                   aria-live="polite"
@@ -930,8 +930,8 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                         key={idx}
                         className={`w-3 h-3 rounded-full transition-all duration-150 ${
                           filled
-                            ? 'bg-white scale-105 shadow-[0_0_10px_rgba(255,255,255,0.45)]'
-                            : 'bg-transparent border border-white/25 scale-100'
+                            ? 'bg-[var(--text-primary)] scale-105'
+                            : 'bg-transparent border border-[var(--border-strong)] scale-100'
                         }`}
                       />
                     );
@@ -941,7 +941,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                 {/* 상태 및 오류 피드백 라인 */}
                 <div className="min-h-[18px] text-center">
                   {lockoutRemaining > 0 ? (
-                    <p className="text-xs text-amber-400 tabular-nums">
+                    <p className="text-xs text-amber-500 tabular-nums">
                       {lt(
                         `보안 대기 중 · ${lockoutRemaining}초 후 다시 시도할 수 있습니다.`,
                         `Security cooldown · Try again in ${lockoutRemaining}s.`,
@@ -949,9 +949,9 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                       )}
                     </p>
                   ) : statusMessage ? (
-                    <p className="text-xs text-amber-300/95 break-keep">{statusMessage}</p>
+                    <p className="text-xs text-amber-500 break-keep">{statusMessage}</p>
                   ) : (
-                    <p className="text-[11px] text-neutral-500">
+                    <p className="text-[11px] text-[var(--text-muted)]">
                       {canUseBiometricOnGate
                         ? lt('숫자 키보드 직접 입력 또는 Enter로 생체 인증 실행', 'Type digits on keyboard or press Enter for biometric unlock', '数字キー直接入力またはEnterで生体認証を実行')
                         : lt('숫자 키보드 직접 입력 지원 (0–9, Backspace)', 'Keyboard input supported (0–9, Backspace)', '数字キーボード直接入力対応 (0–9, Backspace)')}
@@ -959,7 +959,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                   )}
                 </div>
 
-                {/* 촉각 숫자 키패드 (모바일 최소 48px 터치 타겟, 데스크톱 42px) */}
+                {/* 촉각 숫자 키패드 (모바일 최소 48px 터치 타겟, 데스크톱 44px) */}
                 <div
                   className="grid grid-cols-3 gap-1.5"
                   role="group"
@@ -971,7 +971,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                       type="button"
                       disabled={isBusy || isBioVerifying || lockoutRemaining > 0}
                       onClick={() => handleAppendDigit(num)}
-                      className="h-12 lg:h-[42px] rounded-xl border border-white/[0.045] bg-white/[0.025] hover:bg-white/[0.07] hover:border-white/[0.11] active:bg-white/[0.12] text-[17px] font-medium text-neutral-100 hover:text-white disabled:opacity-35 transition-colors duration-150 tabular-nums cursor-pointer"
+                      className="h-12 lg:h-11 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] active:bg-[var(--bg-active)] text-[17px] font-medium text-[var(--text-primary)] disabled:opacity-35 transition-colors duration-150 tabular-nums cursor-pointer"
                     >
                       {num}
                     </button>
@@ -984,7 +984,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                       onClick={handleBiometricUnlock}
                       aria-label={lt('생체 인증 실행', 'Run biometric unlock', '生体認証を実行')}
                       title={lt('Face ID · Touch ID · 지문 인증', 'Face ID · Touch ID · Fingerprint', 'Face ID · Touch ID · 指紋認証')}
-                      className="h-12 lg:h-[42px] rounded-xl border border-white/[0.045] bg-white/[0.02] hover:bg-white/[0.07] hover:border-white/[0.11] active:bg-white/[0.12] flex items-center justify-center text-neutral-300 hover:text-white disabled:opacity-35 transition-colors duration-150 cursor-pointer"
+                      className="h-12 lg:h-11 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] active:bg-[var(--bg-active)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-35 transition-colors duration-150 cursor-pointer"
                     >
                       {isBioVerifying ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -1002,7 +1002,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                         setDigits('');
                         setStatusMessage(null);
                       }}
-                      className="h-12 lg:h-[42px] rounded-xl border border-transparent hover:border-white/[0.06] text-xs font-normal text-neutral-500 hover:text-neutral-200 hover:bg-white/[0.04] disabled:opacity-25 transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                      className="h-12 lg:h-11 rounded-xl border border-transparent hover:border-[var(--border-subtle)] text-xs font-normal text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-25 transition-colors duration-150 cursor-pointer whitespace-nowrap"
                     >
                       {lt('지우기', 'Clear', 'クリア')}
                     </button>
@@ -1012,7 +1012,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                     type="button"
                     disabled={isBusy || isBioVerifying || lockoutRemaining > 0}
                     onClick={() => handleAppendDigit('0')}
-                    className="h-12 lg:h-[42px] rounded-xl border border-white/[0.045] bg-white/[0.025] hover:bg-white/[0.07] hover:border-white/[0.11] active:bg-white/[0.12] text-[17px] font-medium text-neutral-100 hover:text-white disabled:opacity-35 transition-colors duration-150 tabular-nums cursor-pointer"
+                    className="h-12 lg:h-11 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] active:bg-[var(--bg-active)] text-[17px] font-medium text-[var(--text-primary)] disabled:opacity-35 transition-colors duration-150 tabular-nums cursor-pointer"
                   >
                     0
                   </button>
@@ -1027,7 +1027,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                     }
                     onClick={handleBackspace}
                     aria-label={lt('한 자리 지우기', 'Delete one digit', '1桁削除')}
-                    className="h-12 lg:h-[42px] rounded-xl border border-transparent hover:border-white/[0.06] flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.05] active:bg-white/[0.1] disabled:opacity-25 transition-colors duration-150 cursor-pointer"
+                    className="h-12 lg:h-11 rounded-xl border border-transparent hover:border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] active:bg-[var(--bg-active)] disabled:opacity-25 transition-colors duration-150 cursor-pointer"
                   >
                     <Delete className="w-4 h-4" strokeWidth={1.7} />
                   </button>
@@ -1039,12 +1039,12 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                     type="button"
                     disabled={isBusy || isBioVerifying || lockoutRemaining > 0}
                     onClick={handleBiometricUnlock}
-                    className="w-full h-11 lg:h-10 rounded-xl border border-white/[0.12] bg-white/[0.04] hover:bg-white/[0.08] disabled:opacity-40 flex items-center justify-center gap-2 text-[13px] font-medium text-white transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                    className="w-full h-11 lg:h-10 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] disabled:opacity-40 flex items-center justify-center gap-2 text-sm font-medium text-[var(--text-primary)] transition-colors duration-150 cursor-pointer whitespace-nowrap"
                   >
                     {isBioVerifying ? (
-                      <Loader2 className="w-4 h-4 animate-spin text-neutral-300 shrink-0" />
+                      <Loader2 className="w-4 h-4 animate-spin text-[var(--text-secondary)] shrink-0" />
                     ) : (
-                      <Fingerprint className="w-4 h-4 text-neutral-200 shrink-0" strokeWidth={1.75} />
+                      <Fingerprint className="w-4 h-4 text-[var(--text-primary)] shrink-0" strokeWidth={1.75} />
                     )}
                     <span>{lt('생체 인증으로 빠른 잠금 해제', 'Quick Unlock with Biometrics', '生体認証でクイックロック解除')}</span>
                   </button>
@@ -1056,8 +1056,8 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                 <div
                   className={`rounded-xl border px-3 py-2.5 transition-colors duration-150 ${
                     consentHighlight
-                      ? 'border-amber-400/55 bg-amber-500/[0.06]'
-                      : 'border-white/[0.08] bg-white/[0.02]'
+                      ? 'border-amber-500/60 bg-amber-500/10'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
                   }`}
                 >
                   <label className="flex items-start gap-2.5 cursor-pointer">
@@ -1069,22 +1069,22 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                         onChange={(e) => handleToggleConsent(e.target.checked)}
                         className="peer sr-only"
                       />
-                      <span className="w-4 h-4 rounded border border-white/30 bg-[#0d0f15] peer-checked:bg-white peer-checked:border-white peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 transition-colors duration-150 flex items-center justify-center">
+                      <span className="w-4 h-4 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] peer-checked:bg-[var(--text-primary)] peer-checked:border-[var(--text-primary)] peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 transition-colors duration-150 flex items-center justify-center">
                         {hasConsented && (
-                          <Check className="w-3 h-3 text-[#0d0f15]" strokeWidth={2.6} />
+                          <Check className="w-3 h-3 text-[var(--bg-canvas)]" strokeWidth={2.6} />
                         )}
                       </span>
                     </span>
 
-                    <span className="text-[11.5px] leading-snug text-neutral-300 break-keep">
-                      <span className="font-semibold text-white block">
+                    <span className="text-xs leading-snug text-[var(--text-secondary)] break-keep">
+                      <span className="font-semibold text-[var(--text-primary)] block">
                         {lt(
                           '[필수] AI API Key 보안 및 과금 책임 면책 동의',
                           '[Required] AI API Key Security & Billing Liability Disclaimer',
                           '[必須] AI APIキーのセキュリティ及び課金責任の免責同意'
                         )}
                       </span>
-                      <span className="block mt-1 text-[11px] text-neutral-400 leading-relaxed">
+                      <span className="block mt-1 text-[11px] text-[var(--text-muted)] leading-relaxed">
                         {lt(
                           `API Key 관리 및 과금 책임은 사용자 본인에게 있으며 제작자(${CREATOR_ENTITY.teamName}) 면책에 동의합니다.`,
                           `You are solely responsible for API key management and billing, and agree to indemnify the creator (${CREATOR_ENTITY.teamName}).`,
@@ -1097,7 +1097,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                             e.stopPropagation();
                             openLegalDrawer('disclaimer');
                           }}
-                          className="text-neutral-200 hover:text-white underline underline-offset-4 cursor-pointer whitespace-nowrap"
+                          className="text-[var(--text-primary)] hover:opacity-80 underline underline-offset-4 cursor-pointer whitespace-nowrap"
                         >
                           {lt('전문 보기', 'Read Full Text', '全文を見る')}
                         </button>
@@ -1106,15 +1106,15 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                   </label>
                 </div>
               ) : (
-                <div className="flex items-center justify-between gap-2 px-1 pt-0.5 text-[11.5px] text-neutral-500">
+                <div className="flex items-center justify-between gap-2 px-1 pt-0.5 text-xs text-[var(--text-muted)]">
                   <span className="inline-flex items-center gap-1.5">
-                    <ShieldCheck className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
                     <span>{lt('AI API 보안·과금 면책 동의됨', 'AI API Security & Billing Disclaimer Accepted', 'AI APIセキュリティ・課金免責同意済み')}</span>
                   </span>
                   <button
                     type="button"
                     onClick={() => openLegalDrawer('disclaimer')}
-                    className="text-neutral-400 hover:text-neutral-200 underline underline-offset-4 transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                    className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-4 transition-colors duration-150 cursor-pointer whitespace-nowrap"
                   >
                     {lt('조항 보기', 'View Terms', '条項を見る')}
                   </button>
@@ -1129,18 +1129,18 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                   } space-y-2.5 pt-0.5`}
                 >
                   <div className="relative flex items-center" aria-hidden="true">
-                    <div className="flex-1 border-t border-white/[0.07]" />
-                    <span className="px-3 text-[11px] font-medium text-neutral-500 whitespace-nowrap">
+                    <div className="flex-1 border-t border-[var(--border-subtle)]" />
+                    <span className="px-3 text-[11px] font-medium text-[var(--text-muted)] whitespace-nowrap">
                       {lt('또는', 'or', 'または')}
                     </span>
-                    <div className="flex-1 border-t border-white/[0.07]" />
+                    <div className="flex-1 border-t border-[var(--border-subtle)]" />
                   </div>
 
                   <button
                     type="button"
                     disabled={isBusy || isBioVerifying}
                     onClick={handleBrowseWithoutLockClick}
-                    className="w-full h-10 rounded-xl border border-white/[0.09] bg-white/[0.025] hover:bg-white/[0.06] text-[13px] font-medium text-neutral-200 hover:text-white transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                    className="w-full h-10 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150 cursor-pointer whitespace-nowrap"
                   >
                     {lt('잠금 없이 둘러 보기', 'Browse Without Lock', 'ロックなしで閲覧')}
                   </button>
@@ -1150,7 +1150,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsResetConfirmOpen(true)}
-                    className="text-xs text-neutral-500 hover:text-neutral-300 underline-offset-4 hover:underline transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                    className="text-xs text-[var(--text-muted)] hover:text-[var(--text-secondary)] underline-offset-4 hover:underline transition-colors duration-150 cursor-pointer whitespace-nowrap"
                   >
                     {lt('PIN을 잊으셨나요? 로컬 볼트 초기화', 'Forgot PIN? Reset Local Vault', 'PINをお忘れですか？ローカルボールトを初期化')}
                   </button>
@@ -1162,32 +1162,32 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
       </section>
 
       {/* 4. 하단 제작자 서명(Colophon) · 법적 고지 · 바로가기 리스트 박스 (모바일 최하단 5번 / 데스크톱 좌측 하단) */}
-      <footer className="min-w-0 order-5 lg:order-none lg:col-start-1 lg:row-start-3 px-5 sm:px-10 lg:px-14 xl:px-20 pb-8 pt-2 lg:pb-8 lg:pt-2 text-xs text-neutral-500">
-        <div className="pt-5 sm:pt-4 border-t border-white/[0.06] space-y-4 sm:space-y-3">
+      <footer className="min-w-0 order-5 lg:order-none lg:col-start-1 lg:row-start-3 px-5 sm:px-10 lg:px-14 xl:px-20 pb-8 pt-2 lg:pb-8 lg:pt-2 text-xs text-[var(--text-muted)]">
+        <div className="pt-5 sm:pt-4 border-t border-[var(--border-subtle)] space-y-4 sm:space-y-3">
           {/* 제작자 서명 */}
-          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-y-1 sm:gap-x-2 text-[11.5px] leading-relaxed">
-            <span className="text-neutral-300 sm:text-neutral-400 font-medium sm:font-normal">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-y-1 sm:gap-x-2 text-xs leading-relaxed">
+            <span className="text-[var(--text-secondary)] font-medium sm:font-normal">
               {CREATOR_ENTITY.fullTitle}
             </span>
-            <span aria-hidden="true" className="hidden sm:inline text-neutral-600">
+            <span aria-hidden="true" className="hidden sm:inline text-[var(--text-muted)]">
               ·
             </span>
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:inline-flex sm:justify-start sm:gap-x-2 text-neutral-500 sm:text-neutral-400">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:inline-flex sm:justify-start sm:gap-x-2 text-[var(--text-muted)]">
               <span>{CREATOR_ENTITY.jurisdiction}</span>
-              <span aria-hidden="true" className="hidden sm:inline text-neutral-600">
+              <span aria-hidden="true" className="hidden sm:inline text-[var(--text-muted)]">
                 ·
               </span>
               <button
                 type="button"
                 onClick={handleCopyCreatorEmail}
-                className="inline-flex items-center gap-1.5 text-neutral-400 hover:text-white transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150 cursor-pointer whitespace-nowrap"
                 title={lt('클릭하여 제작자 이메일 복사', 'Click to copy creator email', 'クリックして制作者メールをコピー')}
               >
                 <span>{CREATOR_ENTITY.email}</span>
                 {copiedCreatorEmail ? (
-                  <Check className="w-3 h-3 text-emerald-400" />
+                  <Check className="w-3 h-3 text-emerald-500" />
                 ) : (
-                  <Copy className="w-3 h-3 text-neutral-500" />
+                  <Copy className="w-3 h-3 text-[var(--text-muted)]" />
                 )}
               </button>
             </div>
@@ -1195,41 +1195,41 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
 
           {/* 법적 고지 및 바로가기 */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-3">
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:flex sm:flex-wrap sm:items-center sm:gap-x-2.5 sm:gap-y-1 text-[11.5px]">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:flex sm:flex-wrap sm:items-center sm:gap-x-2.5 sm:gap-y-1 text-xs">
               <button
                 type="button"
                 onClick={() => openLegalDrawer('disclaimer')}
-                className="text-left sm:text-center text-neutral-500 hover:text-neutral-200 underline-offset-4 hover:underline transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                className="text-left sm:text-center text-[var(--text-muted)] hover:text-[var(--text-primary)] underline-offset-4 hover:underline transition-colors duration-150 cursor-pointer whitespace-nowrap"
               >
                 {lt('AI 보안·과금 면책고지', 'AI Security & Billing Disclaimer', 'AIセキュリティ・課金免責告知')}
               </button>
-              <span aria-hidden="true" className="hidden sm:inline text-neutral-700">
+              <span aria-hidden="true" className="hidden sm:inline text-[var(--text-muted)]">
                 ·
               </span>
               <button
                 type="button"
                 onClick={() => openLegalDrawer('privacy')}
-                className="text-left sm:text-center text-neutral-500 hover:text-neutral-200 underline-offset-4 hover:underline transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                className="text-left sm:text-center text-[var(--text-muted)] hover:text-[var(--text-primary)] underline-offset-4 hover:underline transition-colors duration-150 cursor-pointer whitespace-nowrap"
               >
                 {lt('개인정보처리방침', 'Privacy Policy', 'プライバシーポリシー')}
               </button>
-              <span aria-hidden="true" className="hidden sm:inline text-neutral-700">
+              <span aria-hidden="true" className="hidden sm:inline text-[var(--text-muted)]">
                 ·
               </span>
               <button
                 type="button"
                 onClick={() => openLegalDrawer('opensource')}
-                className="text-left sm:text-center text-neutral-500 hover:text-neutral-200 underline-offset-4 hover:underline transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                className="text-left sm:text-center text-[var(--text-muted)] hover:text-[var(--text-primary)] underline-offset-4 hover:underline transition-colors duration-150 cursor-pointer whitespace-nowrap"
               >
                 {lt('오픈소스 저작권 고지', 'Open Source Licenses', 'オープンソースライセンス')}
               </button>
-              <span aria-hidden="true" className="hidden sm:inline text-neutral-700">
+              <span aria-hidden="true" className="hidden sm:inline text-[var(--text-muted)]">
                 ·
               </span>
               <button
                 type="button"
                 onClick={() => openLegalDrawer('colophon')}
-                className="text-left sm:text-center text-neutral-500 hover:text-neutral-200 underline-offset-4 hover:underline transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                className="text-left sm:text-center text-[var(--text-muted)] hover:text-[var(--text-primary)] underline-offset-4 hover:underline transition-colors duration-150 cursor-pointer whitespace-nowrap"
               >
                 {lt('제작 노트', 'Colophon', '制作ノート')}
               </button>
@@ -1249,16 +1249,16 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                   }
                   aria-haspopup="menu"
                   aria-expanded={openSiteMenu === 'universe'}
-                  className={`w-full sm:w-auto h-9 sm:h-7 px-3 sm:px-2.5 rounded-lg sm:rounded-md border text-[11.5px] inline-flex items-center justify-between sm:justify-start gap-1.5 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`w-full sm:w-auto h-9 sm:h-7 px-3 sm:px-2.5 rounded-lg sm:rounded-md border text-xs inline-flex items-center justify-between sm:justify-start gap-1.5 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
                     openSiteMenu === 'universe'
-                      ? 'bg-white/[0.08] border-white/[0.18] text-white'
-                      : 'bg-white/[0.025] border-white/[0.08] hover:border-white/[0.15] text-neutral-300 sm:text-neutral-400 hover:text-white'
+                      ? 'bg-[var(--bg-active)] border-[var(--border-strong)] text-[var(--text-primary)]'
+                      : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   <span>{lt('고구마 유니버스', 'Goguma Universe', 'Gogumaユニバース')}</span>
                   <ChevronUp
-                    className={`w-3 h-3 text-neutral-500 transition-transform duration-150 shrink-0 ${
-                      openSiteMenu === 'universe' ? 'rotate-180 text-neutral-300' : ''
+                    className={`w-3 h-3 text-[var(--text-muted)] transition-transform duration-150 shrink-0 ${
+                      openSiteMenu === 'universe' ? 'rotate-180 text-[var(--text-primary)]' : ''
                     }`}
                   />
                 </button>
@@ -1267,7 +1267,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                   <div
                     role="menu"
                     aria-label={lt('고구마 유니버스 바로가기', 'Goguma Universe Shortcuts', 'Gogumaユニバースショートカット')}
-                    className="absolute bottom-full mb-2 left-0 xl:left-auto xl:right-0 min-w-[200px] max-w-[calc(100vw-2.5rem)] py-1.5 rounded-xl bg-[#12151d]/98 border border-white/[0.10] shadow-[0_14px_32px_rgba(0,0,0,0.65)] backdrop-blur-xl z-30"
+                    className="luxury-popover-surface absolute bottom-full mb-2 left-0 xl:left-auto xl:right-0 min-w-[200px] max-w-[calc(100vw-2.5rem)] py-1.5 rounded-xl border border-[var(--border-subtle)] shadow-[0_14px_32px_rgba(0,0,0,0.4)] backdrop-blur-xl z-30"
                   >
                     {gogumaUniverseLinks.map((item) => (
                       <a
@@ -1278,10 +1278,10 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                         rel="noopener noreferrer"
                         onClick={() => setOpenSiteMenu(null)}
                         aria-label={lt(`${item.label} 이동`, `Open ${item.label}`, `${item.label}を開く`)}
-                        className="group flex items-center justify-between gap-4 px-3 py-1.5 text-[12px] text-neutral-300 hover:text-white hover:bg-white/[0.05] transition-colors duration-150 whitespace-nowrap"
+                        className="group flex items-center justify-between gap-4 px-3 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors duration-150 whitespace-nowrap"
                       >
                         <span>{item.label}</span>
-                        <ArrowUpRight className="w-3 h-3 text-neutral-500 group-hover:text-neutral-200 transition-colors shrink-0" />
+                        <ArrowUpRight className="w-3 h-3 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] transition-colors shrink-0" />
                       </a>
                     ))}
                   </div>
@@ -1297,16 +1297,16 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                   }
                   aria-haspopup="menu"
                   aria-expanded={openSiteMenu === 'related'}
-                  className={`w-full sm:w-auto h-9 sm:h-7 px-3 sm:px-2.5 rounded-lg sm:rounded-md border text-[11.5px] inline-flex items-center justify-between sm:justify-start gap-1.5 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`w-full sm:w-auto h-9 sm:h-7 px-3 sm:px-2.5 rounded-lg sm:rounded-md border text-xs inline-flex items-center justify-between sm:justify-start gap-1.5 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
                     openSiteMenu === 'related'
-                      ? 'bg-white/[0.08] border-white/[0.18] text-white'
-                      : 'bg-white/[0.025] border-white/[0.08] hover:border-white/[0.15] text-neutral-300 sm:text-neutral-400 hover:text-white'
+                      ? 'bg-[var(--bg-active)] border-[var(--border-strong)] text-[var(--text-primary)]'
+                      : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   <span>{lt('관련 사이트', 'Related Sites', '関連サイト')}</span>
                   <ChevronUp
-                    className={`w-3 h-3 text-neutral-500 transition-transform duration-150 shrink-0 ${
-                      openSiteMenu === 'related' ? 'rotate-180 text-neutral-300' : ''
+                    className={`w-3 h-3 text-[var(--text-muted)] transition-transform duration-150 shrink-0 ${
+                      openSiteMenu === 'related' ? 'rotate-180 text-[var(--text-primary)]' : ''
                     }`}
                   />
                 </button>
@@ -1315,7 +1315,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                   <div
                     role="menu"
                     aria-label={lt('관련 사이트 바로가기', 'Related Sites Shortcuts', '関連サイトショートカット')}
-                    className="absolute bottom-full mb-2 right-0 min-w-[240px] max-w-[calc(100vw-2.5rem)] max-h-[60vh] overflow-y-auto py-1.5 rounded-xl bg-[#12151d]/98 border border-white/[0.10] shadow-[0_14px_32px_rgba(0,0,0,0.65)] backdrop-blur-xl z-30"
+                    className="luxury-popover-surface absolute bottom-full mb-2 right-0 min-w-[240px] max-w-[calc(100vw-2.5rem)] max-h-[60vh] overflow-y-auto py-1.5 rounded-xl border border-[var(--border-subtle)] shadow-[0_14px_32px_rgba(0,0,0,0.4)] backdrop-blur-xl z-30"
                   >
                     {relatedSiteLinks.map((item) => (
                       <a
@@ -1326,10 +1326,10 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                         rel="noopener noreferrer"
                         onClick={() => setOpenSiteMenu(null)}
                         aria-label={lt(`${item.label} 이동`, `Open ${item.label}`, `${item.label}を開く`)}
-                        className="group flex items-center justify-between gap-4 px-3 py-1.5 text-[12px] text-neutral-300 hover:text-white hover:bg-white/[0.05] transition-colors duration-150 whitespace-nowrap"
+                        className="group flex items-center justify-between gap-4 px-3 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors duration-150 whitespace-nowrap"
                       >
                         <span>{item.label}</span>
-                        <ArrowUpRight className="w-3 h-3 text-neutral-500 group-hover:text-neutral-200 transition-colors shrink-0" />
+                        <ArrowUpRight className="w-3 h-3 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] transition-colors shrink-0" />
                       </a>
                     ))}
                   </div>
@@ -1352,7 +1352,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
 
       {/* 게이트 내부 토스트 알림 */}
       {inlineToast && (
-        <div className="fixed bottom-6 right-6 z-[90] bg-[#1b1f2a] text-neutral-100 text-xs px-4 py-2.5 rounded-xl border border-white/10 shadow-2xl">
+        <div className="fixed bottom-6 right-6 z-[90] bg-[var(--bg-elevated)] text-[var(--text-primary)] text-xs px-4 py-2.5 rounded-xl border border-[var(--border-strong)] shadow-2xl">
           {inlineToast}
         </div>
       )}

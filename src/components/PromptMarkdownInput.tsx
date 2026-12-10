@@ -363,7 +363,7 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
       !disabled && !loading && (externalText.trim().length > 0 || attachments.length > 0);
 
     return (
-      <div className="w-full rounded-2xl bg-[#151822] border border-white/[0.08] hover:border-white/[0.13] focus-within:border-white/[0.2] focus-within:bg-[#171a26] transition-colors duration-150 p-2.5 flex flex-col">
+      <div className="w-full rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] focus-within:border-[var(--border-strong)] focus-within:bg-[var(--bg-elevated)] transition-colors duration-150 p-2.5 flex flex-col">
         {/* 1. 첨부 파일 트레이 */}
         {attachments.length > 0 && (
           <div className="pb-2 mb-1.5 border-b border-white/[0.06] flex items-center gap-2 overflow-x-auto no-scrollbar">
@@ -462,7 +462,7 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
             isComposingRef.current = false;
           }}
           aria-label={resolvedPlaceholder}
-          className="w-full bg-transparent text-[13px] text-white placeholder-neutral-400 border-0 no-focus-outline px-1 pt-0.5 pb-1.5 resize-none leading-relaxed min-h-[42px] max-h-[168px] overflow-y-auto whitespace-pre-wrap break-words disabled:opacity-50"
+          className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder-neutral-400 border-0 no-focus-outline px-1 pt-0.5 pb-1.5 resize-none leading-relaxed min-h-10 max-h-[168px] overflow-y-auto whitespace-pre-wrap break-words disabled:opacity-50"
         />
 
         {/* 숨김 통합 파일 인풋 */}
@@ -510,14 +510,14 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
 
               {/* + 통합 메뉴 (모델 선택 모달과 동일한 프로스티드 글래스모피즘 & 투명 그라데이션 경계선) */}
               {isMenuOpen && (
-                <div className="luxury-glass-border absolute bottom-full left-0 mb-2.5 w-48 rounded-xl bg-gradient-to-b from-[#181c27]/76 via-[#11141d]/72 to-[#0c0e15]/80 backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.78),0_8px_20px_-4px_rgba(0,0,0,0.5),inset_0_1px_0_0_rgba(255,255,255,0.05)] p-1.5 z-30 space-y-0.5 overflow-hidden">
+                <div className="luxury-glass-border luxury-popover-surface absolute bottom-full left-0 mb-2.5 w-48 rounded-xl backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.78),0_8px_20px_-4px_rgba(0,0,0,0.5),inset_0_1px_0_0_rgba(255,255,255,0.05)] p-1.5 z-30 space-y-0.5 overflow-hidden">
                   <button
                     type="button"
                     onClick={() => {
                       setIsMenuOpen(false);
                       universalInputRef.current?.click();
                     }}
-                    className="group w-full h-[34px] px-2.5 rounded-[7px] hover:bg-white/[0.06] text-left flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap"
+                    className="group w-full h-8 px-2.5 rounded-[7px] hover:bg-white/[0.06] text-left flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Paperclip className="w-3.5 h-3.5 text-neutral-400/90 group-hover:text-white transition-colors shrink-0" />
                     <span className="text-xs font-medium text-neutral-200/95 group-hover:text-white transition-colors">
@@ -528,7 +528,7 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
                   <button
                     type="button"
                     onClick={() => void handleClipboardMenuAction()}
-                    className="group w-full h-[34px] px-2.5 rounded-[7px] hover:bg-white/[0.06] text-left flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap"
+                    className="group w-full h-8 px-2.5 rounded-[7px] hover:bg-white/[0.06] text-left flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <ClipboardPaste className="w-3.5 h-3.5 text-neutral-400/90 group-hover:text-white transition-colors shrink-0" />
                     <span className="text-xs font-medium text-neutral-200/95 group-hover:text-white transition-colors">
@@ -543,7 +543,7 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
                         setIsMenuOpen(false);
                         onOpenCamera();
                       }}
-                      className="group w-full h-[34px] px-2.5 rounded-[7px] hover:bg-white/[0.06] text-left flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap"
+                      className="group w-full h-8 px-2.5 rounded-[7px] hover:bg-white/[0.06] text-left flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <Camera className="w-3.5 h-3.5 text-neutral-400/90 group-hover:text-white transition-colors shrink-0" />
                       <span className="text-xs font-medium text-neutral-200/95 group-hover:text-white transition-colors">
@@ -559,7 +559,7 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
                         setIsMenuOpen(false);
                         onToggleVoice();
                       }}
-                      className={`group w-full h-[34px] px-2.5 rounded-[7px] hover:bg-white/[0.06] text-left flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`group w-full h-8 px-2.5 rounded-[7px] hover:bg-white/[0.06] text-left flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap ${
                         isListening ? 'bg-rose-500/12' : ''
                       }`}
                     >
@@ -591,7 +591,7 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
                         setIsMenuOpen(false);
                         onOpenDateDiscovery();
                       }}
-                      className="group w-full h-[34px] px-2.5 rounded-[7px] hover:bg-white/[0.06] text-left flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap"
+                      className="group w-full h-8 px-2.5 rounded-[7px] hover:bg-white/[0.06] text-left flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <Globe className="w-3.5 h-3.5 text-neutral-400/90 group-hover:text-white transition-colors shrink-0" />
                       <span className="text-xs font-medium text-neutral-200/95 group-hover:text-white transition-colors">
@@ -626,8 +626,8 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
             disabled={!canSend}
             className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all duration-150 cursor-pointer shrink-0 ${
               canSend
-                ? 'bg-white text-neutral-950 hover:bg-neutral-200 shadow-xs'
-                : 'bg-white/[0.07] text-neutral-400 cursor-not-allowed'
+                ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 shadow-xs'
+                : 'bg-[var(--bg-hover)] text-neutral-400 cursor-not-allowed'
             }`}
             title={lt('전송 (Enter)', 'Send (Enter)', '送信 (Enter)')}
           >

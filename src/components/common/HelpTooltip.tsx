@@ -76,13 +76,13 @@ export const HelpTooltip: React.FC<HelpTooltipProps> = ({
           onClick={(e) => e.stopPropagation()}
           className={`absolute ${placementClass} ${alignmentClass} z-[85] transition-all duration-150 ease-out`}
         >
-          <div className="luxury-glass-border relative max-w-xs sm:max-w-sm w-max p-2.5 rounded-xl bg-gradient-to-b from-[#181c27]/96 via-[#11141d]/95 to-[#0c0e15]/98 backdrop-blur-xl shadow-[0_16px_36px_-6px_rgba(0,0,0,0.85),0_4px_12px_-2px_rgba(0,0,0,0.5)] border border-white/[0.12] text-xs text-neutral-200 select-text leading-relaxed">
+          <div className="luxury-glass-border luxury-popover-surface relative max-w-xs sm:max-w-sm w-max p-2.5 rounded-xl backdrop-blur-xl shadow-[0_16px_36px_-6px_rgba(0,0,0,0.85),0_4px_12px_-2px_rgba(0,0,0,0.5)] border border-[var(--border-strong)] text-xs text-[var(--text-primary)] select-text leading-relaxed">
             {title && (
-              <div className="font-semibold text-white mb-1 tracking-tight text-[11px] pb-1 border-b border-white/[0.06]">
+              <div className="font-semibold text-[var(--text-primary)] mb-1 tracking-tight text-[11px] pb-1 border-b border-[var(--border-subtle)]">
                 {title}
               </div>
             )}
-            <div className="text-[11px] text-neutral-300 font-normal leading-normal whitespace-normal">
+            <div className="text-[11px] text-[var(--text-secondary)] font-normal leading-normal whitespace-normal">
               {content}
             </div>
           </div>

@@ -199,7 +199,7 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
 
   return (
     <div className="shrink-0 z-20 select-none">
-      <div className="h-10 bg-[#0c0e14] border-b border-white/[0.05] px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-4">
+      <div className="h-10 bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-4">
         {/* 좌측: 순수 타이포그래피 프로젝트 탭 + 무테 아이콘 액션 */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0 h-full">
           <div className="flex items-center gap-3.5 sm:gap-5 overflow-x-auto no-scrollbar h-full min-w-0">
@@ -382,7 +382,7 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
               </button>
 
               {isComparePopoverOpen && (
-                <div className="luxury-glass-border absolute right-0 top-full mt-2 w-[min(22rem,calc(100vw-1.5rem))] sm:w-96 rounded-2xl bg-gradient-to-b from-[#181c27]/88 via-[#11141d]/84 to-[#0c0e15]/92 backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.82),0_8px_20px_-4px_rgba(0,0,0,0.55),inset_0_1px_0_0_rgba(255,255,255,0.05)] p-3.5 z-50 space-y-3 overflow-hidden">
+                <div className="luxury-glass-border luxury-popover-surface absolute right-0 top-full mt-2 w-[min(22rem,calc(100vw-1.5rem))] sm:w-96 rounded-2xl backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.82),0_8px_20px_-4px_rgba(0,0,0,0.55),inset_0_1px_0_0_rgba(255,255,255,0.05)] p-3.5 z-50 space-y-3 overflow-hidden">
                   <div className="flex items-center justify-between text-[11px] text-neutral-400">
                     <span className="text-neutral-200 font-medium">
                       {lt(
@@ -514,7 +514,7 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
             </button>
 
             {isCategoryOpen && (
-              <div className="luxury-glass-border absolute right-0 top-full mt-2 w-40 rounded-xl bg-gradient-to-b from-[#181c27]/88 via-[#11141d]/84 to-[#0c0e15]/92 backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.78),0_8px_20px_-4px_rgba(0,0,0,0.5),inset_0_1px_0_0_rgba(255,255,255,0.05)] p-1.5 z-50 space-y-0.5 overflow-hidden">
+              <div className="luxury-glass-border luxury-popover-surface absolute right-0 top-full mt-2 w-40 rounded-xl backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.78),0_8px_20px_-4px_rgba(0,0,0,0.5),inset_0_1px_0_0_rgba(255,255,255,0.05)] p-1.5 z-50 space-y-0.5 overflow-hidden">
                 {categoryOptions.map((cat) => {
                   const isSelected = selectedCategory === cat;
                   const label = cat === '전체' ? t('common.all', '전체') : getLocalizedCategory(cat, t);

@@ -406,18 +406,18 @@ export const SharePassCollaborativeWorkspace: React.FC<
       : lt('암호화 문서 복호화 중', 'Decrypting Encrypted Doc...', '暗号化ドキュメントを復号中...');
 
   const bodySurfaceClass = isEditorial
-    ? 'bg-[#f3f5f8] text-slate-900'
-    : 'bg-[#080a10] text-neutral-100';
+    ? 'bg-slate-100 text-slate-900'
+    : 'bg-[var(--bg-canvas)] text-[var(--text-primary)]';
 
   const modalShellClass = isEditorial
-    ? 'relative w-full max-w-6xl h-[88vh] rounded-2xl border border-slate-300 bg-[#f6f7f9] text-slate-900 shadow-2xl flex flex-col overflow-hidden'
-    : 'luxury-glass-border relative w-full max-w-6xl h-[88vh] rounded-2xl bg-gradient-to-b from-[#161a25]/97 via-[#0f121b]/99 to-[#090b11] backdrop-blur-xl shadow-[0_32px_80px_-16px_rgba(0,0,0,0.9)] flex flex-col overflow-hidden text-neutral-100';
+    ? 'relative w-full max-w-6xl h-[88vh] rounded-2xl border border-slate-300 bg-slate-50 text-slate-900 shadow-2xl flex flex-col overflow-hidden'
+    : 'luxury-glass-border luxury-popover-surface relative w-full max-w-6xl h-[88vh] rounded-2xl backdrop-blur-xl shadow-[0_32px_80px_-16px_rgba(0,0,0,0.9)] flex flex-col overflow-hidden text-[var(--text-primary)]';
 
-  const borderSubtle = isEditorial ? 'border-slate-200/90' : 'border-white/[0.06]';
-  const mutedText = isEditorial ? 'text-slate-500' : 'text-neutral-400';
+  const borderSubtle = isEditorial ? 'border-slate-200/90' : 'border-[var(--border-subtle)]';
+  const mutedText = isEditorial ? 'text-slate-500' : 'text-[var(--text-secondary)]';
   const inputBg = isEditorial
     ? 'bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-slate-400'
-    : 'bg-[#090b10] border-white/[0.11] text-white placeholder:text-neutral-500 focus:border-white/30';
+    : 'bg-[var(--bg-canvas)] border-[var(--border-strong)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--text-secondary)]';
 
   const contentNode = (
     <div
@@ -431,7 +431,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
       {/* 1. 상단 3-Zone 컨트롤 헤더 */}
       <header
         className={`px-5 py-3 border-b ${borderSubtle} ${
-          isEditorial ? 'bg-white/95' : 'bg-[#0c0f17]/95'
+          isEditorial ? 'bg-white/95' : 'bg-[var(--bg-surface)]/95'
         } flex flex-wrap items-center justify-between gap-3 shrink-0`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
@@ -509,7 +509,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                 className={`px-2 py-1 rounded-md font-medium transition-colors cursor-pointer whitespace-nowrap ${
                   isEditorial
                     ? 'bg-white text-slate-900 shadow-2xs'
-                    : 'text-neutral-400 hover:text-white'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {lt('화이트', 'Light', 'ライト')}
@@ -583,7 +583,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
             className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
               isEditorial
                 ? 'bg-slate-900 text-white hover:bg-slate-800'
-                : 'bg-white text-[#0b0d14] hover:bg-neutral-200'
+                : 'bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90'
             }`}
           >
             {copiedInvite ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
@@ -615,7 +615,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
       {workspace && (
         <div
           className={`px-5 py-2 border-b ${borderSubtle} ${
-            isEditorial ? 'bg-slate-100/80' : 'bg-[#0b0e15]'
+            isEditorial ? 'bg-slate-100/80' : 'bg-[var(--bg-surface)]'
           } flex flex-wrap items-center justify-between gap-2 text-xs shrink-0`}
         >
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -631,7 +631,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                 >
                   <span
                     aria-hidden="true"
-                    className="w-4 h-4 rounded-full text-[10px] font-semibold text-[#090b10] inline-flex items-center justify-center shrink-0"
+                    className="w-4 h-4 rounded-full text-[10px] font-semibold text-neutral-950 inline-flex items-center justify-center shrink-0"
                     style={{ backgroundColor: p.colorHex }}
                   >
                     {p.displayName.slice(0, 1)}
@@ -701,7 +701,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
           <button
             type="button"
             onClick={onClose}
-            className="h-9 px-4 rounded-lg bg-white text-[#0b0d14] text-xs font-semibold cursor-pointer"
+            className="h-9 px-4 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] text-xs font-semibold cursor-pointer"
           >
             {lt('돌아가기', 'Go Back', '戻る')}
           </button>
@@ -1265,7 +1265,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                         >
                           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
                             <div className="sm:col-span-6">
-                              <label className={`block text-[10.5px] mb-1 ${mutedText}`}>
+                              <label className={`block text-[11px] mb-1 ${mutedText}`}>
                                 {lt('일정 제목', 'Event Title', '予定タイトル')}
                               </label>
                               <input
@@ -1287,7 +1287,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                               />
                             </div>
                             <div className="sm:col-span-3">
-                              <label className={`block text-[10.5px] mb-1 ${mutedText}`}>
+                              <label className={`block text-[11px] mb-1 ${mutedText}`}>
                                 {lt('날짜', 'Date', '日付')} ({getTimeZoneMeta(ev.timeZone).shortCode})
                               </label>
                               <input
@@ -1309,7 +1309,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                               />
                             </div>
                             <div className="sm:col-span-3">
-                              <label className={`block text-[10.5px] mb-1 ${mutedText}`}>
+                              <label className={`block text-[11px] mb-1 ${mutedText}`}>
                                 {lt('분류', 'Category', 'カテゴリ')}
                               </label>
                               <select
@@ -1332,7 +1332,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
 
                           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
                             <div className="sm:col-span-3">
-                              <label className={`block text-[10.5px] mb-1 ${mutedText}`}>
+                              <label className={`block text-[11px] mb-1 ${mutedText}`}>
                                 {lt('시작 시각', 'Start Time', '開始時刻')}
                               </label>
                               <input
@@ -1357,7 +1357,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                               />
                             </div>
                             <div className="sm:col-span-3">
-                              <label className={`block text-[10.5px] mb-1 ${mutedText}`}>
+                              <label className={`block text-[11px] mb-1 ${mutedText}`}>
                                 {lt('종료 시각', 'End Time', '終了時刻')}
                               </label>
                               <input
@@ -1380,7 +1380,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                               />
                             </div>
                             <div className="sm:col-span-6">
-                              <label className={`block text-[10.5px] mb-1 ${mutedText}`}>
+                              <label className={`block text-[11px] mb-1 ${mutedText}`}>
                                 {lt('장소', 'Location', '場所')}
                               </label>
                               <input
@@ -1405,7 +1405,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                           </div>
 
                           <div>
-                            <label className={`block text-[10.5px] mb-1 ${mutedText}`}>
+                            <label className={`block text-[11px] mb-1 ${mutedText}`}>
                               {lt('세부 메모', 'Details / Notes', '詳細メモ')}
                             </label>
                             <input
@@ -1530,7 +1530,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                                 </span>
                               </span>
                               {chk.updatedBy && (
-                                <span className={`text-[10.5px] shrink-0 ${mutedText}`}>
+                                <span className={`text-[11px] shrink-0 ${mutedText}`}>
                                   {chk.updatedBy}
                                 </span>
                               )}
@@ -1581,7 +1581,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
             {/* 상단: Y.Text 문자 단위 동시 편집 브리핑 패드 */}
             <div
               className={`h-[46%] min-h-[190px] flex flex-col border-b ${borderSubtle} ${
-                isEditorial ? 'bg-white' : 'bg-[#0b0e15]/80'
+                isEditorial ? 'bg-white' : 'bg-[var(--bg-surface)]/80'
               }`}
             >
               <div className={`px-4 py-2.5 border-b ${borderSubtle} flex items-center justify-between gap-2`}>
@@ -1643,7 +1643,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
             {/* 하단: 실시간 암호화 피드 */}
             <div
               className={`flex-1 min-h-0 flex flex-col ${
-                isEditorial ? 'bg-slate-50/90' : 'bg-[#090c12]'
+                isEditorial ? 'bg-slate-50/90' : 'bg-[var(--bg-canvas)]'
               }`}
             >
               <div className={`px-4 py-2.5 border-b ${borderSubtle} flex items-center justify-between gap-2 shrink-0`}>
@@ -1737,7 +1737,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                   className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer whitespace-nowrap shrink-0 ${
                     isEditorial
                       ? 'bg-slate-900 text-white hover:bg-slate-800'
-                      : 'bg-white text-[#0b0d14] hover:bg-neutral-200'
+                      : 'bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90'
                   }`}
                 >
                   <Send className="w-3.5 h-3.5" />

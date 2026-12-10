@@ -158,10 +158,10 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
           e.stopPropagation();
           setActiveStatusMenuId(null);
         }}
-        className="w-full max-w-3xl h-[560px] max-h-[90vh] bg-[#0c0e14] border border-white/[0.08] rounded-2xl shadow-2xl overflow-hidden flex flex-col"
+        className="w-full max-w-3xl h-[560px] max-h-[90vh] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-2xl shadow-2xl overflow-hidden flex flex-col"
       >
         {/* 1. 상단 헤더 */}
-        <div className="h-14 px-6 border-b border-white/[0.06] flex items-center justify-between bg-[#10121a] shrink-0">
+        <div className="h-14 px-6 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-surface)] shrink-0">
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-semibold text-white tracking-tight">
               {lt('프로젝트 관리', 'Manage Projects', 'プロジェクト管理')}
@@ -284,8 +284,8 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                           onClick={() => onToggleCompareProject(proj.id)}
                           className={`w-4 h-4 rounded flex items-center justify-center border transition-colors cursor-pointer shrink-0 ${
                             isSelectedInCompare
-                              ? 'bg-white text-neutral-950 border-white'
-                              : 'border-white/20 hover:border-white/45 bg-white/[0.02]'
+                              ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)] border-[var(--text-primary)]'
+                              : 'border-[var(--border-strong)] hover:border-[var(--text-secondary)] bg-white/[0.02]'
                           }`}
                           title={
                             isSelectedInCompare
@@ -331,7 +331,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                           {isMenuOpen && (
                             <div
                               onClick={(e) => e.stopPropagation()}
-                              className="absolute left-0 top-full mt-1 z-30 w-32 bg-[#14161f] border border-white/10 rounded-xl shadow-2xl p-1 text-xs"
+                              className="absolute left-0 top-full mt-1 z-30 w-32 bg-[var(--bg-elevated)] border border-[var(--border-strong)] rounded-xl shadow-2xl p-1 text-xs"
                             >
                               {(Object.keys(PROJECT_STATUS_MAP) as ProjectStatus[]).map((st) => {
                                 const sInfo = PROJECT_STATUS_MAP[st];
@@ -495,8 +495,8 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                               onClick={() => onToggleCompareProject(proj.id)}
                               className={`w-3.5 h-3.5 rounded flex items-center justify-center border transition-colors cursor-pointer shrink-0 ${
                                 isSelectedInCompare
-                                  ? 'bg-white text-neutral-950 border-white'
-                                  : 'border-white/20 hover:border-white/45 bg-white/[0.02]'
+                                  ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)] border-[var(--text-primary)]'
+                                  : 'border-[var(--border-strong)] hover:border-[var(--text-secondary)] bg-white/[0.02]'
                               }`}
                               title={lt('다중 프로젝트 비교 선택/해제', 'Toggle multi-project comparison', '複数プロジェクト比較の選択/解除')}
                             >
@@ -590,7 +590,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
         </div>
 
         {/* 3. 하단 바 */}
-        <div className="h-11 px-6 border-t border-white/[0.06] flex items-center justify-between bg-[#10121a] text-xs shrink-0">
+        <div className="h-11 px-6 border-t border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-surface)] text-xs shrink-0">
           <div className="text-[11px] text-neutral-400 flex items-center gap-2">
             <span className="text-neutral-500">{lt('포커스:', 'Focus:', 'フォーカス:')}</span>
             <span className="font-medium text-white font-mono tabular-nums">

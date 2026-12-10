@@ -141,7 +141,7 @@ const LuxuryEventBlockComponent: React.FC<LuxuryEventBlockProps> = ({
             {(checklistTotal > 0 || hasConflict) && (
               <span className="ml-auto flex items-center gap-1.5 shrink-0 pl-2">
                 {checklistTotal > 0 && (
-                  <span className="text-[10.5px] font-medium tracking-[0.04em] text-white/75 tabular-nums">
+                  <span className="text-[11px] font-medium tracking-[0.04em] text-white/75 tabular-nums">
                     {checklistDone}/{checklistTotal}
                   </span>
                 )}
@@ -151,7 +151,7 @@ const LuxuryEventBlockComponent: React.FC<LuxuryEventBlockProps> = ({
           </div>
 
           <h5
-            className={`text-[13px] font-medium tracking-[0.015em] leading-[1.52] mt-2 truncate flex items-center gap-1.5 ${
+            className={`text-sm font-medium tracking-[0.015em] leading-[1.52] mt-2 truncate flex items-center gap-1.5 ${
               isCompleted ? 'line-through text-white/60' : isMaskedExternal ? 'text-white/85' : 'text-white'
             }`}
           >
@@ -167,7 +167,7 @@ const LuxuryEventBlockComponent: React.FC<LuxuryEventBlockProps> = ({
                 </p>
               )}
               {event.locationAddress && (
-                <p className="text-[10.5px] font-normal leading-[1.48] text-white/72 truncate tracking-[0.02em]">
+                <p className="text-[11px] font-normal leading-[1.48] text-white/72 truncate tracking-[0.02em]">
                   {event.locationAddress}
                 </p>
               )}
@@ -264,11 +264,11 @@ const LuxuryEventBlockComponent: React.FC<LuxuryEventBlockProps> = ({
           {hasConflict && <AlertTriangle className="w-3 h-3 text-amber-300 shrink-0" />}
           {isCompleted && <CheckCircle className="w-3 h-3 text-emerald-300 shrink-0" />}
           {isMaskedExternal && <Lock className="w-2.5 h-2.5 text-white/65 shrink-0" />}
-          <span className="text-[10.5px] font-normal text-white/82 shrink-0 tabular-nums tracking-[0.032em]">
+          <span className="text-[11px] font-normal text-white/82 shrink-0 tabular-nums tracking-[0.032em]">
             {resolvedStart}
           </span>
           <span
-            className={`text-[11.5px] font-medium truncate tracking-[0.014em] ${
+            className={`text-xs font-medium truncate tracking-[0.014em] ${
               isCompleted ? 'line-through text-white/60' : isMaskedExternal ? 'text-white/85' : 'text-white'
             }`}
           >
@@ -278,7 +278,7 @@ const LuxuryEventBlockComponent: React.FC<LuxuryEventBlockProps> = ({
       ) : (
         <>
           <div className="relative z-10 flex flex-col h-full overflow-hidden justify-start min-w-0">
-            <div className="flex items-center gap-2 text-[10.5px] sm:text-[11px] tabular-nums leading-[1.4] min-w-0 tracking-[0.035em]">
+            <div className="flex items-center gap-2 text-[11px] tabular-nums leading-[1.4] min-w-0 tracking-[0.035em]">
               {showProjectBadge && proj && (
                 <>
                   <span
@@ -310,7 +310,7 @@ const LuxuryEventBlockComponent: React.FC<LuxuryEventBlockProps> = ({
                 <span className="ml-auto flex items-center gap-1.5 shrink-0 pl-2">
                   {checklistTotal > 0 && (
                     <span
-                      className="text-[10.5px] font-medium tracking-[0.04em] text-white/75 tabular-nums"
+                      className="text-[11px] font-medium tracking-[0.04em] text-white/75 tabular-nums"
                       title={`${lt('체크리스트', 'Checklist', 'チェックリスト')} ${checklistDone}/${checklistTotal}`}
                     >
                       {checklistDone}/{checklistTotal}
@@ -324,7 +324,7 @@ const LuxuryEventBlockComponent: React.FC<LuxuryEventBlockProps> = ({
 
             <div
               className={`${
-                isDayMode ? 'text-[13px] sm:text-[13.5px]' : 'text-[12px]'
+                isDayMode ? 'text-sm' : 'text-xs'
               } font-medium leading-[1.52] ${
                 isLargeBlock ? 'mt-2' : 'mt-1.5'
               } tracking-[0.015em] ${
@@ -340,7 +340,7 @@ const LuxuryEventBlockComponent: React.FC<LuxuryEventBlockProps> = ({
             {!isLargeBlock &&
               heightPx >= 72 &&
               (event.location || event.locationAddress) && (
-                <p className="text-[10.5px] font-normal text-white/80 mt-1.5 truncate leading-[1.45] tracking-[0.016em]">
+                <p className="text-[11px] font-normal text-white/80 mt-1.5 truncate leading-[1.45] tracking-[0.016em]">
                   {event.location || event.locationAddress}
                 </p>
               )}
@@ -350,7 +350,7 @@ const LuxuryEventBlockComponent: React.FC<LuxuryEventBlockProps> = ({
                 {event.location && (
                   <p
                     className={`${
-                      isDayMode ? 'text-[11.5px]' : 'text-[11px]'
+                      isDayMode ? 'text-xs' : 'text-[11px]'
                     } text-white/88 font-normal leading-[1.48] truncate tracking-[0.016em]`}
                   >
                     {event.location}
@@ -359,9 +359,7 @@ const LuxuryEventBlockComponent: React.FC<LuxuryEventBlockProps> = ({
                 {event.locationAddress &&
                   (heightPx >= 108 || isDayMode || !event.location) && (
                     <p
-                      className={`${
-                        isDayMode ? 'text-[11px]' : 'text-[10.5px]'
-                      } text-white/72 font-normal truncate leading-[1.48] tracking-[0.02em]`}
+                      className="text-[11px] text-white/72 font-normal truncate leading-[1.48] tracking-[0.02em]"
                     >
                       {event.locationAddress}
                     </p>
@@ -419,16 +417,16 @@ const LuxuryTimelineDragPreviewComponent: React.FC<LuxuryTimelineDragPreviewProp
           : 'left-[4.5px] right-[9px] px-3 py-1.5 rounded-[9px]'
       } z-40 pointer-events-none flex flex-col justify-center overflow-hidden ${
         isCrossDate
-          ? 'luxury-glass-border bg-gradient-to-b from-[#1a1f2c]/95 via-[#131722]/94 to-[#0e111a]/96 backdrop-blur-xl shadow-[0_18px_40px_-10px_rgba(0,0,0,0.85)]'
-          : 'bg-white/[0.04] border border-white/20 border-dashed backdrop-blur-xs'
+          ? 'luxury-glass-border luxury-popover-surface backdrop-blur-xl shadow-[0_18px_40px_-10px_rgba(0,0,0,0.85)]'
+          : 'bg-[var(--bg-hover)] border border-[var(--border-strong)] border-dashed backdrop-blur-xs'
       }`}
     >
       {isCrossDate && (
-        <span className="text-[11.5px] font-medium text-white tracking-[0.014em] leading-[1.45] truncate">
+        <span className="text-xs font-medium text-[var(--text-primary)] tracking-[0.014em] leading-[1.45] truncate">
           {eventTitle}
         </span>
       )}
-      <span className="text-[10.5px] font-normal text-white/85 tabular-nums tracking-[0.032em] leading-[1.4] truncate">
+      <span className="text-[11px] font-normal text-[var(--text-secondary)] tabular-nums tracking-[0.032em] leading-[1.4] truncate">
         {isCrossDate ? `${columnDate.slice(5).replace('-', '.')} · ` : ''}
         {startTimeLabel} – {endTimeLabel}
       </span>

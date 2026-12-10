@@ -2,7 +2,13 @@ import type { Express } from 'express';
 import type { Server as HttpServer, IncomingMessage } from 'http';
 import crypto from 'crypto';
 import { WebSocketServer, WebSocket } from 'ws';
-import { apiRateLimiter, textCommandJsonParser } from './security';
+import {
+  apiRateLimiter,
+  isAllowedRequestOrigin,
+  rejectUnauthorizedWebSocketUpgrade,
+  requireSameOrigin,
+  textCommandJsonParser,
+} from './security';
 import { collabStore } from './collabRoomStore';
 import {
   COLLAB_WS_PATH,
@@ -27,6 +33,7 @@ export function registerCollabRoutes(app: Express): void {
   // 신규 라이브 협업 룸(시간대 투표 Proposals 또는 공동 런시트) 개설
   app.post(
     '/api/collab/rooms',
+    requireSameOrigin,
     apiRateLimiter,
     textCommandJsonParser,
     (req, res) => {
@@ -124,6 +131,11 @@ export function attachCollabWebSocketServer(httpServer: HttpServer): WebSocketSe
       const parsedUrl = new URL(req.url || '/', `http://${hostHeader}`);
       if (parsedUrl.pathname !== COLLAB_WS_PATH) {
         return; // 다른 경로(예: Vite HMR 등)는 건드리지 않음
+      }
+
+      if (!isAllowedRequestOrigin(req, { requireOrigin: true })) {
+        rejectUnauthorizedWebSocketUpgrade(socket);
+        return;
       }
 
       wss.handleUpgrade(req, socket, head, (ws) => {

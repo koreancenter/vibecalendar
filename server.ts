@@ -4,6 +4,7 @@ import path from 'path';
 import dotenv from 'dotenv';
 import {
   securityHeaders,
+  requireSameOrigin,
   apiRateLimiter,
   inlineMediaJsonParser,
   textCommandJsonParser,
@@ -52,6 +53,7 @@ const PORT = 3000;
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(securityHeaders);
+app.use('/api', requireSameOrigin);
 
 app.get('/api/health', (_req, res) => {
   res.json({

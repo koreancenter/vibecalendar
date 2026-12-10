@@ -1,5 +1,6 @@
 import http from 'http';
 import os from 'os';
+import type { Duplex } from 'stream';
 import express from 'express';
 import { z } from 'zod';
 import { CalendarCategory, CalendarEventItem, ChecklistItem } from '../types';
@@ -276,6 +277,170 @@ export function securityHeaders(
       "base-uri 'self'",
     ].join('; ')
   );
+  next();
+}
+
+const SAFE_HOST_HEADER_PATTERN =
+  /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*|\[[0-9a-f:]+\])(?::\d{1,5})?$/i;
+
+function firstHeaderValue(raw: string | string[] | undefined): string {
+  if (!raw) return '';
+  const str = Array.isArray(raw) ? raw[0] || '' : raw;
+  return str.split(',')[0]?.trim() || '';
+}
+
+function parseNormalizedOrigin(rawOrigin: string): string | null {
+  const trimmed = rawOrigin.trim();
+  if (!trimmed || trimmed === 'null') return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null;
+    }
+    if (parsed.username || parsed.password) {
+      return null;
+    }
+    return parsed.origin.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+export function resolveAllowedRequestOrigins(req: http.IncomingMessage): Set<string> {
+  const allowed = new Set<string>();
+
+  const configuredAppUrl = process.env.APP_URL?.trim();
+  if (configuredAppUrl) {
+    const normalized = parseNormalizedOrigin(configuredAppUrl);
+    if (normalized) allowed.add(normalized);
+  }
+
+  const extraOrigins = process.env.ALLOWED_ORIGINS?.trim();
+  if (extraOrigins) {
+    for (const candidate of extraOrigins.split(',')) {
+      const normalized = parseNormalizedOrigin(candidate);
+      if (normalized) allowed.add(normalized);
+    }
+  }
+
+  const forwardedProto = firstHeaderValue(req.headers['x-forwarded-proto']).toLowerCase();
+  const isTlsSocket = Boolean((req.socket as { encrypted?: boolean } | undefined)?.encrypted);
+  const proto =
+    forwardedProto === 'https' || forwardedProto === 'http'
+      ? forwardedProto
+      : isTlsSocket
+      ? 'https'
+      : 'http';
+
+  const hostCandidates = [
+    firstHeaderValue(req.headers['x-forwarded-host']),
+    firstHeaderValue(req.headers.host),
+  ];
+
+  for (const host of hostCandidates) {
+    if (!host || !SAFE_HOST_HEADER_PATTERN.test(host)) continue;
+    const normalized = parseNormalizedOrigin(`${proto}://${host}`);
+    if (normalized) {
+      allowed.add(normalized);
+    }
+    if (
+      process.env.NODE_ENV !== 'production' &&
+      /^(?:localhost|127\.0\.0\.1|0\.0\.0\.0):3000$/i.test(host)
+    ) {
+      allowed.add('http://localhost:3000');
+      allowed.add('http://127.0.0.1:3000');
+    }
+  }
+
+  return allowed;
+}
+
+export function isAllowedRequestOrigin(
+  req: http.IncomingMessage,
+  options: { requireOrigin?: boolean } = {}
+): boolean {
+  const secFetchSite = firstHeaderValue(req.headers['sec-fetch-site']).toLowerCase();
+  if (secFetchSite === 'cross-site') {
+    return false;
+  }
+
+  const allowedOrigins = resolveAllowedRequestOrigins(req);
+  const rawOrigin = firstHeaderValue(req.headers.origin);
+
+  if (rawOrigin) {
+    const normalizedOrigin = parseNormalizedOrigin(rawOrigin);
+    return Boolean(normalizedOrigin && allowedOrigins.has(normalizedOrigin));
+  }
+
+  if (options.requireOrigin) {
+    return false;
+  }
+
+  const rawReferer = firstHeaderValue(req.headers.referer);
+  if (rawReferer) {
+    const normalizedRefererOrigin = parseNormalizedOrigin(rawReferer);
+    if (!normalizedRefererOrigin || !allowedOrigins.has(normalizedRefererOrigin)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+export function rejectUnauthorizedWebSocketUpgrade(socket: Duplex): void {
+  try {
+    socket.write(
+      'HTTP/1.1 403 Forbidden\r\n' +
+        'Content-Type: text/plain; charset=utf-8\r\n' +
+        'Connection: close\r\n' +
+        '\r\n' +
+        'Origin not allowed\r\n'
+    );
+  } catch {
+    // Ignore write failure on closing socket
+  }
+  socket.destroy();
+}
+
+const MUTATION_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+export function requireSameOrigin(
+  req: express.Request,
+  res: express.Response,
+  next: express.NextFunction
+): void {
+  const secFetchSite = firstHeaderValue(req.headers['sec-fetch-site']).toLowerCase();
+  if (secFetchSite === 'cross-site') {
+    res.status(403).json({ error: '허용되지 않은 교차 출처(Cross-Site) 요청입니다.' });
+    return;
+  }
+
+  const rawOrigin = firstHeaderValue(req.headers.origin);
+  if (rawOrigin) {
+    if (!isAllowedRequestOrigin(req, { requireOrigin: true })) {
+      res.status(403).json({ error: '허용되지 않은 요청 출처(Origin)입니다.' });
+      return;
+    }
+    next();
+    return;
+  }
+
+  if (MUTATION_METHODS.has(req.method.toUpperCase())) {
+    const allowedOrigins = resolveAllowedRequestOrigins(req);
+    const rawReferer = firstHeaderValue(req.headers.referer);
+    const refererOrigin = rawReferer ? parseNormalizedOrigin(rawReferer) : null;
+    const isSameOriginFetch = secFetchSite === 'same-origin';
+    const isAllowedReferer = Boolean(refererOrigin && allowedOrigins.has(refererOrigin));
+
+    if (!isSameOriginFetch && !isAllowedReferer) {
+      res.status(403).json({ error: '요청 출처(Origin) 검증에 실패했습니다.' });
+      return;
+    }
+  } else if (!isAllowedRequestOrigin(req, { requireOrigin: false })) {
+    res.status(403).json({ error: '허용되지 않은 요청 출처(Origin)입니다.' });
+    return;
+  }
+
   next();
 }
 

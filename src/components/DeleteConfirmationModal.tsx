@@ -58,7 +58,7 @@ export const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = (
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="luxury-glass-border relative w-full max-w-md bg-gradient-to-b from-[#181c27]/96 via-[#11141d]/96 to-[#0c0e15]/98 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-5 shadow-[0_28px_72px_-16px_rgba(0,0,0,0.85)] text-neutral-200 space-y-4"
+        className="luxury-glass-border luxury-popover-surface relative w-full max-w-md backdrop-blur-xl border border-[var(--border-subtle)] rounded-2xl p-5 shadow-[0_28px_72px_-16px_rgba(0,0,0,0.85)] text-[var(--text-primary)] space-y-4"
       >
         <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
           <div className="flex items-center gap-2 text-rose-400 font-semibold text-sm">

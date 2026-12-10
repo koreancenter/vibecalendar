@@ -70,7 +70,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           onClick={() => setShowIOSGuide(false)}
         >
           <div
-            className="w-full max-w-sm rounded-xl border border-white/[0.1] bg-[#12141c] p-5 text-neutral-100 shadow-2xl"
+            className="w-full max-w-sm rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-[var(--text-primary)] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-3">
@@ -120,7 +120,7 @@ export const OfflineStatusBanner: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-4 left-4 z-[95] flex items-center gap-2 rounded-lg border border-amber-400/30 bg-[#12141c]/95 px-3 py-2 text-xs text-amber-200 shadow-lg backdrop-blur-xs"
+      className="fixed bottom-4 left-4 z-[95] flex items-center gap-2 rounded-lg border border-amber-400/30 bg-[var(--bg-surface)]/95 px-3 py-2 text-xs text-amber-400 shadow-lg backdrop-blur-xs"
     >
       <WifiOff className="w-3.5 h-3.5 text-amber-400 shrink-0" />
       <span className="whitespace-nowrap">

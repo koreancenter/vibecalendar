@@ -174,11 +174,11 @@ const TimeGridCanvasComponent: React.FC<TimeGridCanvasProps> = ({
   const nowTopPx = viewerNowClock ? ((nowMinutes - startHour * 60) * pxPerHour) / 60 : 0;
 
   return (
-    <div className="flex-1 min-h-0 relative flex flex-col overflow-hidden bg-[#0c0e14]">
+    <div className="flex-1 min-h-0 relative flex flex-col overflow-hidden bg-[var(--bg-canvas)]">
 
       <div
         ref={scrollContainerRef}
-        className="flex-1 overflow-y-auto overflow-x-hidden relative flex bg-[#0c0e14]"
+        className="flex-1 overflow-y-auto overflow-x-hidden relative flex bg-[var(--bg-canvas)]"
       >
         {/* 좌측 시간 축 (단일 또는 글로벌 보조 시간대 듀얼 축, 정폭 숫자) */}
         <div
@@ -190,7 +190,7 @@ const TimeGridCanvasComponent: React.FC<TimeGridCanvasProps> = ({
               : isDayMode
               ? 'w-16 sm:w-20'
               : 'w-14 sm:w-16'
-          } border-r border-white/[0.06] shrink-0 bg-[#0e1017]/85 select-none`}
+          } border-r border-[var(--border-subtle)] shrink-0 bg-[var(--bg-surface)]/85 select-none`}
         >
           <div style={{ height: `${totalHeight}px` }} className="relative">
             {hours.map((h, i) => {
@@ -242,18 +242,14 @@ const TimeGridCanvasComponent: React.FC<TimeGridCanvasProps> = ({
                   {hasDualAxis && secondaryHourLabel && (
                     <span
                       className={`${
-                        isDayMode ? 'text-[10.5px]' : 'text-[10px]'
-                      } font-mono tabular-nums text-sky-300/90 leading-tight`}
+                        isDayMode ? 'text-[11px]' : 'text-[10px]'
+                      } font-mono tabular-nums text-sky-400/90 leading-tight`}
                     >
                       {secondaryHourLabel}
                     </span>
                   )}
                   <span
-                    className={`${
-                      isDayMode ? 'text-[11px]' : 'text-[10.5px]'
-                    } ${
-                      hasDualAxis ? 'font-mono text-white/85' : 'text-white/72 font-normal block'
-                    } tabular-nums tracking-[0.02em] leading-tight`}
+                    className="text-[11px] tabular-nums tracking-[0.02em] leading-tight text-[var(--text-secondary)] font-normal block"
                   >
                     {displayHour}
                   </span>
@@ -381,7 +377,7 @@ const TimeGridCanvasComponent: React.FC<TimeGridCanvasProps> = ({
                             : 'left-[4.5px] right-[9px] rounded-[9px] px-2.5 py-1.5'
                         } border border-dashed border-white/[0.16] bg-white/[0.025] z-[5] flex items-start transition-[top] duration-75`}
                       >
-                        <span className="text-[10.5px] font-medium text-white/70 tabular-nums tracking-[0.03em]">
+                        <span className="text-[11px] font-medium text-[var(--text-secondary)] tabular-nums tracking-[0.03em]">
                           + {minutesToTime(hoveredSlot.startMinutes)} – {minutesToTime(slotEndMinutes)}
                         </span>
                       </div>

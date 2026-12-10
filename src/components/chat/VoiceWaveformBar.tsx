@@ -145,7 +145,7 @@ export const VoiceWaveformBar: React.FC<VoiceWaveformBarProps> = ({
   }, []);
 
   return (
-    <div className="px-3.5 py-2.5 bg-[#16131c] border-t border-rose-500/25 flex flex-col gap-2 shrink-0">
+    <div className="px-3.5 py-2.5 bg-[var(--bg-elevated)] border-t border-rose-500/25 flex flex-col gap-2 shrink-0">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="inline-flex h-2 w-2 rounded-full bg-rose-500 animate-pulse" />

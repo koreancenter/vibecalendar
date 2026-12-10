@@ -5,7 +5,13 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { WebSocketServer, WebSocket } from 'ws';
-import { apiRateLimiter, textCommandJsonParser } from './security';
+import {
+  apiRateLimiter,
+  isAllowedRequestOrigin,
+  rejectUnauthorizedWebSocketUpgrade,
+  requireSameOrigin,
+  textCommandJsonParser,
+} from './security';
 import {
   CreateEncryptedWorkspaceRequest,
   CreateEncryptedWorkspaceResponse,
@@ -245,6 +251,7 @@ export function registerYjsSharePassRoutes(app: Express): void {
   // Zero-Knowledge E2EE Yjs CRDT 워크스페이스 생성 (서버에는 암호화된 바이너리 스냅샷과 검증 해시만 저장)
   app.post(
     YJS_SHARE_API_BASE,
+    requireSameOrigin,
     apiRateLimiter,
     textCommandJsonParser,
     (req, res) => {
@@ -360,6 +367,11 @@ export function attachYjsSharePassWebSocketServer(httpServer: HttpServer): WebSo
       const hostHeader = req.headers.host || 'localhost:3000';
       const parsedUrl = new URL(req.url || '/', `http://${hostHeader}`);
       if (parsedUrl.pathname !== YJS_SHARE_WS_PATH) {
+        return;
+      }
+
+      if (!isAllowedRequestOrigin(req, { requireOrigin: true })) {
+        rejectUnauthorizedWebSocketUpgrade(socket);
         return;
       }
 

@@ -481,7 +481,7 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
             isLocalActiveTab
               ? 'md:w-[356px] lg:w-[392px]'
               : 'md:w-64'
-          } rounded-xl bg-gradient-to-b from-[#181c27]/88 via-[#11141d]/86 to-[#0c0e15]/92 backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.78),0_8px_20px_-4px_rgba(0,0,0,0.5),inset_0_1px_0_0_rgba(255,255,255,0.05)] overflow-hidden z-30`}
+          } luxury-popover-surface rounded-xl backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.78),0_8px_20px_-4px_rgba(0,0,0,0.5),inset_0_1px_0_0_rgba(255,255,255,0.05)] overflow-hidden z-30`}
         >
           {/* 1. 헤어라인 에디토리얼 탭 바 */}
           <div className="relative px-3.5 pt-2.5 flex items-center justify-between gap-3 after:content-[''] after:absolute after:bottom-0 after:left-0 after:right-0 after:h-px after:bg-gradient-to-r after:from-white/[0.14] after:via-white/[0.07] after:to-white/[0.02]">
@@ -560,7 +560,7 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
                       type="button"
                       onClick={() => void handleVerifyCloudKey()}
                       disabled={isVerifyingCloudKey || !cloudKeyInput.trim()}
-                      className={`h-[22px] px-2 -mr-1 rounded-[5px] text-[10.5px] font-medium flex items-center gap-1 transition-colors shrink-0 whitespace-nowrap ${
+                      className={`h-[22px] px-2 -mr-1 rounded-[5px] text-[11px] font-medium flex items-center gap-1 transition-colors shrink-0 whitespace-nowrap ${
                         isVerifyingCloudKey || !cloudKeyInput.trim()
                           ? 'bg-white/[0.04] text-neutral-500 cursor-not-allowed'
                           : isCurrentInputVerified
@@ -596,7 +596,7 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
                             key={item.id}
                             type="button"
                             onClick={() => handleSelectCloudModel(item.id, item.label)}
-                            className={`w-full h-[34px] px-2.5 rounded-[7px] text-left flex items-center justify-between gap-2 transition-colors cursor-pointer whitespace-nowrap ${
+                            className={`w-full h-8 px-2.5 rounded-[7px] text-left flex items-center justify-between gap-2 transition-colors cursor-pointer whitespace-nowrap ${
                               isSelected
                                 ? 'bg-white/[0.09] text-white'
                                 : 'text-neutral-300/85 hover:bg-white/[0.05] hover:text-white'
@@ -677,7 +677,7 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
                             onMouseEnter={() => setHoveredModelId(m.name)}
                             onMouseLeave={() => setHoveredModelId(null)}
                             onClick={() => handleSelectOllamaModel(m.name)}
-                            className={`w-full h-[34px] px-2.5 rounded-[7px] text-left flex items-center justify-between gap-2 transition-colors cursor-pointer whitespace-nowrap ${
+                            className={`w-full h-8 px-2.5 rounded-[7px] text-left flex items-center justify-between gap-2 transition-colors cursor-pointer whitespace-nowrap ${
                               isSelected
                                 ? 'bg-white/[0.09] text-white'
                                 : 'text-neutral-300/85 hover:bg-white/[0.05] hover:text-white'
@@ -759,7 +759,7 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
                           onMouseEnter={() => setHoveredModelId(m.id)}
                           onMouseLeave={() => setHoveredModelId(null)}
                           onClick={() => void handleSelectWebLlmModel(m.id, m.label)}
-                          className={`relative w-full h-[34px] px-2.5 rounded-[7px] text-left flex items-center justify-between gap-2 transition-colors cursor-pointer whitespace-nowrap overflow-hidden disabled:opacity-40 ${
+                          className={`relative w-full h-8 px-2.5 rounded-[7px] text-left flex items-center justify-between gap-2 transition-colors cursor-pointer whitespace-nowrap overflow-hidden disabled:opacity-40 ${
                             isSelected
                               ? 'bg-white/[0.09] text-white'
                               : 'text-neutral-300/85 hover:bg-white/[0.05] hover:text-white'

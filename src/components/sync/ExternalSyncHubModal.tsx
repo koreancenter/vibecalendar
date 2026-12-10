@@ -216,12 +216,12 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="luxury-glass-border w-full max-w-3xl h-[470px] max-h-[88vh] flex flex-col rounded-2xl bg-gradient-to-b from-[#161a24]/96 via-[#10131c]/96 to-[#0b0d14]/98 backdrop-blur-xl border border-white/[0.08] shadow-[0_28px_72px_-16px_rgba(0,0,0,0.85)] text-neutral-200 overflow-hidden select-none"
+        className="luxury-glass-border luxury-popover-surface w-full max-w-3xl h-[470px] max-h-[88vh] flex flex-col rounded-2xl backdrop-blur-xl border border-[var(--border-subtle)] shadow-[0_28px_72px_-16px_rgba(0,0,0,0.45)] text-[var(--text-primary)] overflow-hidden select-none"
       >
         {/* Top Header */}
-        <div className="px-5 sm:px-6 py-3.5 border-b border-white/[0.06] flex items-center justify-between gap-4 shrink-0">
+        <div className="px-5 sm:px-6 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <h2 className="text-base font-semibold text-white tracking-tight truncate">
+            <h2 className="text-sm sm:text-base font-semibold text-[var(--text-primary)] tracking-tight truncate">
               {lt('외부 캘린더 및 CalDAV 하이브리드 동기화', 'External Calendar & CalDAV Hybrid Sync', '外部カレンダー・CalDAV ハイブリッド同期')}
             </h2>
             <HelpTooltip
@@ -241,7 +241,7 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                           '通常セッションモード: 外部カレンダーの認証情報やトークンはブラウザメモリ内にのみ隔離保持されます。'
                         )}
                   </p>
-                  <p className="text-neutral-400">
+                  <p className="text-[var(--text-secondary)]">
                     {lt(`현재 연결 계정 ${syncState.accounts.length}개`, `${syncState.accounts.length} connected account(s)`, `接続中アカウント ${syncState.accounts.length}件`)}
                     {syncState.conflicts.length > 0
                       ? lt(` · 동기화 충돌 ${syncState.conflicts.length}건`, ` · ${syncState.conflicts.length} conflict(s)`, ` · 同期競合 ${syncState.conflicts.length}件`)
@@ -260,7 +260,7 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                 type="button"
                 disabled={isSyncing}
                 onClick={() => void onSyncAll()}
-                className="h-8 px-3.5 rounded-lg bg-white text-[#0c0e14] hover:bg-neutral-200 disabled:opacity-50 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="h-8 px-3.5 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 disabled:opacity-50 text-xs font-semibold inline-flex items-center gap-1.5 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
                 <span>
@@ -274,7 +274,7 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label={lt('닫기', 'Close', '閉じる')}
-              className="h-8 w-8 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
+              className="h-8 w-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -282,15 +282,15 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
         </div>
 
         {/* Navigation Segmented Bar */}
-        <div className="px-5 sm:px-6 py-2 border-b border-white/[0.06] bg-white/[0.01] flex items-center gap-4 shrink-0">
-          <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-white/[0.03] border border-white/[0.06]">
+        <div className="px-5 sm:px-6 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/40 flex items-center gap-4 shrink-0">
+          <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)]">
             <button
               type="button"
               onClick={() => setActiveTab('accounts')}
               className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === 'accounts'
-                  ? 'bg-white/[0.11] text-white'
-                  : 'text-neutral-400 hover:text-neutral-200'
+                  ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               {lt(
@@ -304,8 +304,8 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
               onClick={() => setActiveTab('caldav')}
               className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === 'caldav'
-                  ? 'bg-white/[0.11] text-white'
-                  : 'text-neutral-400 hover:text-neutral-200'
+                  ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               {lt('표준 CalDAV 서버 추가', 'Add CalDAV Server', '標準 CalDAV サーバー追加')}
@@ -315,10 +315,10 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
               onClick={() => setActiveTab('conflicts')}
               className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === 'conflicts'
-                  ? 'bg-white/[0.11] text-white'
+                  ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'
                   : syncState.conflicts.length > 0
-                  ? 'text-amber-300 hover:text-amber-200'
-                  : 'text-neutral-400 hover:text-neutral-200'
+                  ? 'text-amber-500 hover:opacity-90'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               {lt(
@@ -333,15 +333,15 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5">
           {connectError && (
-            <div className="px-4 py-3 rounded-lg border border-amber-400/25 bg-amber-500/[0.07] flex items-start justify-between gap-3 text-xs text-amber-200 select-text">
+            <div className="px-4 py-3 rounded-lg border border-amber-500/30 bg-amber-500/10 flex items-start justify-between gap-3 text-xs text-amber-600 dark:text-amber-200 select-text">
               <div className="flex items-start gap-2 leading-relaxed">
-                <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
+                <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
                 <span>{connectError}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setConnectError(null)}
-                className="text-amber-300/70 hover:text-amber-100 shrink-0 cursor-pointer"
+                className="text-amber-500 hover:opacity-80 shrink-0 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -353,10 +353,10 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
               {/* OAuth 2.0 Quick Connect Panel */}
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between text-xs px-0.5">
-                  <h3 className="font-semibold text-white">
+                  <h3 className="font-semibold text-[var(--text-primary)]">
                     {lt('클라우드 캘린더 빠른 연동', 'Quick Cloud Calendar Connect', 'クラウドカレンダー クイック連携')}
                   </h3>
-                  <span className="text-[11px] text-neutral-400">
+                  <span className="text-[11px] text-[var(--text-muted)]">
                     {lt(
                       '최초 연결 시 읽기 전용 마스킹 모드로 안전하게 연동됩니다',
                       'Connects safely in read-only privacy masking mode by default',
@@ -367,10 +367,10 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
                   {/* 1. Official Sign in with Google Card */}
-                  <div className="rounded-xl border border-white/[0.06] bg-[#0c0e14]/85 p-3.5 flex flex-col justify-between h-full gap-2.5">
+                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 flex flex-col justify-between h-full gap-2.5">
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="font-semibold text-white truncate">Google Calendar</span>
+                        <span className="font-semibold text-[var(--text-primary)] truncate">Google Calendar</span>
                         <HelpTooltip
                           title={lt('Google Calendar 연동', 'Google Calendar Sync', 'Google カレンダー連携')}
                           content={lt(
@@ -382,7 +382,7 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                           placement="bottom"
                         />
                       </div>
-                      <span className="text-[11px] text-neutral-400 shrink-0">
+                      <span className="text-[11px] text-[var(--text-muted)] shrink-0">
                         {hasGoogleSessionToken
                           ? lt('토큰 활성', 'Token Active', 'トークン有効')
                           : googleConfigured
@@ -396,7 +396,7 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                         type="button"
                         disabled={isConnectingGoogle}
                         onClick={() => void handleGoogleClick()}
-                        className="w-full h-9.5 px-3 rounded-lg bg-white hover:bg-neutral-100 text-[#1f1f1f] border border-neutral-300 text-xs font-semibold inline-flex items-center justify-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60 shadow-xs"
+                        className="w-full h-9 px-3 rounded-lg bg-white hover:bg-neutral-100 text-neutral-900 border border-neutral-300 text-xs font-semibold inline-flex items-center justify-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60 shadow-xs"
                       >
                         {isConnectingGoogle ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin text-neutral-700" />
@@ -428,13 +428,13 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                         <span>Sign in with Google</span>
                       </button>
 
-                      <div className="h-5 flex items-center text-[10.5px] text-neutral-400 font-mono truncate select-text">
+                      <div className="h-5 flex items-center text-[11px] text-[var(--text-muted)] font-mono truncate select-text">
                         {!googleConfigured ? (
                           <span className="truncate">
                             {lt('VITE_GOOGLE_CLIENT_ID 필요', 'Needs VITE_GOOGLE_CLIENT_ID', 'VITE_GOOGLE_CLIENT_ID が必要')}
                           </span>
                         ) : hasGoogleSessionToken ? (
-                          <span className="text-emerald-400 flex items-center gap-1">
+                          <span className="text-emerald-500 flex items-center gap-1">
                             <Check className="w-3 h-3 shrink-0" />
                             <span>{lt('세션 토큰 활성', 'Session Token Active', 'セッショントークン有効')}</span>
                           </span>
@@ -448,10 +448,10 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                   </div>
 
                   {/* 2. Microsoft Graph API OAuth 2.0 + PKCE Card */}
-                  <div className="rounded-xl border border-white/[0.06] bg-[#0c0e14]/85 p-3.5 flex flex-col justify-between h-full gap-2.5">
+                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 flex flex-col justify-between h-full gap-2.5">
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="font-semibold text-white whitespace-nowrap">Microsoft 365</span>
+                        <span className="font-semibold text-[var(--text-primary)] whitespace-nowrap">Microsoft 365</span>
                         <HelpTooltip
                           title={lt('Microsoft 365 · Outlook 연동', 'Microsoft 365 · Outlook Sync', 'Microsoft 365 · Outlook 連携')}
                           content={lt(
@@ -463,7 +463,7 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                           placement="bottom"
                         />
                       </div>
-                      <span className="text-[11px] text-neutral-400 shrink-0">
+                      <span className="text-[11px] text-[var(--text-muted)] shrink-0">
                         {microsoftStatus.configured
                           ? lt('PKCE 활성', 'PKCE Ready', 'PKCE 有効')
                           : lt('환경변수 필요', 'Env Var Req.', '環境変数必須')}
@@ -475,12 +475,12 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                         type="button"
                         disabled={isConnectingMs}
                         onClick={() => void handleMicrosoftClick()}
-                        className="w-full h-9.5 px-3 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.12] text-xs font-semibold text-white inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
+                        className="w-full h-9 px-3 rounded-lg bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
                       >
                         {isConnectingMs ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
                         ) : (
-                          <Globe className="w-3.5 h-3.5 text-sky-300" />
+                          <Globe className="w-3.5 h-3.5 text-sky-400" />
                         )}
                         <span>{lt('Microsoft 계정 연결', 'Connect Microsoft Account', 'Microsoft アカウント連携')}</span>
                       </button>
@@ -489,11 +489,11 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                         type="button"
                         onClick={() => void handleCopyCallbackUrl()}
                         title={microsoftStatus.callbackUrl}
-                        className="w-full h-5 flex items-center justify-between gap-1.5 text-[10.5px] text-neutral-400 hover:text-neutral-200 font-mono truncate cursor-pointer"
+                        className="w-full h-5 flex items-center justify-between gap-1.5 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] font-mono truncate cursor-pointer"
                       >
                         <span className="truncate">Callback: {microsoftStatus.callbackUrl}</span>
                         {copiedCallback ? (
-                          <Check className="w-3 h-3 text-emerald-400 shrink-0" />
+                          <Check className="w-3 h-3 text-emerald-500 shrink-0" />
                         ) : (
                           <Copy className="w-3 h-3 shrink-0" />
                         )}
@@ -502,10 +502,10 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                   </div>
 
                   {/* 3. Standard CalDAV RFC 4791 Card */}
-                  <div className="rounded-xl border border-white/[0.06] bg-[#0c0e14]/85 p-3.5 flex flex-col justify-between h-full gap-2.5">
+                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 flex flex-col justify-between h-full gap-2.5">
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="font-semibold text-white truncate">
+                        <span className="font-semibold text-[var(--text-primary)] truncate">
                           {lt('표준 CalDAV (RFC 4791)', 'Standard CalDAV (RFC 4791)', '標準 CalDAV (RFC 4791)')}
                         </span>
                         <HelpTooltip
@@ -525,13 +525,13 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setActiveTab('caldav')}
-                        className="w-full h-9.5 px-3 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.12] text-xs font-semibold text-white inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                        className="w-full h-9 px-3 rounded-lg bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
                       >
-                        <Server className="w-3.5 h-3.5 text-indigo-300" />
+                        <Server className="w-3.5 h-3.5 text-indigo-400" />
                         <span>{lt('CalDAV 서버 설정 열기', 'Open CalDAV Setup', 'CalDAV サーバー設定を開く')}</span>
                       </button>
 
-                      <div className="h-5 flex items-center text-[10.5px] text-neutral-400 font-mono truncate">
+                      <div className="h-5 flex items-center text-[11px] text-[var(--text-muted)] font-mono truncate">
                         <span className="truncate">
                           {lt('RFC 4791 표준 · 앱 비밀번호 지원', 'RFC 4791 · App Password Supported', 'RFC 4791 標準 · アプリパスワード対応')}
                         </span>
@@ -543,8 +543,8 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
 
               {/* Connected Accounts & Per-Calendar Sync Mode Configuration */}
               {syncState.accounts.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-white/[0.08] bg-white/[0.015] px-4 py-3 text-center">
-                  <p className="text-xs text-neutral-400">
+                <div className="rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)]/50 px-4 py-3 text-center">
+                  <p className="text-xs text-[var(--text-muted)]">
                     {lt(
                       '아직 연결된 계정이 없습니다. 상단 서비스 버튼을 통해 캘린더를 연동해 보세요.',
                       'No connected accounts yet. Choose a provider above to connect your calendars.',
@@ -565,29 +565,29 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                     return (
                       <div
                         key={acc.id}
-                        className="rounded-xl border border-white/[0.07] bg-[#12151f]/75 overflow-hidden"
+                        className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/75 overflow-hidden"
                       >
                         {/* Account Row Header */}
-                        <div className="px-5 py-3.5 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
+                        <div className="px-5 py-3.5 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 text-xs">
-                              <span className="font-semibold text-white truncate">
+                              <span className="font-semibold text-[var(--text-primary)] truncate">
                                 {acc.displayName}
                               </span>
-                              <span aria-hidden="true" className="text-neutral-600">
+                              <span aria-hidden="true" className="text-[var(--text-muted)]">
                                 ·
                               </span>
-                              <span className="text-neutral-400 uppercase text-[11px]">
+                              <span className="text-[var(--text-muted)] uppercase text-[11px]">
                                 {acc.provider}
                               </span>
-                              <span aria-hidden="true" className="text-neutral-600">
+                              <span aria-hidden="true" className="text-[var(--text-muted)]">
                                 ·
                               </span>
                               <span
                                 className={`text-[11px] ${
                                   acc.status === 'connected' && !needsCalDavSessionPw
-                                    ? 'text-emerald-300'
-                                    : 'text-amber-300'
+                                    ? 'text-emerald-500'
+                                    : 'text-amber-500'
                                 }`}
                               >
                                 {needsCalDavSessionPw
@@ -600,7 +600,7 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                               </span>
                             </div>
                             {acc.errorMessage && (
-                              <p className="text-[11px] text-amber-300/90 mt-1 select-text">
+                              <p className="text-[11px] text-amber-500 mt-1 select-text">
                                 {acc.errorMessage}
                               </p>
                             )}
@@ -611,7 +611,7 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                               <button
                                 type="button"
                                 onClick={() => void handleGoogleClick()}
-                                className="h-7 px-2.5 rounded-md bg-white/[0.08] hover:bg-white/[0.14] text-[11px] font-medium text-white cursor-pointer whitespace-nowrap"
+                                className="h-7 px-2.5 rounded-md bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] text-[11px] font-medium text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
                               >
                                 {lt('Google 토큰 갱신', 'Refresh Google Token', 'Googleトークン更新')}
                               </button>
@@ -621,7 +621,7 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                               type="button"
                               disabled={isSyncing}
                               onClick={() => void onSyncAccount(acc.id)}
-                              className="h-7 px-2.5 rounded-md border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.1] text-[11px] text-neutral-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50"
+                              className="h-7 px-2.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50"
                             >
                               <RefreshCw
                                 className={`w-3 h-3 ${isThisSyncing ? 'animate-spin' : ''}`}
@@ -637,7 +637,7 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                                     onDisconnectAccount(acc.id, true);
                                     setDisconnectConfirmId(null);
                                   }}
-                                  className="h-7 px-2 rounded-md bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 text-[11px] text-rose-200 cursor-pointer whitespace-nowrap"
+                                  className="h-7 px-2 rounded-md bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/30 text-[11px] text-rose-400 cursor-pointer whitespace-nowrap"
                                 >
                                   {lt('일정까지 정리', 'Delete Events', '予定も削除')}
                                 </button>
@@ -647,14 +647,14 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                                     onDisconnectAccount(acc.id, false);
                                     setDisconnectConfirmId(null);
                                   }}
-                                  className="h-7 px-2 rounded-md bg-white/[0.07] hover:bg-white/[0.12] text-[11px] text-neutral-200 cursor-pointer whitespace-nowrap"
+                                  className="h-7 px-2 rounded-md bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] text-[11px] text-[var(--text-secondary)] cursor-pointer whitespace-nowrap"
                                 >
                                   {lt('사본 남기고 해제', 'Keep Copies', 'コピーを残して解除')}
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setDisconnectConfirmId(null)}
-                                  className="h-7 px-1.5 text-[11px] text-neutral-400 hover:text-white cursor-pointer"
+                                  className="h-7 px-1.5 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                                 >
                                   {lt('취소', 'Cancel', 'キャンセル')}
                                 </button>
@@ -664,7 +664,7 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                                 type="button"
                                 onClick={() => setDisconnectConfirmId(acc.id)}
                                 aria-label={lt('계정 연결 해제', 'Disconnect account', 'アカウント連携を解除')}
-                                className="h-7 w-7 rounded-md flex items-center justify-center text-neutral-500 hover:text-rose-300 hover:bg-rose-500/10 cursor-pointer"
+                                className="h-7 w-7 rounded-md flex items-center justify-center text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -674,8 +674,8 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
 
                         {/* Ephemeral CalDAV Password Re-entry Banner in Unencrypted Browse Mode */}
                         {needsCalDavSessionPw && (
-                          <div className="px-5 py-3 border-b border-white/[0.06] bg-amber-500/[0.05] flex flex-wrap items-center justify-between gap-3">
-                            <span className="text-xs text-amber-200 flex items-center gap-1.5">
+                          <div className="px-5 py-3 border-b border-[var(--border-subtle)] bg-amber-500/10 flex flex-wrap items-center justify-between gap-3">
+                            <span className="text-xs text-amber-600 dark:text-amber-200 flex items-center gap-1.5">
                               <KeyRound className="w-3.5 h-3.5 shrink-0" />
                               <span>
                                 {lt(
@@ -693,7 +693,7 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                                 onChange={(e) =>
                                   setReauthPasswords((p) => ({ ...p, [acc.id]: e.target.value }))
                                 }
-                                className="h-7 px-2.5 rounded-md bg-[#0c0e14] border border-white/[0.12] text-xs text-white outline-none"
+                                className="h-7 px-2.5 rounded-md bg-[var(--bg-canvas)] border border-[var(--border-strong)] text-xs text-[var(--text-primary)] outline-none"
                               />
                               <button
                                 type="button"
@@ -704,7 +704,7 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                                     setReauthPasswords((p) => ({ ...p, [acc.id]: '' }));
                                   }
                                 }}
-                                className="h-7 px-3 rounded-md bg-white text-[#0c0e14] text-xs font-semibold cursor-pointer whitespace-nowrap"
+                                className="h-7 px-3 rounded-md bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 text-xs font-semibold cursor-pointer whitespace-nowrap"
                               >
                                 {lt('세션 적용', 'Apply Session', 'セッション適用')}
                               </button>
@@ -713,7 +713,7 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                         )}
 
                         {/* Subscribed Calendars Table */}
-                        <div className="divide-y divide-white/[0.05]">
+                        <div className="divide-y divide-[var(--border-subtle)]">
                           {acc.calendars.map((cal) => {
                             const isMasked = cal.syncMode === 'read_only_masking';
                             return (
@@ -728,25 +728,25 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                                           enabled: e.target.checked,
                                         })
                                       }
-                                      className="accent-white w-3.5 h-3.5 cursor-pointer shrink-0"
+                                      className="accent-[var(--text-primary)] w-3.5 h-3.5 cursor-pointer shrink-0"
                                     />
                                     <span
                                       aria-hidden="true"
                                       className="w-2.5 h-2.5 rounded-xs shrink-0"
                                       style={{ backgroundColor: cal.color }}
                                     />
-                                    <span className="text-xs font-medium text-white truncate">
+                                    <span className="text-xs font-medium text-[var(--text-primary)] truncate">
                                       {cal.name}
                                     </span>
                                     {cal.readOnlyRemote && (
-                                      <span className="text-[11px] text-neutral-500 whitespace-nowrap">
+                                      <span className="text-[11px] text-[var(--text-muted)] whitespace-nowrap">
                                         · {lt('원격 읽기 전용', 'Remote Read-Only', 'リモート読み取り専用')}
                                       </span>
                                     )}
                                   </label>
 
                                   {/* Sync Mode Segmented Switch */}
-                                  <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-[#0c0e14] border border-white/[0.07] shrink-0">
+                                  <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] shrink-0">
                                     <button
                                       type="button"
                                       onClick={() =>
@@ -756,8 +756,8 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                                       }
                                       className={`h-6 px-2.5 rounded-md text-[11px] inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
                                         isMasked
-                                          ? 'bg-white/[0.12] text-white font-medium'
-                                          : 'text-neutral-500 hover:text-neutral-300'
+                                          ? 'bg-[var(--bg-active)] text-[var(--text-primary)] font-medium'
+                                          : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
                                       }`}
                                     >
                                       <EyeOff className="w-3 h-3 shrink-0" />
@@ -782,8 +782,8 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                                       }
                                       className={`h-6 px-2.5 rounded-md text-[11px] inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-35 disabled:cursor-not-allowed ${
                                         !isMasked
-                                          ? 'bg-white/[0.12] text-white font-medium'
-                                          : 'text-neutral-500 hover:text-neutral-300'
+                                          ? 'bg-[var(--bg-active)] text-[var(--text-primary)] font-medium'
+                                          : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
                                       }`}
                                     >
                                       <GitMerge className="w-3 h-3 shrink-0" />
@@ -796,7 +796,7 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                                   <div className="pl-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                                     {isMasked ? (
                                       <div className="sm:col-span-2">
-                                        <label className="block text-[11px] text-neutral-500 mb-1">
+                                        <label className="block text-[11px] text-[var(--text-muted)] mb-1">
                                           {lt(
                                             '개인정보 보호 마스킹 표시명 (원본 제목·장소·메모 비노출)',
                                             'Privacy Mask Label (hides original title, location, notes)',
@@ -816,13 +816,13 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                                             `External Event (${cal.name})`,
                                             `外部予定 (${cal.name})`
                                           )}
-                                          className="w-full h-8 px-2.5 rounded-md bg-[#0c0e14] border border-white/[0.08] text-xs text-neutral-200 outline-none"
+                                          className="w-full h-8 px-2.5 rounded-md bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] outline-none"
                                         />
                                       </div>
                                     ) : (
                                       <>
                                         <div>
-                                          <label className="block text-[11px] text-neutral-500 mb-1">
+                                          <label className="block text-[11px] text-[var(--text-muted)] mb-1">
                                             {lt('연결 로컬 프로젝트', 'Bound Local Project', '連携ローカルプロジェクト')}
                                           </label>
                                           <select
@@ -832,13 +832,13 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                                                 boundProjectId: e.target.value || undefined,
                                               })
                                             }
-                                            className="w-full h-8 px-2 rounded-md bg-[#0c0e14] border border-white/[0.08] text-xs text-neutral-200 outline-none"
+                                            className="w-full h-8 px-2 rounded-md bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] outline-none"
                                           >
-                                            <option value="">
+                                            <option value="" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                                               {lt('프로젝트 지정 안 함', 'No Project Bound', 'プロジェクト未指定')}
                                             </option>
                                             {projects.map((p) => (
-                                              <option key={p.id} value={p.id}>
+                                              <option key={p.id} value={p.id} className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                                                 {p.name}
                                               </option>
                                             ))}
@@ -846,7 +846,7 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                                         </div>
 
                                         <div>
-                                          <label className="block text-[11px] text-neutral-500 mb-1">
+                                          <label className="block text-[11px] text-[var(--text-muted)] mb-1">
                                             {lt('동시 수정 충돌 정책', 'Conflict Policy', '競合解決ポリシー')}
                                           </label>
                                           <select
@@ -857,15 +857,15 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                                                   .value as SyncConflictPolicy,
                                               })
                                             }
-                                            className="w-full h-8 px-2 rounded-md bg-[#0c0e14] border border-white/[0.08] text-xs text-neutral-200 outline-none"
+                                            className="w-full h-8 px-2 rounded-md bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] outline-none"
                                           >
-                                            <option value="manual_review">
+                                            <option value="manual_review" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                                               {lt('수동 비교 검토', 'Manual Review', '手動比較確認')}
                                             </option>
-                                            <option value="prefer_local">
+                                            <option value="prefer_local" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                                               {lt('로컬 볼트 우선', 'Prefer Local Vault', 'ローカルボールト優先')}
                                             </option>
-                                            <option value="prefer_remote">
+                                            <option value="prefer_remote" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                                               {lt('원격 클라우드 우선', 'Prefer Remote Cloud', 'リモートクラウド優先')}
                                             </option>
                                           </select>
@@ -874,7 +874,7 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                                     )}
 
                                     <div>
-                                      <label className="block text-[11px] text-neutral-500 mb-1">
+                                      <label className="block text-[11px] text-[var(--text-muted)] mb-1">
                                         {lt('기본 분류', 'Default Category', 'デフォルトカテゴリ')}
                                       </label>
                                       <select
@@ -884,10 +884,10 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                                             defaultCategory: e.target.value as CalendarCategory,
                                           })
                                         }
-                                        className="w-full h-8 px-2 rounded-md bg-[#0c0e14] border border-white/[0.08] text-xs text-neutral-200 outline-none"
+                                        className="w-full h-8 px-2 rounded-md bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] outline-none"
                                       >
                                         {CALENDAR_CATEGORIES.map((cat) => (
-                                          <option key={cat} value={cat}>
+                                          <option key={cat} value={cat} className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                                             {getLocalizedCategory(cat, t)}
                                           </option>
                                         ))}
@@ -895,7 +895,7 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                                     </div>
 
                                     {!isMasked && cal.boundProjectId && (
-                                      <label className="sm:col-span-3 flex items-center gap-2 text-[11px] text-neutral-400 cursor-pointer pt-0.5">
+                                      <label className="sm:col-span-3 flex items-center gap-2 text-[11px] text-[var(--text-secondary)] cursor-pointer pt-0.5">
                                         <input
                                           type="checkbox"
                                           checked={cal.pushLocalProjectEvents}
@@ -904,7 +904,7 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                                               pushLocalProjectEvents: e.target.checked,
                                             })
                                           }
-                                          className="accent-white w-3.5 h-3.5 cursor-pointer"
+                                          className="accent-[var(--text-primary)] w-3.5 h-3.5 cursor-pointer"
                                         />
                                         <span>
                                           {lt(
@@ -935,10 +935,10 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
               className="space-y-3.5 pt-1"
             >
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                <h3 className="text-sm font-semibold text-white">
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                   {lt('표준 CalDAV 계정 연결 (RFC 4791)', 'Connect Standard CalDAV Account (RFC 4791)', '標準 CalDAV アカウント接続 (RFC 4791)')}
                 </h3>
-                <span className="text-[11px] text-neutral-400">
+                <span className="text-[11px] text-[var(--text-muted)]">
                   {lt('앱 전용 비밀번호(App Password) 지원', 'App-specific password supported', 'アプリ用パスワード対応')}
                 </span>
               </div>
@@ -952,10 +952,10 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                       setCaldavPreset(preset.id);
                       if (preset.url) setCaldavServerUrl(preset.url);
                     }}
-                    className={`h-6.5 px-2.5 rounded-md text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`h-7 px-2.5 rounded-md text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
                       caldavPreset === preset.id
-                        ? 'bg-white text-[#0c0e14] font-semibold'
-                        : 'bg-white/[0.04] hover:bg-white/[0.08] text-neutral-300 border border-white/[0.06]'
+                        ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)] font-semibold'
+                        : 'bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
                     }`}
                   >
                     {preset.label}
@@ -965,7 +965,7 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] text-neutral-400 mb-1">
+                  <label className="block text-[11px] text-[var(--text-muted)] mb-1">
                     {lt('CalDAV 서버 URL (HTTPS 필수)', 'CalDAV Server URL (HTTPS Required)', 'CalDAV サーバーURL (HTTPS必須)')}
                   </label>
                   <input
@@ -974,12 +974,12 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                     value={caldavServerUrl}
                     onChange={(e) => setCaldavServerUrl(e.target.value)}
                     placeholder="https://caldav.icloud.com"
-                    className="w-full h-8.5 px-3 rounded-lg bg-[#0c0e14] border border-white/[0.1] text-xs text-white font-mono outline-none"
+                    className="w-full h-8 px-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] font-mono outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] text-neutral-400 mb-1">
+                  <label className="block text-[11px] text-[var(--text-muted)] mb-1">
                     {lt('계정 아이디 또는 이메일', 'Account Username or Email', 'アカウントIDまたはメール')}
                   </label>
                   <input
@@ -988,12 +988,12 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                     value={caldavUsername}
                     onChange={(e) => setCaldavUsername(e.target.value)}
                     placeholder="user@icloud.com"
-                    className="w-full h-8.5 px-3 rounded-lg bg-[#0c0e14] border border-white/[0.1] text-xs text-white outline-none"
+                    className="w-full h-8 px-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] text-neutral-400 mb-1">
+                  <label className="block text-[11px] text-[var(--text-muted)] mb-1">
                     {lt('앱 전용 비밀번호 (App Password)', 'App-Specific Password', 'アプリ用パスワード')}
                   </label>
                   <input
@@ -1002,13 +1002,13 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                     value={caldavPassword}
                     onChange={(e) => setCaldavPassword(e.target.value)}
                     placeholder="xxxx-xxxx-xxxx-xxxx"
-                    className="w-full h-8.5 px-3 rounded-lg bg-[#0c0e14] border border-white/[0.1] text-xs text-white outline-none"
+                    className="w-full h-8 px-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] outline-none"
                   />
                 </div>
 
                 <div className="sm:col-span-2 flex items-center gap-3 pt-1">
-                  <label className="text-xs text-neutral-300 font-medium whitespace-nowrap shrink-0">
-                    {lt('표시 설정', 'Label', '表示名')} <span className="text-neutral-500 font-normal">({lt('선택', 'Optional', '任意')})</span>
+                  <label className="text-xs text-[var(--text-secondary)] font-medium whitespace-nowrap shrink-0">
+                    {lt('표시 설정', 'Label', '表示名')} <span className="text-[var(--text-muted)] font-normal">({lt('선택', 'Optional', '任意')})</span>
                   </label>
                   <input
                     type="text"
@@ -1019,7 +1019,7 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                       'e.g., Personal iCloud Calendar (defaults to server host)',
                       '例: 個人 iCloud カレンダー (未入力時はサーバー名を使用)'
                     )}
-                    className="flex-1 h-8.5 px-3 rounded-lg bg-[#0c0e14] border border-white/[0.1] text-xs text-white placeholder:text-neutral-500 outline-none"
+                    className="flex-1 h-8 px-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none"
                   />
                 </div>
               </div>
@@ -1028,14 +1028,14 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveTab('accounts')}
-                  className="h-8.5 px-3.5 rounded-lg border border-white/[0.08] text-xs text-neutral-300 hover:bg-white/[0.05] cursor-pointer whitespace-nowrap"
+                  className="h-8 px-3.5 rounded-lg border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
                 >
                   {lt('취소', 'Cancel', 'キャンセル')}
                 </button>
                 <button
                   type="submit"
                   disabled={isDiscoveringCalDav}
-                  className="h-8.5 px-4 rounded-lg bg-white text-[#0c0e14] hover:bg-neutral-200 disabled:opacity-50 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="h-8 px-4 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 disabled:opacity-50 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   {isDiscoveringCalDav ? (
                     <>
@@ -1053,12 +1053,12 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
           {activeTab === 'conflicts' && (
             <div>
               {syncState.conflicts.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-white/[0.08] bg-white/[0.015] px-6 py-8 text-center space-y-2">
-                  <GitMerge className="w-5 h-5 text-neutral-500 mx-auto" />
-                  <p className="text-xs sm:text-sm font-medium text-neutral-200">
+                <div className="rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)]/50 px-6 py-8 text-center space-y-2">
+                  <GitMerge className="w-5 h-5 text-[var(--text-muted)] mx-auto" />
+                  <p className="text-xs sm:text-sm font-medium text-[var(--text-primary)]">
                     {lt('검토가 필요한 양방향 동기화 충돌이 없습니다', 'No bidirectional sync conflicts to review', '確認が必要な双方向同期の競合はありません')}
                   </p>
-                  <p className="text-[11px] text-neutral-500 max-w-md mx-auto leading-relaxed">
+                  <p className="text-[11px] text-[var(--text-muted)] max-w-md mx-auto leading-relaxed">
                     {lt(
                       '로컬 볼트와 외부 클라우드에서 동일한 일정을 동시에 수정한 경우에만 이곳에 충돌 해결 카드가 표시됩니다.',
                       'Conflict resolution cards appear here only when the same event was edited in both your local vault and the remote cloud.',
@@ -1070,9 +1070,9 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                 syncState.conflicts.map((conflict: SyncConflictItem) => (
                   <div
                     key={conflict.id}
-                    className="rounded-xl border border-amber-400/20 bg-[#12151f]/85 p-4 space-y-3"
+                    className="rounded-xl border border-amber-500/30 bg-[var(--bg-elevated)]/85 p-4 space-y-3"
                   >
-                    <div className="flex items-center justify-between gap-2 text-xs text-neutral-400">
+                    <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
                       <span>
                         {conflict.provider.toUpperCase()} · {conflict.calendarName}
                       </span>
@@ -1082,55 +1082,55 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <div className="rounded-lg border border-white/[0.07] bg-[#0c0e14] p-3.5 space-y-1.5">
-                        <div className="text-[11px] font-medium text-sky-300">
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 space-y-1.5">
+                        <div className="text-[11px] font-medium text-sky-400">
                           {lt('로컬 암호화 볼트 버전', 'Local Encrypted Vault Version', 'ローカル暗号化ボールト版')}
                         </div>
-                        <div className="text-xs font-semibold text-white">
+                        <div className="text-xs font-semibold text-[var(--text-primary)]">
                           {conflict.localSnapshot.title}
                         </div>
-                        <div className="text-[11px] font-mono tabular-nums text-neutral-400">
+                        <div className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
                           {conflict.localSnapshot.date}{' '}
                           {conflict.localSnapshot.isAllDay
                             ? lt('종일', 'All Day', '終日')
                             : `${conflict.localSnapshot.startTime}–${conflict.localSnapshot.endTime}`}
                         </div>
                         {conflict.localSnapshot.location && (
-                          <div className="text-[11px] text-neutral-400 truncate">
+                          <div className="text-[11px] text-[var(--text-muted)] truncate">
                             {conflict.localSnapshot.location}
                           </div>
                         )}
                         <button
                           type="button"
                           onClick={() => onResolveConflict(conflict.id, 'keep_local')}
-                          className="mt-2 h-7 px-3 rounded-md bg-white/[0.08] hover:bg-white/[0.15] text-[11px] font-medium text-white cursor-pointer whitespace-nowrap"
+                          className="mt-2 h-7 px-3 rounded-md bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] text-[11px] font-medium text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
                         >
                           {lt('로컬 버전 유지 (다음 동기화 시 원격 덮어쓰기)', 'Keep Local (Overwrite Remote Next Sync)', 'ローカル版を維持 (次回同期で上書き)')}
                         </button>
                       </div>
 
-                      <div className="rounded-lg border border-white/[0.07] bg-[#0c0e14] p-3.5 space-y-1.5">
-                        <div className="text-[11px] font-medium text-emerald-300">
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 space-y-1.5">
+                        <div className="text-[11px] font-medium text-emerald-500">
                           {lt('원격 클라우드 버전', 'Remote Cloud Version', 'リモートクラウド版')}
                         </div>
-                        <div className="text-xs font-semibold text-white">
+                        <div className="text-xs font-semibold text-[var(--text-primary)]">
                           {conflict.remoteSnapshot.title}
                         </div>
-                        <div className="text-[11px] font-mono tabular-nums text-neutral-400">
+                        <div className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
                           {conflict.remoteSnapshot.date}{' '}
                           {conflict.remoteSnapshot.isAllDay
                             ? lt('종일', 'All Day', '終日')
                             : `${conflict.remoteSnapshot.startTime}–${conflict.remoteSnapshot.endTime}`}
                         </div>
                         {conflict.remoteSnapshot.location && (
-                          <div className="text-[11px] text-neutral-400 truncate">
+                          <div className="text-[11px] text-[var(--text-muted)] truncate">
                             {conflict.remoteSnapshot.location}
                           </div>
                         )}
                         <button
                           type="button"
                           onClick={() => onResolveConflict(conflict.id, 'accept_remote')}
-                          className="mt-2 h-7 px-3 rounded-md bg-white text-[#0c0e14] hover:bg-neutral-200 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                          className="mt-2 h-7 px-3 rounded-md bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
                         >
                           {lt('원격 버전 수용', 'Accept Remote Version', 'リモート版を採用')}
                         </button>

@@ -336,18 +336,18 @@ export const LiveCollabRoomView: React.FC<LiveCollabRoomViewProps> = ({
       onClick={(e) => e.stopPropagation()}
       className={
         mode === 'standalone'
-          ? 'min-h-screen w-screen bg-[#080a10] text-neutral-100 flex flex-col font-sans antialiased'
-          : 'luxury-glass-border relative w-full max-w-5xl h-[86vh] rounded-2xl bg-gradient-to-b from-[#171b26]/96 via-[#10131c]/98 to-[#0b0d14]/99 backdrop-blur-xl shadow-[0_32px_80px_-16px_rgba(0,0,0,0.88)] flex flex-col overflow-hidden text-neutral-100'
+          ? 'min-h-screen w-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col font-sans antialiased'
+          : 'luxury-glass-border luxury-popover-surface relative w-full max-w-5xl h-[86vh] rounded-2xl backdrop-blur-xl shadow-[0_32px_80px_-16px_rgba(0,0,0,0.88)] flex flex-col overflow-hidden text-[var(--text-primary)]'
       }
     >
       {/* 상단 협업 컨트롤 바 */}
-      <header className="px-5 py-3.5 border-b border-white/[0.06] bg-[#0d1018]/90 flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <header className="px-5 py-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           {mode === 'standalone' && (
             <button
               type="button"
               onClick={onClose}
-              className="h-8 px-2.5 rounded-lg border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-xs text-neutral-300 hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="h-8 px-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>{lt('내 워크스페이스', 'My Workspace', 'マイワークスペース')}</span>
@@ -356,8 +356,8 @@ export const LiveCollabRoomView: React.FC<LiveCollabRoomViewProps> = ({
 
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <Users className="w-4 h-4 text-neutral-300 shrink-0" strokeWidth={1.75} />
-              <h2 className="text-sm font-semibold text-white tracking-tight truncate">
+              <Users className="w-4 h-4 text-[var(--text-secondary)] shrink-0" strokeWidth={1.75} />
+              <h2 className="text-sm font-semibold text-[var(--text-primary)] tracking-tight truncate">
                 {room ? room.title : lt('실시간 협업 룸 불러오는 중...', 'Loading live collaboration room...', 'リアルタイム共同ルームを読み込み中...')}
               </h2>
             </div>
@@ -410,11 +410,11 @@ export const LiveCollabRoomView: React.FC<LiveCollabRoomViewProps> = ({
                 maxLength={32}
                 autoFocus
                 placeholder={lt('표시 이름', 'Display name', '表示名')}
-                className="h-8 w-32 px-2.5 rounded-lg bg-[#090b10] border border-white/20 text-xs text-white outline-none"
+                className="h-8 w-32 px-2.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-strong)] text-xs text-[var(--text-primary)] outline-none"
               />
               <button
                 type="submit"
-                className="h-8 px-2.5 rounded-lg bg-white text-[#0b0d14] text-xs font-semibold cursor-pointer whitespace-nowrap"
+                className="h-8 px-2.5 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] text-xs font-semibold cursor-pointer whitespace-nowrap"
               >
                 {lt('저장', 'Save', '保存')}
               </button>
@@ -424,7 +424,7 @@ export const LiveCollabRoomView: React.FC<LiveCollabRoomViewProps> = ({
               type="button"
               onClick={() => setIsEditingName(true)}
               title={lt('실시간 협업 표시 이름 변경', 'Change display name', '表示名を変更')}
-              className="h-8 px-2.5 rounded-lg border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07] text-xs text-neutral-200 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+              className="h-8 px-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] text-xs text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
             >
               <span
                 aria-hidden="true"
@@ -433,7 +433,7 @@ export const LiveCollabRoomView: React.FC<LiveCollabRoomViewProps> = ({
               />
               <span>{displayName}</span>
               {isHost && (
-                <span className="text-[10px] text-neutral-400">
+                <span className="text-[10px] text-[var(--text-secondary)]">
                   · {lt('호스트', 'Host', 'ホスト')}
                 </span>
               )}
@@ -443,7 +443,7 @@ export const LiveCollabRoomView: React.FC<LiveCollabRoomViewProps> = ({
           <button
             type="button"
             onClick={() => void handleCopyInviteLink()}
-            className="h-8 px-3 rounded-lg bg-white text-[#0b0d14] hover:bg-neutral-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+            className="h-8 px-3 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 text-xs font-semibold inline-flex items-center gap-1.5 transition-opacity cursor-pointer whitespace-nowrap"
           >
             {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
             <span>
@@ -458,7 +458,7 @@ export const LiveCollabRoomView: React.FC<LiveCollabRoomViewProps> = ({
               type="button"
               onClick={onClose}
               aria-label={lt('닫기', 'Close', '閉じる')}
-              className="h-8 w-8 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+              className="h-8 w-8 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -468,9 +468,9 @@ export const LiveCollabRoomView: React.FC<LiveCollabRoomViewProps> = ({
 
       {/* 실시간 접속 참여자 프레즌스 바 (정적 배지 없이 깔끔한 인라인 명단) */}
       {room && room.presence.length > 0 && (
-        <div className="px-5 py-2 border-b border-white/[0.05] bg-[#0b0e15] flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+        <div className="px-5 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="text-[11px] text-neutral-500">
+            <span className="text-[11px] text-[var(--text-muted)]">
               {lt('현재 함께 보는 참여자', 'Currently viewing', '現在閲覧中の参加者')}
             </span>
             {room.presence.map((p, idx) => {
@@ -478,17 +478,17 @@ export const LiveCollabRoomView: React.FC<LiveCollabRoomViewProps> = ({
               return (
                 <span
                   key={`${p.participantId}-${idx}`}
-                  className="inline-flex items-center gap-1.5 text-xs text-neutral-200 tabular-nums"
+                  className="inline-flex items-center gap-1.5 text-xs text-[var(--text-primary)] tabular-nums"
                 >
                   <span
                     aria-hidden="true"
-                    className="w-4 h-4 rounded-full text-[10px] font-semibold text-[#090b10] inline-flex items-center justify-center shrink-0"
+                    className="w-4 h-4 rounded-full text-[10px] font-semibold text-neutral-950 inline-flex items-center justify-center shrink-0"
                     style={{ backgroundColor: p.colorHex }}
                   >
                     {p.displayName.slice(0, 1)}
                   </span>
                   <span>{p.displayName}</span>
-                  <span className="text-[11px] text-neutral-500">
+                  <span className="text-[11px] text-[var(--text-muted)]">
                     {tzShort}
                     {p.role === 'host' ? ` · ${lt('호스트', 'Host', 'ホスト')}` : ''}
                   </span>
@@ -590,7 +590,7 @@ export const LiveCollabRoomView: React.FC<LiveCollabRoomViewProps> = ({
                         onClick={() => {
                           onPullRunsheetToWorkspace({ room, linkedProjectId });
                         }}
-                        className="h-7 px-2.5 rounded-md bg-white text-[#0b0d14] hover:bg-neutral-200 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                        className="h-7 px-2.5 rounded-md bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 text-[11px] font-semibold inline-flex items-center gap-1 transition-opacity cursor-pointer whitespace-nowrap"
                       >
                         <CalendarCheck className="w-3 h-3" />
                         <span>{lt('내 캘린더에 반영', 'Apply to My Calendar', 'マイカレンダーに反映')}</span>
@@ -663,7 +663,7 @@ export const LiveCollabRoomView: React.FC<LiveCollabRoomViewProps> = ({
                               linkedEventId,
                             })
                           }
-                          className="h-8 px-3 rounded-lg bg-white text-[#0b0d14] hover:bg-neutral-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                          className="h-8 px-3 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 text-xs font-semibold inline-flex items-center gap-1.5 transition-opacity cursor-pointer whitespace-nowrap"
                         >
                           <CalendarPlus className="w-3.5 h-3.5" />
                           <span>
@@ -676,7 +676,7 @@ export const LiveCollabRoomView: React.FC<LiveCollabRoomViewProps> = ({
                       <button
                         type="button"
                         onClick={() => handleDownloadProposalIcs(finalizedSlot)}
-                        className="h-8 px-3 rounded-lg border border-white/[0.12] bg-white/[0.04] hover:bg-white/[0.09] text-xs text-neutral-100 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                        className="h-8 px-3 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] text-xs text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>{lt('.ics 저장', 'Save .ics', '.ics保存')}</span>
@@ -687,7 +687,7 @@ export const LiveCollabRoomView: React.FC<LiveCollabRoomViewProps> = ({
 
                 <div className="px-6 py-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-[13px] font-semibold text-white">
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                       {lt(
                         `후보 시간대 실시간 투표 (${room.proposedSlots.length}개)`,
                         `Live Candidate Time Poll (${room.proposedSlots.length})`,
@@ -697,7 +697,7 @@ export const LiveCollabRoomView: React.FC<LiveCollabRoomViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsProposingSlot((prev) => !prev)}
-                      className="h-7 px-2.5 rounded-md border border-white/[0.1] bg-white/[0.03] hover:bg-white/[0.08] text-xs text-neutral-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                      className="h-7 px-2.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] text-xs text-[var(--text-primary)] inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>{lt('대안 시간대 추가', 'Propose Alternative Slot', '代替時間帯を追加')}</span>
@@ -707,10 +707,10 @@ export const LiveCollabRoomView: React.FC<LiveCollabRoomViewProps> = ({
                   {isProposingSlot && (
                     <form
                       onSubmit={(e) => void handleSubmitNewSlot(e)}
-                      className="py-3 border-t border-b border-white/[0.07] flex flex-wrap items-end gap-2.5"
+                      className="py-3 border-t border-b border-[var(--border-subtle)] flex flex-wrap items-end gap-2.5"
                     >
                       <div>
-                        <label className="block text-[11px] text-neutral-400 mb-1">
+                        <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
                           {lt('날짜', 'Date', '日付')} ({viewerTzMeta.shortCode})
                         </label>
                         <input
@@ -718,11 +718,11 @@ export const LiveCollabRoomView: React.FC<LiveCollabRoomViewProps> = ({
                           value={newSlotDate}
                           onChange={(e) => setNewSlotDate(e.target.value)}
                           required
-                          className="h-8 px-2.5 rounded-lg bg-[#090b10] border border-white/[0.12] text-xs text-white font-mono tabular-nums outline-none"
+                          className="h-8 px-2.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-strong)] text-xs text-[var(--text-primary)] font-mono tabular-nums outline-none"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] text-neutral-400 mb-1">
+                        <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
                           {lt(
                             `시작 시각 (${room.durationMinutes}분)`,
                             `Start time (${room.durationMinutes}m)`,
@@ -734,11 +734,11 @@ export const LiveCollabRoomView: React.FC<LiveCollabRoomViewProps> = ({
                           value={newSlotStart}
                           onChange={(e) => setNewSlotStart(e.target.value)}
                           required
-                          className="h-8 px-2.5 rounded-lg bg-[#090b10] border border-white/[0.12] text-xs text-white font-mono tabular-nums outline-none"
+                          className="h-8 px-2.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-strong)] text-xs text-[var(--text-primary)] font-mono tabular-nums outline-none"
                         />
                       </div>
                       <div className="flex-1 min-w-[140px]">
-                        <label className="block text-[11px] text-neutral-400 mb-1">
+                        <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
                           {lt('구분 메모 (선택)', 'Label note (optional)', '区分メモ (任意)')}
                         </label>
                         <input
@@ -746,12 +746,12 @@ export const LiveCollabRoomView: React.FC<LiveCollabRoomViewProps> = ({
                           value={newSlotLabel}
                           onChange={(e) => setNewSlotLabel(e.target.value)}
                           placeholder={lt('예: 오후 여유 슬롯', 'e.g., Open afternoon slot', '例: 午後の空き枠')}
-                          className="h-8 w-full px-2.5 rounded-lg bg-[#090b10] border border-white/[0.12] text-xs text-white outline-none"
+                          className="h-8 w-full px-2.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-strong)] text-xs text-[var(--text-primary)] outline-none"
                         />
                       </div>
                       <button
                         type="submit"
-                        className="h-8 px-3 rounded-lg bg-white text-[#0b0d14] text-xs font-semibold cursor-pointer whitespace-nowrap"
+                        className="h-8 px-3 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] text-xs font-semibold cursor-pointer whitespace-nowrap"
                       >
                         {lt('추가', 'Add', '追加')}
                       </button>
@@ -876,7 +876,7 @@ export const LiveCollabRoomView: React.FC<LiveCollabRoomViewProps> = ({
                           </div>
 
                           {/* 실시간 투표 집계 및 참여자 명단 (무테 텍스트 · 구분자) */}
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-neutral-400 tabular-nums">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)] tabular-nums">
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                               <span className="text-emerald-300/90">
                                 {lt('가능', 'Yes', '可能')} {availableVotes.length}
@@ -1046,7 +1046,7 @@ export const LiveCollabRoomView: React.FC<LiveCollabRoomViewProps> = ({
                                       </span>
                                     </span>
                                     {chk.updatedByName && (
-                                      <span className="text-[10.5px] text-neutral-500 shrink-0">
+                                      <span className="text-[11px] text-[var(--text-muted)] shrink-0">
                                         {chk.updatedByName}
                                       </span>
                                     )}
@@ -1099,8 +1099,8 @@ export const LiveCollabRoomView: React.FC<LiveCollabRoomViewProps> = ({
           </div>
 
           {/* 우측: TimeTree 스타일 실시간 코멘트 · 현장 피드 스레드 */}
-          <div className="lg:col-span-5 h-full flex flex-col bg-[#0b0e15]/70 overflow-hidden">
-            <div className="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between gap-2 shrink-0">
+          <div className="lg:col-span-5 h-full flex flex-col bg-[var(--bg-surface)]/70 overflow-hidden">
+            <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 shrink-0">
               <div className="min-w-0">
                 <span className="text-xs font-semibold text-white block truncate">
                   {activeTargetLabel
@@ -1191,7 +1191,7 @@ export const LiveCollabRoomView: React.FC<LiveCollabRoomViewProps> = ({
                 void postComment(commentInput);
                 setCommentInput('');
               }}
-              className="p-3 border-t border-white/[0.06] bg-[#0d1018] flex items-center gap-2 shrink-0"
+              className="p-3 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center gap-2 shrink-0"
             >
               <input
                 type="text"
@@ -1210,12 +1210,12 @@ export const LiveCollabRoomView: React.FC<LiveCollabRoomViewProps> = ({
                         'チームメンバーにリアルタイムメッセージを送信...'
                       )
                 }
-                className="h-9 flex-1 px-3 rounded-lg bg-[#080a10] border border-white/[0.09] focus:border-white/25 text-xs text-white placeholder:text-neutral-500 outline-none"
+                className="h-9 flex-1 px-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] focus:border-[var(--border-strong)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none"
               />
               <button
                 type="submit"
                 disabled={!commentInput.trim()}
-                className="h-9 px-3.5 rounded-lg bg-white text-[#0b0d14] hover:bg-neutral-200 disabled:opacity-40 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="h-9 px-3.5 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 disabled:opacity-40 text-xs font-semibold inline-flex items-center gap-1.5 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>{lt('전송', 'Send', '送信')}</span>

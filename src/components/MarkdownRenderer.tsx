@@ -6,16 +6,29 @@ interface MarkdownRendererProps {
 }
 
 const SAFE_PROTOCOL_REGEX = /^(https?:|mailto:|tel:)/i;
+const CONTROL_CHAR_REGEX = /[\u0000-\u001F\u007F]/;
 
-function isSafeHref(rawUrl: string): boolean {
+function sanitizeSafeHref(rawUrl: string): string | null {
   const trimmed = rawUrl.trim();
-  if (!trimmed) return false;
-  return SAFE_PROTOCOL_REGEX.test(trimmed);
+  if (!trimmed || CONTROL_CHAR_REGEX.test(trimmed)) return null;
+  if (!SAFE_PROTOCOL_REGEX.test(trimmed)) return null;
+  if (/^https?:/i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        return null;
+      }
+      return parsed.href;
+    } catch {
+      return null;
+    }
+  }
+  return trimmed;
 }
 
 /**
  * 인라인 마크다운 토큰(`코드`, **굵게**, *기울임*, ~~취소선~~, [링크](url))을
- * dangerouslySetInnerHTML 없이 순수 React 노드로 안전하게 변환
+ * 순수 React JSX 노드로만 안전하게 변환 (HTML 문자열 삽입 미사용)
  */
 function renderInlineNodes(text: string, keyPrefix: string): React.ReactNode[] {
   if (!text) return [];
@@ -40,20 +53,20 @@ function renderInlineNodes(text: string, keyPrefix: string): React.ReactNode[] {
       nodes.push(
         <code
           key={key}
-          className="px-1.5 py-0.5 rounded bg-white/[0.08] text-indigo-300 font-mono text-[11px] border border-white/[0.08]"
+          className="px-1.5 py-0.5 rounded bg-[var(--bg-hover)] text-indigo-400 font-mono text-[11px] border border-[var(--border-subtle)]"
         >
           {token.slice(1, -1)}
         </code>
       );
     } else if (token.startsWith('**') && token.endsWith('**')) {
       nodes.push(
-        <strong key={key} className="font-semibold text-white">
+        <strong key={key} className="font-semibold text-[var(--text-primary)]">
           {renderInlineNodes(token.slice(2, -2), key)}
         </strong>
       );
     } else if (token.startsWith('~~') && token.endsWith('~~')) {
       nodes.push(
-        <del key={key} className="line-through text-neutral-400">
+        <del key={key} className="line-through text-[var(--text-muted)]">
           {renderInlineNodes(token.slice(2, -2), key)}
         </del>
       );
@@ -62,14 +75,15 @@ function renderInlineNodes(text: string, keyPrefix: string): React.ReactNode[] {
       const label = token.slice(1, splitIdx);
       const rawUrl = token.slice(splitIdx + 2, -1);
 
-      if (isSafeHref(rawUrl)) {
+      const safeHref = sanitizeSafeHref(rawUrl);
+      if (safeHref) {
         nodes.push(
           <a
             key={key}
-            href={rawUrl.trim()}
+            href={safeHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-indigo-300 underline underline-offset-2 hover:text-indigo-200 transition-colors"
+            className="text-indigo-400 underline underline-offset-2 hover:opacity-80 transition-opacity"
           >
             {label}
           </a>
@@ -79,7 +93,7 @@ function renderInlineNodes(text: string, keyPrefix: string): React.ReactNode[] {
       }
     } else if (token.startsWith('*') && token.endsWith('*')) {
       nodes.push(
-        <em key={key} className="italic text-neutral-100">
+        <em key={key} className="italic text-[var(--text-primary)]">
           {renderInlineNodes(token.slice(1, -1), key)}
         </em>
       );
@@ -215,7 +229,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
           return (
             <pre
               key={key}
-              className="p-2.5 rounded-lg bg-black/40 border border-white/[0.08] overflow-x-auto font-mono text-[11px] text-neutral-200"
+              className="p-2.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] overflow-x-auto font-mono text-[11px] text-[var(--text-primary)]"
             >
               <code>{block.content}</code>
             </pre>
@@ -225,10 +239,10 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
         if (block.type === 'heading') {
           const sizeClass =
             block.level === 1
-              ? 'text-sm font-bold text-white'
+              ? 'text-sm font-bold text-[var(--text-primary)]'
               : block.level === 2
-              ? 'text-xs font-bold text-white'
-              : 'text-xs font-semibold text-neutral-100';
+              ? 'text-xs font-bold text-[var(--text-primary)]'
+              : 'text-xs font-semibold text-[var(--text-primary)]';
           return (
             <div key={key} className={sizeClass}>
               {renderInlineNodes(block.text, key)}
@@ -240,7 +254,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
           return (
             <blockquote
               key={key}
-              className="pl-2.5 border-l-2 border-indigo-400/50 text-neutral-300 space-y-0.5"
+              className="pl-2.5 border-l-2 border-indigo-400/50 text-[var(--text-secondary)] space-y-0.5"
             >
               {block.lines.map((ln, lIdx) => (
                 <p key={`${key}-q-${lIdx}`}>{renderInlineNodes(ln, `${key}-q-${lIdx}`)}</p>

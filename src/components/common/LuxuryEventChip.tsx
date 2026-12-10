@@ -114,7 +114,7 @@ const LuxuryEventChipComponent: React.FC<LuxuryEventChipProps> = ({
   const sizeClasses =
     size === 'md'
       ? 'h-[27px] px-3 rounded-[7px] text-xs'
-      : 'h-[25px] w-full text-left px-2.5 rounded-[6px] text-[11.5px] shrink-0';
+      : 'h-[25px] w-full text-left px-2.5 rounded-[6px] text-xs shrink-0';
 
   const cursorClasses = canDrag
     ? 'cursor-grab active:cursor-grabbing'
@@ -144,7 +144,7 @@ const LuxuryEventChipComponent: React.FC<LuxuryEventChipProps> = ({
     >
 
       {timeLabel && (
-        <span className="relative z-10 text-[10.5px] font-normal text-white/82 shrink-0 tabular-nums tracking-[0.032em]">
+        <span className="relative z-10 text-[11px] font-normal text-white/82 shrink-0 tabular-nums tracking-[0.032em]">
           {timeLabel}
         </span>
       )}
@@ -152,7 +152,7 @@ const LuxuryEventChipComponent: React.FC<LuxuryEventChipProps> = ({
       {showProjectBadge && proj && (
         <span
           className={`relative z-10 ${
-            size === 'md' ? 'text-[10.5px]' : 'text-[10px]'
+            size === 'md' ? 'text-[11px]' : 'text-[10px]'
           } font-medium shrink-0 tracking-[0.03em] ${theme.accentTextClass}`}
         >
           {proj.code || proj.name.slice(0, projectCodeMaxLength)}

@@ -134,12 +134,12 @@ const DayAgendaViewComponent: React.FC<DayAgendaViewProps> = ({
   );
 
   return (
-    <div className="flex-1 flex flex-row h-full overflow-hidden select-none bg-[#0c0e14]">
+    <div className="flex-1 flex flex-row h-full overflow-hidden select-none bg-[var(--bg-canvas)]">
       {/* 좌측: 일간 타임테이블 메인 영역 */}
       <div className="flex-1 flex flex-col h-full overflow-hidden min-w-0">
-        <div className="h-10 px-3 sm:px-4 border-b border-white/[0.06] bg-[#101218] flex items-center justify-between gap-2 shrink-0">
+        <div className="h-10 px-3 sm:px-4 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 text-xs whitespace-nowrap min-w-0">
-            <span className="font-medium text-white tracking-tight tabular-nums truncate">
+            <span className="font-medium text-[var(--text-primary)] tracking-tight tabular-nums truncate">
               {dateHeaderLabel}
             </span>
             {isToday && (
@@ -175,7 +175,7 @@ const DayAgendaViewComponent: React.FC<DayAgendaViewProps> = ({
 
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             {dualAxisLegend && (
-              <span className="text-[10.5px] font-mono text-sky-300 tabular-nums hidden lg:inline whitespace-nowrap">
+              <span className="text-[11px] font-mono text-sky-400 tabular-nums hidden lg:inline whitespace-nowrap">
                 {dualAxisLegend}
               </span>
             )}
@@ -211,7 +211,7 @@ const DayAgendaViewComponent: React.FC<DayAgendaViewProps> = ({
                 </span>
               </button>
             )}
-            <span className="text-[10.5px] text-white/70 tabular-nums tracking-tight hidden xl:inline whitespace-nowrap">
+            <span className="text-[11px] text-[var(--text-secondary)] tabular-nums tracking-tight hidden xl:inline whitespace-nowrap">
               {lt('15분 단위 드래그 조절', '15m snap drag', '15分単位ドラッグ')}
             </span>
           </div>
@@ -219,8 +219,8 @@ const DayAgendaViewComponent: React.FC<DayAgendaViewProps> = ({
 
         {/* 종일 일정 고정 바 */}
         {allDayEvents.length > 0 && (
-          <div className="bg-[#11141d] border-b border-white/[0.07] px-4 py-2.5 flex items-center gap-3 shrink-0 flex-wrap">
-            <span className="text-[11px] font-medium text-white/75 shrink-0 tracking-[0.025em]">{t('calendar.allDay', '종일')}</span>
+          <div className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] px-4 py-2.5 flex items-center gap-3 shrink-0 flex-wrap">
+            <span className="text-[11px] font-medium text-[var(--text-secondary)] shrink-0 tracking-[0.025em]">{t('calendar.allDay', '종일')}</span>
             {allDayEvents.map((ev) => {
               const vm = byEventId.get(ev.id) ?? getViewModel(ev);
               const isSelected = selectedEvent?.id === ev.id;

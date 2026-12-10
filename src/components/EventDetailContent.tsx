@@ -596,8 +596,8 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
       <div
         className={
           isPanel
-            ? 'h-11 px-5 border-b border-white/[0.06] flex items-center justify-between gap-2 shrink-0 bg-[#11131a]'
-            : 'px-4 py-3 sm:px-6 sm:py-3.5 border-b border-white/[0.06] flex items-center justify-between gap-2 sm:gap-3 shrink-0 bg-[#13161f]'
+            ? 'h-11 px-5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 shrink-0 bg-[var(--bg-surface)]'
+            : 'px-4 py-3 sm:px-6 sm:py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 sm:gap-3 shrink-0 bg-[var(--bg-surface)]'
         }
       >
         <div className="flex items-center gap-1.5 text-xs text-neutral-400 min-w-0 truncate">
@@ -634,7 +634,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
               className="bg-transparent hover:text-white text-neutral-300 text-xs outline-hidden cursor-pointer shrink-0"
             >
               {CALENDAR_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat} className="bg-[#12151e] text-neutral-100">
+                <option key={cat} value={cat} className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                   {getLocalizedCategory(cat, t)}
                 </option>
               ))}
@@ -824,7 +824,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                         <div className="text-xs text-neutral-200 truncate">
                           {perEventDiff || entry.label}
                         </div>
-                        <div className="mt-0.5 flex items-center gap-1.5 text-[10.5px] text-neutral-500 font-mono tabular-nums truncate">
+                        <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-neutral-500 font-mono tabular-nums truncate">
                           <span>{formatHistoryTimestamp(entry.timestamp, lang)}</span>
                           <span aria-hidden="true" className="text-neutral-600">
                             ·
@@ -837,13 +837,13 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                         <button
                           type="button"
                           onClick={() => historyApi.restoreEventSnapshot(entry.id, masterEventId)}
-                          className="h-6 px-2 rounded-md bg-white/[0.05] hover:bg-white/[0.12] border border-white/[0.08] text-[10.5px] text-neutral-200 hover:text-white inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                          className="h-6 px-2 rounded-md bg-white/[0.05] hover:bg-white/[0.12] border border-white/[0.08] text-[11px] text-neutral-200 hover:text-white inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                         >
                           <RotateCcw className="w-2.5 h-2.5 shrink-0" />
                           <span>{lt('이전 상태 복원', 'Restore', '以前の状態に戻す')}</span>
                         </button>
                       ) : (
-                        <span className="text-[10.5px] text-neutral-500 whitespace-nowrap shrink-0">
+                        <span className="text-[11px] text-neutral-500 whitespace-nowrap shrink-0">
                           {lt('최초 등록', 'Created', '初回登録')}
                         </span>
                       )}
@@ -858,7 +858,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
         {isEditingCore ? (
           <form
             onSubmit={handleSaveCoreFields}
-            className="mb-4 p-4 rounded-xl bg-[#151822] border border-white/[0.11] space-y-3"
+            className="mb-4 p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3"
           >
             <div>
               <label className="block text-[11px] text-neutral-400 mb-1">
@@ -872,7 +872,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                   if (coreError) setCoreError(null);
                 }}
                 autoFocus
-                className="w-full h-9 px-3 rounded-lg bg-[#0e1118] border border-white/[0.09] text-xs font-medium text-neutral-100 outline-none"
+                className="w-full h-9 px-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] outline-none"
               />
             </div>
 
@@ -890,7 +890,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                       setEndDateDraft('');
                     }
                   }}
-                  className="w-full h-9 px-2.5 rounded-lg bg-[#0e1118] border border-white/[0.09] text-xs font-mono tabular-nums text-neutral-100 outline-none [color-scheme:dark]"
+                  className="w-full h-9 px-2.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs font-mono tabular-nums text-[var(--text-primary)] outline-none"
                 />
               </div>
               <div>
@@ -902,7 +902,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                   min={dateDraft}
                   value={endDateDraft}
                   onChange={(e) => setEndDateDraft(e.target.value)}
-                  className="w-full h-9 px-2.5 rounded-lg bg-[#0e1118] border border-white/[0.09] text-xs font-mono tabular-nums text-neutral-100 outline-none [color-scheme:dark]"
+                  className="w-full h-9 px-2.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs font-mono tabular-nums text-[var(--text-primary)] outline-none"
                 />
               </div>
             </div>
@@ -913,7 +913,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                   type="checkbox"
                   checked={isAllDayDraft}
                   onChange={(e) => setIsAllDayDraft(e.target.checked)}
-                  className="rounded border-white/20 bg-[#0e1118] accent-white cursor-pointer"
+                  className="rounded border-[var(--border-strong)] bg-[var(--bg-canvas)] accent-[var(--text-primary)] cursor-pointer"
                 />
                 <span>{lt('종일 일정', 'All-day event', '終日予定')}</span>
               </label>
@@ -924,14 +924,14 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                     type="time"
                     value={startTimeDraft}
                     onChange={(e) => setStartTimeDraft(e.target.value)}
-                    className="h-8 px-2 rounded-lg bg-[#0e1118] border border-white/[0.09] text-xs font-mono tabular-nums text-neutral-100 outline-none [color-scheme:dark]"
+                    className="h-8 px-2 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs font-mono tabular-nums text-[var(--text-primary)] outline-none"
                   />
                   <span className="text-neutral-500">–</span>
                   <input
                     type="time"
                     value={endTimeDraft}
                     onChange={(e) => setEndTimeDraft(e.target.value)}
-                    className="h-8 px-2 rounded-lg bg-[#0e1118] border border-white/[0.09] text-xs font-mono tabular-nums text-neutral-100 outline-none [color-scheme:dark]"
+                    className="h-8 px-2 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs font-mono tabular-nums text-[var(--text-primary)] outline-none"
                   />
                 </div>
               )}
@@ -952,10 +952,10 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                       setRecurrenceUntilDraft('');
                     }
                   }}
-                  className="w-full h-8.5 px-2 rounded-lg bg-[#0e1118] border border-white/[0.09] text-xs text-neutral-100 outline-none cursor-pointer"
+                  className="w-full h-8 px-2 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] outline-none cursor-pointer"
                 >
                   {recurrenceOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value} className="bg-[#12151e] text-neutral-100">
+                    <option key={opt.value} value={opt.value} className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                       {opt.label}
                     </option>
                   ))}
@@ -972,7 +972,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                     min={dateDraft}
                     value={recurrenceUntilDraft}
                     onChange={(e) => setRecurrenceUntilDraft(e.target.value)}
-                    className="w-full h-8.5 px-2.5 rounded-lg bg-[#0e1118] border border-white/[0.09] text-xs font-mono tabular-nums text-neutral-100 outline-none [color-scheme:dark]"
+                    className="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs font-mono tabular-nums text-[var(--text-primary)] outline-none"
                   />
                 </div>
               )}
@@ -1001,7 +1001,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
               </button>
               <button
                 type="submit"
-                className="h-8 px-3.5 rounded-lg bg-white text-neutral-950 hover:bg-neutral-200 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                className="h-8 px-3.5 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 text-xs font-semibold transition-opacity cursor-pointer whitespace-nowrap"
               >
                 {lt('저장', 'Save', '保存')}
               </button>
@@ -1087,7 +1087,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                         <option
                           key={tz.iana}
                           value={tz.iana}
-                          className="bg-[#12151e] text-neutral-100"
+                          className="bg-[var(--bg-elevated)] text-[var(--text-primary)]"
                         >
                           {tz.shortCode} · {getLocalizedTimeZoneCity(tz, lang)}
                         </option>
@@ -1159,13 +1159,13 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                 <select
                   value={event.projectId || ''}
                   onChange={(e) => onUpdateProject(event.id, e.target.value || undefined)}
-                  className="bg-transparent hover:bg-white/[0.05] focus:bg-[#151822] rounded-md px-2 py-1 text-xs font-medium text-white outline-hidden cursor-pointer transition-colors max-w-[260px] truncate text-right"
+                  className="bg-transparent hover:bg-[var(--bg-hover)] focus:bg-[var(--bg-elevated)] rounded-md px-2 py-1 text-xs font-medium text-[var(--text-primary)] outline-hidden cursor-pointer transition-colors max-w-[260px] truncate text-right"
                 >
-                  <option value="" className="bg-[#12151e] text-neutral-300">
+                  <option value="" className="bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
                     {lt('지정 안 됨 (일반 일정)', 'Unassigned (General)', '指定なし（一般予定）')}
                   </option>
                   {projects.map((p) => (
-                    <option key={p.id} value={p.id} className="bg-[#12151e] text-neutral-100">
+                    <option key={p.id} value={p.id} className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                       {p.name}
                     </option>
                   ))}
@@ -1247,7 +1247,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                         )
                       )
                     }
-                    className={`h-6.5 px-2 rounded-md text-[11px] border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`h-7 px-2 rounded-md text-[11px] border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       event.reminderMinutes === undefined
                         ? 'bg-white/[0.12] border-white/[0.24] text-white font-medium'
                         : 'bg-transparent border-white/[0.07] text-neutral-400 hover:text-neutral-200 hover:border-white/[0.16]'
@@ -1269,7 +1269,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                         )
                       )
                     }
-                    className={`h-6.5 px-2 rounded-md text-[11px] border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`h-7 px-2 rounded-md text-[11px] border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       Array.isArray(event.reminderMinutes) && event.reminderMinutes.length === 0
                         ? 'bg-white/[0.12] border-white/[0.24] text-white font-medium'
                         : 'bg-transparent border-white/[0.07] text-neutral-400 hover:text-neutral-200 hover:border-white/[0.16]'
@@ -1314,7 +1314,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                                 )
                           );
                         }}
-                        className={`h-6.5 px-2 rounded-md text-[11px] font-mono tabular-nums border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                        className={`h-7 px-2 rounded-md text-[11px] font-mono tabular-nums border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                           isSelected
                             ? 'bg-white/[0.12] border-white/[0.24] text-white font-medium'
                             : 'bg-transparent border-white/[0.07] text-neutral-400 hover:text-neutral-200 hover:border-white/[0.16]'
@@ -1356,7 +1356,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                             );
                           }}
                           title={lt('클릭하여 커스텀 리드타임 제거', 'Click to remove custom alert', 'クリックしてカスタム通知を削除')}
-                          className="h-6.5 px-2 rounded-md text-[11px] font-mono tabular-nums bg-white/[0.12] border border-white/[0.24] text-white font-medium inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                          className="h-7 px-2 rounded-md text-[11px] font-mono tabular-nums bg-white/[0.12] border border-white/[0.24] text-white font-medium inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                         >
                           <span>{formatLeadMinutesLabel(customMin, true, lang)}</span>
                           <X className="w-2.5 h-2.5 text-neutral-300" />
@@ -1398,7 +1398,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                       }
                     }}
                     placeholder={lt('커스텀 분 입력 (예: 25, 45, 90)', 'Custom minutes (e.g., 25, 45, 90)', 'カスタム分数（例: 25, 45, 90）')}
-                    className="h-7 flex-1 min-w-0 px-2.5 rounded-lg bg-[#0d1017] border border-white/[0.08] text-[11px] font-mono tabular-nums text-neutral-100 placeholder:text-neutral-500 outline-none"
+                    className="h-7 flex-1 min-w-0 px-2.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-[11px] font-mono tabular-nums text-[var(--text-primary)] placeholder:text-neutral-500 outline-none"
                   />
                   <button
                     type="button"
@@ -1473,7 +1473,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                             }
                           }}
                           autoFocus
-                          className="flex-1 h-7 px-2 rounded bg-[#0d1017] border border-white/[0.14] text-xs text-neutral-100 outline-hidden"
+                          className="flex-1 h-7 px-2 rounded bg-[var(--bg-canvas)] border border-[var(--border-strong)] text-xs text-[var(--text-primary)] outline-hidden"
                         />
                         <button
                           type="button"
@@ -1497,8 +1497,8 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                             <Square className="w-4 h-4 text-neutral-400 group-hover:text-neutral-200 shrink-0 mt-0.5" />
                           )}
                           <span
-                            className={`text-[13px] leading-snug break-keep ${
-                              item.done ? 'line-through text-neutral-400' : 'text-neutral-100'
+                            className={`text-sm leading-snug break-keep ${
+                              item.done ? 'line-through text-neutral-400' : 'text-[var(--text-primary)]'
                             }`}
                           >
                             {item.text}
@@ -1576,7 +1576,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
             {isEditingContent ? (
               <form
                 onSubmit={handleSaveContent}
-                className="p-3.5 rounded-xl bg-[#151822] border border-white/[0.11] space-y-2.5"
+                className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-2.5"
               >
                 <span className="text-xs font-medium text-neutral-200 flex items-center gap-1.5">
                   <FileText className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
@@ -1588,7 +1588,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                   onChange={(e) => setContentDraft(e.target.value)}
                   autoFocus
                   placeholder={lt('담당자 연락처, 견적·세팅 지침, 반입 동선 기록...', 'Contact notes, setup instructions, logistics details...', '担当者連絡先、設営指示、搬入動線などを記録...')}
-                  className="w-full p-3 rounded-lg bg-[#0d1017] border border-white/[0.09] text-xs sm:text-sm text-neutral-100 placeholder:text-neutral-500 outline-none resize-y leading-relaxed"
+                  className="w-full p-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-neutral-500 outline-none resize-y leading-relaxed"
                 />
                 <div className="flex items-center justify-end gap-1.5">
                   <button
@@ -1603,7 +1603,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                   </button>
                   <button
                     type="submit"
-                    className="h-8 px-3.5 rounded-lg bg-white text-neutral-950 hover:bg-neutral-200 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                    className="h-8 px-3.5 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 text-xs font-semibold transition-opacity cursor-pointer whitespace-nowrap"
                   >
                     {lt('저장', 'Save', '保存')}
                   </button>
@@ -1627,7 +1627,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                     </button>
                   )}
                 </div>
-                <div className="text-[13px] text-neutral-100 whitespace-pre-wrap leading-[1.68]">
+                <div className="text-sm text-[var(--text-primary)] whitespace-pre-wrap leading-[1.68]">
                   {event.content}
                 </div>
               </div>
@@ -1650,7 +1650,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
             {isEditingLocation ? (
               <form
                 onSubmit={handleSaveLocation}
-                className="p-4 rounded-xl bg-[#151822] border border-white/[0.11] space-y-3"
+                className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-medium text-neutral-200 flex items-center gap-1.5">
@@ -1662,7 +1662,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                     type="button"
                     onClick={handleAutoResolveInEditor}
                     disabled={isResolvingLocation}
-                    className="h-6 px-2.5 rounded-md bg-white/[0.05] hover:bg-white/[0.10] disabled:opacity-50 border border-white/[0.09] text-[10.5px] text-neutral-200 hover:text-white inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    className="h-7 px-2.5 rounded-md bg-white/[0.05] hover:bg-white/[0.10] disabled:opacity-50 border border-white/[0.09] text-[11px] text-neutral-200 hover:text-white inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     title={lt('장소명 또는 주소로 도로명 주소를 자동 검색합니다', 'Auto-lookup street address by place name or address', '場所名や住所から住所・座標を自動検索します')}
                   >
                     {isResolvingLocation ? (
@@ -1689,7 +1689,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                       onChange={(e) => setLocDraft(e.target.value)}
                       placeholder={lt('예: 아스트라 타워 서관 3층 대회의실', 'e.g., Grand Hall 3F, West Wing', '例：グランドホール 西館3階 大会議室')}
                       autoFocus
-                      className="w-full h-9 px-3 rounded-lg bg-[#0d1017] border border-white/[0.09] text-xs text-neutral-100 placeholder:text-neutral-600 outline-none"
+                      className="w-full h-9 px-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] placeholder:text-neutral-600 outline-none"
                     />
                   </div>
 
@@ -1702,7 +1702,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                       value={addrDraft}
                       onChange={(e) => setAddrDraft(e.target.value)}
                       placeholder={lt('예: 서울특별시 성동구 에테르대로 142', 'e.g., 142 Main St, Seoul', '例：東京都千代田区丸の内1-1-1')}
-                      className="w-full h-9 px-3 rounded-lg bg-[#0d1017] border border-white/[0.09] text-xs text-neutral-100 placeholder:text-neutral-600 outline-none"
+                      className="w-full h-9 px-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] placeholder:text-neutral-600 outline-none"
                     />
                   </div>
 
@@ -1717,7 +1717,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                         value={phoneDraft}
                         onChange={(e) => setPhoneDraft(e.target.value)}
                         placeholder={lt('예: 02-588-4100', 'e.g., +82-2-588-4100', '例：03-1234-5678')}
-                        className="w-full h-9 px-3 rounded-lg bg-[#0d1017] border border-white/[0.09] text-xs font-mono tabular-nums text-neutral-100 placeholder:text-neutral-600 outline-none"
+                        className="w-full h-9 px-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs font-mono tabular-nums text-[var(--text-primary)] placeholder:text-neutral-600 outline-none"
                       />
                     </div>
 
@@ -1731,7 +1731,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                         value={mobilePhoneDraft}
                         onChange={(e) => setMobilePhoneDraft(e.target.value)}
                         placeholder={lt('예: 010-8492-3104', 'e.g., +82-10-8492-3104', '例：090-1234-5678')}
-                        className="w-full h-9 px-3 rounded-lg bg-[#0d1017] border border-white/[0.09] text-xs font-mono tabular-nums text-neutral-100 placeholder:text-neutral-600 outline-none"
+                        className="w-full h-9 px-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs font-mono tabular-nums text-[var(--text-primary)] placeholder:text-neutral-600 outline-none"
                       />
                     </div>
                   </div>
@@ -1761,7 +1761,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                   </button>
                   <button
                     type="submit"
-                    className="h-8 px-3.5 rounded-lg bg-white text-neutral-950 hover:bg-neutral-200 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                    className="h-8 px-3.5 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 text-xs font-semibold transition-opacity cursor-pointer whitespace-nowrap"
                   >
                     {lt('저장', 'Save', '保存')}
                   </button>

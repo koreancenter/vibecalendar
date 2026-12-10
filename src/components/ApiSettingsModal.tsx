@@ -308,7 +308,7 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
     >
       <form
         onSubmit={(e) => void handleSaveVerifiedKey(e)}
-        className="luxury-glass-border w-full max-w-[400px] rounded-2xl bg-gradient-to-b from-[#181c27]/88 via-[#11141d]/88 to-[#0c0e15]/92 backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.78),0_8px_20px_-4px_rgba(0,0,0,0.5),inset_0_1px_0_0_rgba(255,255,255,0.05)] overflow-hidden select-none"
+        className="luxury-glass-border luxury-popover-surface w-full max-w-[400px] rounded-2xl backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.78),0_8px_20px_-4px_rgba(0,0,0,0.5),inset_0_1px_0_0_rgba(255,255,255,0.05)] overflow-hidden select-none"
       >
         {/* 상단 헤더 */}
         <div className="px-5 pt-4 pb-3.5 border-b border-white/[0.06] flex items-center justify-between gap-3">
@@ -471,7 +471,7 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
                 ? lt('브라우저 로컬 스토리지에 암호화 저장됨', 'Encrypted in browser local storage', 'ブラウザのローカルストレージに暗号化保存済み')
                 : lt('검증을 통과한 키만 기기에 암호화 저장됩니다', 'Only verified keys are encrypted & saved locally', '検証済みのキーのみ端末に暗号化保存されます')}
             </span>
-            <span className="text-[10.5px] text-neutral-500 font-mono shrink-0">AES-256-GCM</span>
+            <span className="text-[11px] text-[var(--text-muted)] font-mono shrink-0">AES-256-GCM</span>
           </div>
         </div>
 

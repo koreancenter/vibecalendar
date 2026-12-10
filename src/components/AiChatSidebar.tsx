@@ -950,11 +950,11 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={(e) => void handleDrop(e)}
-      className="relative w-full h-full flex flex-col bg-[#12141a] border-r border-white/[0.12] md:border-white/[0.08] select-none shrink-0 z-10"
+      className="relative w-full h-full flex flex-col bg-[var(--bg-surface)] border-r border-[var(--border-subtle)] select-none shrink-0 z-10"
     >
       {/* 파일 드래그 앤 드롭 오버레이 */}
       {isDraggingFiles && (
-        <div className="absolute inset-0 z-40 bg-[#0b0d13]/85 backdrop-blur-xs p-4 flex items-center justify-center pointer-events-none">
+        <div className="absolute inset-0 z-40 bg-[var(--bg-canvas)]/85 backdrop-blur-xs p-4 flex items-center justify-center pointer-events-none">
           <div className="w-full h-full rounded-2xl border border-dashed border-white/25 bg-white/[0.02] flex flex-col items-center justify-center text-center px-6 gap-2.5">
             <div className="w-11 h-11 rounded-2xl bg-white/[0.06] border border-white/[0.1] flex items-center justify-center text-white">
               <Upload className="w-5 h-5" />
@@ -976,7 +976,7 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
       )}
 
       {/* 1. 상단 서브 헤더 (우측 캘린더 요일 헤더 h-10 과 1:1 수평 일치) */}
-      <div className="h-10 px-4 border-b border-white/[0.05] flex items-center justify-between bg-[#101218] shrink-0">
+      <div className="h-10 px-4 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-surface)] shrink-0">
         <h2 className="text-xs font-medium text-neutral-100 tracking-tight whitespace-nowrap shrink-0">
           {t('agent.title', '일정 컨시어지')}
         </h2>
@@ -1028,7 +1028,7 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
 
       {/* 1-2. 조건부 참조 문맥 바 (일정 선택 시에만 무채색 인라인 노출) */}
       {lastReferencedEvent && (
-        <div className="h-8 px-4 bg-[#13161f] border-b border-white/[0.05] flex items-center justify-between text-[11px] shrink-0 gap-2">
+        <div className="h-8 px-4 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] flex items-center justify-between text-[11px] shrink-0 gap-2">
           <div className="flex items-center gap-1.5 min-w-0 text-neutral-300">
             <span className="text-neutral-400 shrink-0">{lt('참조', 'Ref', '参照')}</span>
             <span aria-hidden="true" className="text-neutral-500">·</span>
@@ -1115,8 +1115,8 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
                 <div
                   className={`max-w-[90%] p-3.5 rounded-2xl text-xs leading-relaxed ${
                     isUser
-                      ? 'bg-[#222634] text-white border border-white/[0.12] rounded-br-none'
-                      : 'bg-[#181b24] text-neutral-100 border border-white/[0.08] rounded-bl-none'
+                      ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-strong)] rounded-br-none'
+                      : 'bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-bl-none'
                   }`}
                 >
                   {isUser && msg.referencedEvent && (
@@ -1245,7 +1245,7 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
                       )
                 )
               }
-              className="px-2.5 py-1 rounded-lg bg-[#161922] hover:bg-[#1c202c] border border-white/[0.08] hover:border-white/[0.16] text-[11px] text-neutral-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+              className="px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer whitespace-nowrap"
             >
               {lt(
                 '공휴일·업계 일정 피해서 개최일 추천',
@@ -1264,7 +1264,7 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
                   )
                 )
               }
-              className="px-2.5 py-1 rounded-lg bg-[#161922] hover:bg-[#1c202c] border border-white/[0.08] hover:border-white/[0.16] text-[11px] text-neutral-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+              className="px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer whitespace-nowrap"
             >
               {lt(
                 '오늘 일정 및 여유 시간 확인',
@@ -1277,7 +1277,7 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
 
         {loading && (
           <div className="flex items-start">
-            <div className="max-w-[92%] p-3 rounded-2xl bg-[#181b24] border border-white/[0.08] text-xs text-neutral-200">
+            <div className="max-w-[92%] p-3 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)]">
               {streamingReplyText ? (
                 <div className="text-xs text-neutral-100 leading-relaxed whitespace-pre-wrap break-words">
                   {streamingReplyText}
@@ -1302,7 +1302,7 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
       )}
 
       {/* 4. 하단 럭셔리 미니멀리즘 멀티모달 프롬프트 독 */}
-      <div className="p-3 bg-[#12141a] border-t border-white/[0.06] shrink-0">
+      <div className="p-3 bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] shrink-0">
         <PromptMarkdownInput
           ref={promptInputRef}
           disabled={loading}

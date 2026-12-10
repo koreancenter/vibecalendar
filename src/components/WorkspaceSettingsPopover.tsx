@@ -436,7 +436,7 @@ export const WorkspaceSettingsPopover: React.FC<WorkspaceSettingsPopoverProps> =
                       <Bell className="w-3 h-3 shrink-0" />
                       <span>{lt('임박 일정 로컬 알림', 'Local Event Reminders', '予定ローカル通知')}</span>
                     </span>
-                    <span className="text-[10.5px] font-mono text-[var(--text-muted)] tabular-nums truncate max-w-[132px]">
+                    <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums truncate max-w-[132px]">
                       {notificationSummaryLabel ||
                         (reminderLeadMinutes === 0
                           ? lt('꺼짐', 'Off', 'オフ')
@@ -616,7 +616,7 @@ export const WorkspaceSettingsPopover: React.FC<WorkspaceSettingsPopoverProps> =
               </div>
 
               {/* 4. Compact Legal Footer */}
-              <div className="px-3.5 py-2.5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[10.5px] text-[var(--text-muted)]">
+              <div className="px-3.5 py-2.5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[11px] text-[var(--text-muted)]">
                 <button
                   type="button"
                   onClick={() => {
@@ -701,7 +701,7 @@ export const WorkspaceSettingsPopover: React.FC<WorkspaceSettingsPopoverProps> =
                     <button
                       type="button"
                       onClick={() => historyApi.clearHistory()}
-                      className="ml-0.5 h-6 px-1.5 rounded-md text-[10.5px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer whitespace-nowrap"
+                      className="ml-0.5 h-6 px-1.5 rounded-md text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer whitespace-nowrap"
                     >
                       {lt('비우기', 'Clear', '消去')}
                     </button>
@@ -726,7 +726,7 @@ export const WorkspaceSettingsPopover: React.FC<WorkspaceSettingsPopoverProps> =
                           <p className="text-xs text-[var(--text-primary)] font-medium truncate">
                             {entry.label}
                           </p>
-                          <div className="mt-0.5 flex items-center gap-1.5 text-[10.5px] text-[var(--text-muted)] truncate">
+                          <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] truncate">
                             <span className="font-mono tabular-nums shrink-0">
                               {formatHistoryTimestamp(entry.timestamp, lang)}
                             </span>
@@ -742,7 +742,7 @@ export const WorkspaceSettingsPopover: React.FC<WorkspaceSettingsPopoverProps> =
                         <button
                           type="button"
                           onClick={() => historyApi.revertToEntry(entry.id)}
-                          className="h-6 px-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] text-[10.5px] text-[var(--text-primary)] inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                          className="h-6 px-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] text-[11px] text-[var(--text-primary)] inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                         >
                           <RotateCcw className="w-2.5 h-2.5 shrink-0" strokeWidth={1.8} />
                           <span>

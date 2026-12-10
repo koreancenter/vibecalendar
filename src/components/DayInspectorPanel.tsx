@@ -195,7 +195,7 @@ const DayInspectorPanelComponent: React.FC<DayInspectorPanelProps> = ({
           ? ({ '--inspector-w': `${customWidth}px` } as React.CSSProperties)
           : undefined
       }
-      className="relative w-80 md:w-[430px] lg:w-[var(--inspector-w,490px)] xl:w-[var(--inspector-w,540px)] max-w-[65vw] h-full border-l border-white/[0.07] bg-[#11131a] flex flex-col shrink-0 select-none overflow-hidden"
+      className="relative w-80 md:w-[430px] lg:w-[var(--inspector-w,490px)] xl:w-[var(--inspector-w,540px)] max-w-[65vw] h-full border-l border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col shrink-0 select-none overflow-hidden"
     >
       {/* 데스크톱 좌측 경계선 드래그 리사이저 (더블 클릭 시 기본 폭 복원) */}
       <div
@@ -237,8 +237,8 @@ const DayInspectorPanelComponent: React.FC<DayInspectorPanelProps> = ({
       ) : (
         <div className="flex-1 flex flex-col h-full overflow-hidden">
           {/* 상단 일자 헤더 (h-10 수평 그리드 정렬) */}
-          <div className="h-10 px-5 border-b border-white/[0.06] bg-[#101218] flex items-center justify-between gap-2 shrink-0">
-            <h4 className="text-xs font-medium text-neutral-100 tracking-tight tabular-nums truncate">
+          <div className="h-10 px-5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-between gap-2 shrink-0">
+            <h4 className="text-xs font-medium text-[var(--text-primary)] tracking-tight tabular-nums truncate">
               {dateTitle}
             </h4>
             <div className="flex items-center gap-1.5 shrink-0">
@@ -246,7 +246,7 @@ const DayInspectorPanelComponent: React.FC<DayInspectorPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenCreateEvent(selectedDate)}
-                  className="h-6 px-2.5 rounded-md bg-white text-neutral-950 hover:bg-neutral-200 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
+                  className="h-6 px-2.5 rounded-md bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 text-[11px] font-semibold inline-flex items-center gap-1 transition-opacity duration-150 cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Plus className="w-3 h-3 shrink-0" />
                   <span>{t('common.newEvent', '새 일정')}</span>

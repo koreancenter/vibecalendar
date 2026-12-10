@@ -146,7 +146,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="luxury-glass-border relative w-full max-w-lg bg-gradient-to-b from-[#181c27]/96 via-[#11141d]/96 to-[#0c0e15]/98 backdrop-blur-xl border border-white/[0.08] rounded-2xl shadow-[0_28px_72px_-16px_rgba(0,0,0,0.85)] text-neutral-200 overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-150"
+        className="luxury-glass-border luxury-popover-surface relative w-full max-w-lg backdrop-blur-xl border border-[var(--border-subtle)] rounded-2xl shadow-[0_28px_72px_-16px_rgba(0,0,0,0.85)] text-[var(--text-primary)] overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-150"
       >
         {/* 1. 모달 상단 헤더 */}
         <div className="h-14 px-6 border-b border-white/[0.06] flex items-center justify-between shrink-0">
@@ -226,7 +226,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                     'e.g. 2026 H2 Next-Gen R&D MOU 10/1~11/30 (Partner: Lumiere Labs)',
                     '例: 2026年下半期 次世代R&D協約 10/1~11/30 (パートナー: ルミエール技術院)'
                   )}
-                  className="flex-1 bg-[#13151f] border border-white/[0.08] rounded-xl px-3.5 py-2.5 text-white placeholder-neutral-500 text-xs outline-none"
+                  className="flex-1 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-[var(--text-primary)] placeholder-neutral-500 text-xs outline-none"
                 />
                 <button
                   type="button"
@@ -257,7 +257,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                   type="button"
                   onClick={() => handleRunAiParse()}
                   disabled={!aiPrompt.trim()}
-                  className="p-2.5 rounded-xl bg-white text-neutral-950 hover:bg-neutral-200 transition-all disabled:opacity-30 cursor-pointer flex items-center justify-center shrink-0"
+                  className="p-2.5 rounded-xl bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 transition-all disabled:opacity-30 cursor-pointer flex items-center justify-center shrink-0"
                   title={lt('자연어 일정 정보 자동 추출', 'Extract project details', '自然言語からプロジェクト情報を抽出')}
                 >
                   <Send className="w-4 h-4" />
@@ -282,8 +282,8 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                 'e.g. 2026 H2 Global Partners Salon',
                 '例: 2026年下半期 グローバルパートナーズサロン'
               )}
-              className={`w-full bg-[#13151f] border rounded-xl px-3.5 py-2.5 text-white placeholder-neutral-500 text-xs outline-none font-medium ${
-                isAiApplied ? 'border-white/[0.24]' : 'border-white/[0.08]'
+              className={`w-full bg-[var(--bg-elevated)] border rounded-xl px-3.5 py-2.5 text-[var(--text-primary)] placeholder-neutral-500 text-xs outline-none font-medium ${
+                isAiApplied ? 'border-[var(--border-strong)]' : 'border-[var(--border-subtle)]'
               }`}
             />
           </div>
@@ -319,7 +319,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                 }}
                 maxLength={8}
                 placeholder={lt('예: VIP-NET, Q4-DEV', 'e.g. VIP-NET, Q4-DEV', '例: VIP-NET, Q4-DEV')}
-                className="w-full bg-[#13151f] border border-white/[0.08] rounded-xl px-3.5 py-2.5 text-white placeholder-neutral-500 font-mono uppercase text-xs outline-none"
+                className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-[var(--text-primary)] placeholder-neutral-500 font-mono uppercase text-xs outline-none"
               />
             </div>
 
@@ -330,10 +330,10 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as ProjectStatus)}
-                className="w-full bg-[#13151f] border border-white/[0.08] rounded-xl px-3.5 py-2.5 text-white text-xs outline-none cursor-pointer"
+                className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-[var(--text-primary)] text-xs outline-none cursor-pointer"
               >
                 {Object.keys(PROJECT_STATUS_MAP).map((key) => (
-                  <option key={key} value={key} className="bg-[#13151f] text-white">
+                  <option key={key} value={key} className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                     {getLocalizedProjectStatusLabel(key as ProjectStatus, lang)}
                   </option>
                 ))}
@@ -352,7 +352,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               value={clientOrOrg}
               onChange={(e) => setClientOrOrg(e.target.value)}
               placeholder={lt('예: 산학협력단, 프라이빗 파트너십', 'e.g. Acme Corp, Private Partnership', '例: 産学連携機構、プライベートパートナーシップ')}
-              className="w-full bg-[#13151f] border border-white/[0.08] rounded-xl px-3.5 py-2.5 text-white placeholder-neutral-500 text-xs outline-none"
+              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-[var(--text-primary)] placeholder-neutral-500 text-xs outline-none"
             />
           </div>
 
@@ -368,7 +368,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full bg-[#13151f] border border-white/[0.08] rounded-xl px-3.5 py-2 text-white text-xs font-mono outline-none cursor-pointer"
+                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2 text-[var(--text-primary)] text-xs font-mono outline-none cursor-pointer"
                 />
               </div>
               <div className="space-y-1.5">
@@ -380,7 +380,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="w-full bg-[#13151f] border border-white/[0.08] rounded-xl px-3.5 py-2 text-white text-xs font-mono outline-none cursor-pointer"
+                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2 text-[var(--text-primary)] text-xs font-mono outline-none cursor-pointer"
                 />
               </div>
             </div>
@@ -429,9 +429,9 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                     key={col.id}
                     type="button"
                     onClick={() => setColor(col.hex)}
-                    className={`h-7.5 rounded-lg flex items-center justify-center transition-all cursor-pointer relative ${
+                    className={`h-7 rounded-lg flex items-center justify-center transition-all cursor-pointer relative ${
                       isSelected
-                        ? 'ring-2 ring-white/90 ring-offset-2 ring-offset-[#0e1017] scale-105'
+                        ? 'ring-2 ring-[var(--text-primary)] ring-offset-2 ring-offset-[var(--bg-surface)] scale-105'
                         : 'opacity-70 hover:opacity-100 hover:scale-102'
                     }`}
                     style={{ backgroundColor: col.hex }}
@@ -459,23 +459,23 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                 'Jot down key goals, deliverables, or collaboration notes...',
                 '主な目標、成果物、連携事項などをメモしてください...'
               )}
-              className="w-full bg-[#13151f] border border-white/[0.08] rounded-xl p-3 text-white placeholder-neutral-500 text-xs resize-none outline-none leading-relaxed"
+              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-3 text-[var(--text-primary)] placeholder-neutral-500 text-xs resize-none outline-none leading-relaxed"
             />
           </div>
 
           {/* 5. 하단 버튼 바 */}
-          <div className="pt-3.5 border-t border-white/[0.06] flex items-center justify-end gap-2.5">
+          <div className="pt-3.5 border-t border-[var(--border-subtle)] flex items-center justify-end gap-2.5">
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/[0.06] text-xs font-medium transition-colors cursor-pointer"
+              className="px-3.5 py-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] text-xs font-medium transition-colors cursor-pointer"
             >
               {lt('닫기', 'Close', '閉じる')}
             </button>
             <button
               type="submit"
               disabled={!name.trim()}
-              className="px-4 py-1.5 rounded-lg bg-white text-neutral-900 hover:bg-neutral-200 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold shadow-xs transition-all cursor-pointer flex items-center gap-1.5"
+              className="px-4 py-1.5 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold shadow-xs transition-all cursor-pointer flex items-center gap-1.5"
             >
               <span>
                 {initialProject

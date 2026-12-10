@@ -116,7 +116,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           </button>
         </TopBarTooltip>
 
-        <span className="text-[13px] font-semibold text-[var(--text-primary)] tracking-tight whitespace-nowrap shrink-0 hidden md:inline">
+        <span className="text-sm font-semibold text-[var(--text-primary)] tracking-tight whitespace-nowrap shrink-0 hidden md:inline">
           {t('common.appTitleFull', '바이브 캘린더 Vibe Calendar')}
         </span>
       </div>
@@ -138,7 +138,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           <button
             type="button"
             onClick={onToday}
-            className="text-[13px] font-medium text-[var(--text-primary)] hover:opacity-80 px-1 sm:px-1.5 tracking-tight tabular-nums whitespace-nowrap truncate max-w-[54vw] sm:max-w-none transition-opacity duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--border-strong)] rounded-md"
+            className="text-sm font-medium text-[var(--text-primary)] hover:opacity-80 px-1 sm:px-1.5 tracking-tight tabular-nums whitespace-nowrap truncate max-w-[54vw] sm:max-w-none transition-opacity duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--border-strong)] rounded-md"
           >
             {viewMode === 'month' && getLocalizedMonthLabel(currentYear, currentMonth, currentLocale)}
             {viewMode === 'week' &&
@@ -229,7 +229,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
                     role="tab"
                     aria-selected={active}
                     onClick={() => onChangeViewMode(mode)}
-                    className={`h-6 px-2 sm:px-2.5 rounded-[6px] text-[11.5px] leading-none inline-flex items-center justify-center transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--border-strong)] ${
+                    className={`h-6 px-2 sm:px-2.5 rounded-[6px] text-xs leading-none inline-flex items-center justify-center transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--border-strong)] ${
                       active
                         ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium shadow-xs border border-[var(--border-subtle)]'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-normal border border-transparent'

@@ -87,7 +87,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
     <div className="w-full space-y-2 mt-1">
       {/* 1. 일정 조회 브리핑 카드 (QUERY_EVENTS) */}
       {(resp.actionType === 'QUERY_EVENTS' || (resp.queriedEvents && resp.queriedEvents.length > 0)) && (
-        <div className="bg-[#181b24] border border-indigo-500/25 rounded-xl p-3 space-y-2.5">
+        <div className="bg-[var(--bg-elevated)] border border-indigo-500/25 rounded-xl p-3 space-y-2.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-indigo-300">
               <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
@@ -110,7 +110,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
                 return (
                   <div
                     key={ev.id}
-                    className="bg-[#202430] p-2.5 rounded-lg border border-white/[0.06] hover:border-indigo-500/30 transition-colors"
+                    className="bg-[var(--bg-surface)] p-2.5 rounded-lg border border-[var(--border-subtle)] hover:border-indigo-500/30 transition-colors"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-white truncate">
@@ -146,7 +146,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
               })}
             </div>
           ) : (
-            <div className="p-3 bg-[#202430]/60 rounded-lg text-center text-xs text-neutral-400">
+            <div className="p-3 bg-[var(--bg-surface)]/60 rounded-lg text-center text-xs text-neutral-400">
               <p className="text-neutral-300 font-medium">
                 {lt('등록된 일정이 없습니다.', 'No scheduled events.', '登録された予定はありません。')}
               </p>
@@ -195,7 +195,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
 
       {/* 2. 일정 수정 반영 카드 (UPDATE_EVENT - 단건 및 다중 일괄 수정 지원) */}
       {(resp.actionType === 'UPDATE_EVENT' || updatedList.length > 0) && updatedList.length > 0 && (
-        <div className="bg-[#181b24] border border-amber-500/25 rounded-xl p-3 space-y-2">
+        <div className="bg-[var(--bg-elevated)] border border-amber-500/25 rounded-xl p-3 space-y-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-300">
               <CheckCircle2 className="w-3.5 h-3.5 text-amber-400" />
@@ -216,7 +216,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
             {updatedList.map((patch, idx) => (
               <div
                 key={`${patch.id}-${idx}`}
-                className="bg-[#202430] p-2.5 rounded-lg border border-white/[0.06] space-y-1"
+                className="bg-[var(--bg-surface)] p-2.5 rounded-lg border border-[var(--border-subtle)] space-y-1"
               >
                 {patch.targetTitle && (
                   <div className="text-xs font-semibold text-white">
@@ -242,7 +242,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
                   </div>
                 )}
                 {patch.updates?.recurrence && (
-                  <div className="flex items-center gap-1.5 text-[10.5px] text-neutral-300">
+                  <div className="flex items-center gap-1.5 text-[11px] text-neutral-300">
                     <Repeat className="w-3 h-3 text-neutral-400 shrink-0" />
                     <span>{formatRecurrenceLabel(patch.updates.recurrence, lang)}</span>
                   </div>
@@ -277,7 +277,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
 
       {/* 3. 일정 삭제 완료 카드 (DELETE_EVENT - 단건 및 다중 일괄 삭제 지원) */}
       {(resp.actionType === 'DELETE_EVENT' || deletedIds.length > 0) && (
-        <div className="bg-[#181b24] border border-rose-500/25 rounded-xl p-3">
+        <div className="bg-[var(--bg-elevated)] border border-rose-500/25 rounded-xl p-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-300">
               <CheckCircle2 className="w-3.5 h-3.5 text-rose-400" />
@@ -294,7 +294,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
 
       {/* 4. 장소 추천 카드 (RECOMMEND_VENUE) */}
       {resp.recommendedVenues && resp.recommendedVenues.length > 0 && (
-        <div className="bg-[#181b24] border border-white/[0.08] rounded-xl p-3 space-y-2.5">
+        <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-3 space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-neutral-200 flex items-center gap-1.5">
               <Store className="w-3.5 h-3.5 text-amber-400" />
@@ -316,7 +316,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
               return (
                 <div
                   key={venue.id}
-                  className="bg-[#202430] border border-white/[0.06] rounded-xl p-3 flex flex-col gap-2"
+                  className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-3 flex flex-col gap-2"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <h4 className="text-xs font-semibold text-white leading-tight">{venue.name}</h4>
@@ -393,7 +393,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
       {/* 4-2. Google Search 그라운딩 기반 공휴일 · 업계 행사 · 추천 후보일 카드 */}
       {((resp.groundedSuggestions && resp.groundedSuggestions.length > 0) ||
         (resp.groundingSources && resp.groundingSources.length > 0)) && (
-        <div className="bg-[#161922] border border-white/[0.08] rounded-xl p-3 space-y-2.5">
+        <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-3 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-medium text-neutral-200">
               <Globe className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
@@ -427,7 +427,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
                     className={`rounded-lg p-2.5 border transition-colors space-y-1 ${
                       item.kind === 'recommended_date'
                         ? 'bg-white/[0.045] border-white/[0.12]'
-                        : 'bg-[#1c202c]/80 border-white/[0.05]'
+                        : 'bg-[var(--bg-surface)]/80 border-[var(--border-subtle)]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -473,7 +473,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
                             isAdded
                               ? 'text-neutral-400 bg-white/[0.03] cursor-default'
                               : item.kind === 'recommended_date'
-                              ? 'bg-white text-neutral-950 hover:bg-neutral-200 cursor-pointer'
+                              ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 cursor-pointer'
                               : 'bg-white/[0.07] hover:bg-white/[0.13] text-neutral-200 cursor-pointer'
                           }`}
                         >
@@ -547,7 +547,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
 
       {/* 5. 신규 등록 일정 카드 (CREATE_EVENT) */}
       {resp.createdEvents && resp.createdEvents.length > 0 && (
-        <div className="bg-[#181b24] border border-emerald-500/25 rounded-xl p-3 space-y-2">
+        <div className="bg-[var(--bg-elevated)] border border-emerald-500/25 rounded-xl p-3 space-y-2">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
             <CheckCircle2 className="w-3.5 h-3.5" />
             <span>{lt('캘린더에 등록된 일정', 'Added to Calendar', 'カレンダーに登録された予定')}</span>
@@ -563,7 +563,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
               : `${ev.startTime} – ${ev.endTime} ${timing.sourceMeta.shortCode}`;
 
             return (
-              <div key={ev.id} className="bg-[#202430] p-2.5 rounded-lg border border-white/[0.06]">
+              <div key={ev.id} className="bg-[var(--bg-surface)] p-2.5 rounded-lg border border-[var(--border-subtle)]">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-white truncate">
                     {formatLocalizedEventTitle(ev, { locale: lang })}
@@ -682,7 +682,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
           <button
             type="button"
             onClick={() => setIsTraceExpanded((prev) => !prev)}
-            className="w-full px-3 py-1.5 bg-[#161821] hover:bg-[#1a1d28] text-[11px] text-neutral-400 hover:text-neutral-200 flex items-center justify-between transition-colors cursor-pointer"
+            className="w-full px-3 py-1.5 bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[11px] text-neutral-400 hover:text-neutral-200 flex items-center justify-between transition-colors cursor-pointer"
           >
             <span className="flex items-center gap-1">
               <BrainCircuit className="w-3 h-3 text-indigo-400" />
@@ -692,7 +692,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
           </button>
 
           {isTraceExpanded && (
-            <div className="p-3 bg-[#11131a] text-[11px] text-neutral-400 space-y-1">
+            <div className="p-3 bg-[var(--bg-surface)] text-[11px] text-neutral-400 space-y-1">
               <p className="font-medium text-neutral-300">{resp.thoughtTrace.summary}</p>
               {resp.thoughtTrace.intent && (
                 <p>• {lt('의도', 'Intent', '意図')}: {resp.thoughtTrace.intent}</p>
@@ -721,7 +721,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
               key={`${sug}-${sIdx}`}
               type="button"
               onClick={() => onSendMessage(sug)}
-              className="px-2.5 py-1 rounded-lg bg-[#1a1d27] border border-white/[0.08] hover:border-indigo-500/40 text-[11px] text-neutral-300 hover:text-white transition-colors cursor-pointer flex items-center gap-1"
+              className="px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-indigo-500/40 text-[11px] text-neutral-300 hover:text-white transition-colors cursor-pointer flex items-center gap-1"
             >
               <Sparkles className="w-2.5 h-2.5 text-indigo-400 shrink-0" />
               <span>{sug}</span>

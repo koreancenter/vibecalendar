@@ -323,13 +323,13 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="luxury-glass-border relative w-full max-w-2xl h-[580px] max-h-[90vh] rounded-2xl bg-gradient-to-b from-[#181c27]/96 via-[#11141d]/96 to-[#0c0e15]/98 backdrop-blur-xl shadow-[0_28px_72px_-16px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden text-neutral-200"
+        className="luxury-glass-border luxury-popover-surface relative w-full max-w-2xl h-[580px] max-h-[90vh] rounded-2xl border border-[var(--border-subtle)] backdrop-blur-xl shadow-[0_28px_72px_-16px_rgba(0,0,0,0.45)] flex flex-col overflow-hidden text-[var(--text-primary)]"
       >
         {/* 상단 헤더 */}
-        <div className="px-6 py-4 border-b border-white/[0.06] flex items-center justify-between gap-4 shrink-0">
+        <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <Bell className="w-4 h-4 text-neutral-300 shrink-0" strokeWidth={1.75} />
-            <h2 className="text-[15px] font-semibold text-white tracking-tight truncate">
+            <Bell className="w-4 h-4 text-[var(--text-secondary)] shrink-0" strokeWidth={1.75} />
+            <h2 className="text-sm font-semibold text-[var(--text-primary)] tracking-tight truncate">
               {lt('고급 알림 및 백그라운드 동기화 엔진', 'Advanced Notifications & Sync Engine', '高度な通知・バックグラウンド同期エンジン')}
             </h2>
             <HelpTooltip
@@ -341,7 +341,7 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
                       ? `${lt('알림 활성:', 'Alerts active:', '通知有効:')} ${summarizeLeadMinutesList(prefs.defaultLeadMinutes, lang)}`
                       : lt('현재 알림이 비활성화되어 있습니다.', 'Notifications are currently disabled.', '現在、通知は無効になっています。')}
                   </p>
-                  <p className="text-neutral-400">
+                  <p className="text-[var(--text-secondary)]">
                     {lt('권한 상태:', 'Permission:', '権限状態:')} {permissionText} ·{' '}
                     {lt(`예약 대기 ${upcomingAlerts.length}건`, `${upcomingAlerts.length} scheduled`, `待機中 ${upcomingAlerts.length}件`)}
                   </p>
@@ -356,19 +356,19 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
             type="button"
             onClick={onClose}
             aria-label={lt('닫기', 'Close', '閉じる')}
-            className="h-8 w-8 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
+            className="h-8 w-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* 본문 스크롤 영역 */}
-        <div className="flex-1 overflow-y-auto divide-y divide-white/[0.06]">
+        <div className="flex-1 overflow-y-auto divide-y divide-[var(--border-subtle)]">
           {/* 01. 마스터 알림 스위치 및 시스템 권한 */}
           <section className="px-6 py-5 space-y-3">
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-1.5 min-w-0">
-                <h3 className="text-[13px] font-semibold text-white">
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                   {lt('01. 로컬 알림 엔진 및 브라우저 권한', '01. Local Alert Engine & Browser Permission', '01. ローカル通知エンジンとブラウザ権限')}
                 </h3>
                 <HelpTooltip
@@ -389,17 +389,17 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
                 aria-checked={prefs.enabled}
                 aria-label={lt('일정 알림 엔진 활성화', 'Enable event notification engine', '予定通知エンジンを有効化')}
                 onClick={() => void handleToggleMasterSwitch()}
-                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/30 ${
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--border-strong)] ${
                   prefs.enabled
-                    ? 'bg-white border-white'
-                    : 'bg-white/[0.06] border-white/[0.14] hover:border-white/[0.25]'
+                    ? 'bg-[var(--text-primary)] border-[var(--text-primary)]'
+                    : 'bg-[var(--bg-hover)] border-[var(--border-strong)] hover:opacity-90'
                 }`}
               >
                 <span
                   className={`inline-block h-4 w-4 rounded-full transition-transform duration-150 ${
                     prefs.enabled
-                      ? 'translate-x-[22px] bg-[#0c0e14]'
-                      : 'translate-x-[3px] bg-neutral-400'
+                      ? 'translate-x-[22px] bg-[var(--bg-canvas)]'
+                      : 'translate-x-[3px] bg-[var(--text-muted)]'
                   }`}
                 />
               </button>
@@ -443,7 +443,7 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
                         }
                       });
                     }}
-                    className="h-8 px-3.5 rounded-lg bg-white text-[#0c0e14] hover:bg-neutral-200 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    className="h-8 px-3.5 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 text-xs font-semibold transition-opacity cursor-pointer whitespace-nowrap shrink-0"
                   >
                     {lt('알림 권한 허용', 'Allow Notifications', '通知を許可')}
                   </button>
@@ -455,10 +455,10 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
           {/* 02. 기본 리드타임 다중 조합 및 종일 일정 브리핑 */}
           <section className="px-6 py-5 space-y-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="text-[13px] font-semibold text-white">
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                 {lt('02. 기본 리드타임 조합 및 종일 브리핑', '02. Default Lead Times & All-Day Briefing', '02. デフォルト通知タイミングと終日ブリーフィング')}
               </h3>
-              <span className="text-[11px] text-neutral-500 tabular-nums">
+              <span className="text-[11px] text-[var(--text-muted)] tabular-nums">
                 {lt(
                   `최대 ${MAX_LEAD_TIMES_PER_ITEM}개 동시 선택 · 개별 일정에서 덮어쓰기 가능`,
                   `Up to ${MAX_LEAD_TIMES_PER_ITEM} reminders · Per-event override available`,
@@ -475,13 +475,13 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
                     key={opt.minutes}
                     type="button"
                     onClick={() => void onToggleDefaultLeadMinute(opt.minutes)}
-                    className={`h-8 px-3 rounded-lg border text-xs tabular-nums inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/25 ${
+                    className={`h-8 px-3 rounded-lg border text-xs tabular-nums inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--border-strong)] ${
                       selected
-                        ? 'bg-white/[0.13] border-white/25 text-white font-medium'
-                        : 'bg-white/[0.02] border-white/[0.07] text-neutral-400 hover:text-neutral-200 hover:border-white/[0.14]'
+                        ? 'bg-[var(--bg-active)] border-[var(--border-strong)] text-[var(--text-primary)] font-medium'
+                        : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
                     }`}
                   >
-                    {selected && <Check className="w-3 h-3 text-white shrink-0" />}
+                    {selected && <Check className="w-3 h-3 text-[var(--text-primary)] shrink-0" />}
                     <span>{opt.shortLabel}</span>
                   </button>
                 );
@@ -493,11 +493,11 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
                   type="button"
                   onClick={() => void onToggleDefaultLeadMinute(min)}
                   title={lt('클릭하여 기본 리드타임에서 제거', 'Click to remove from default lead times', 'クリックしてデフォルト通知から削除')}
-                  className="h-8 px-3 rounded-lg border bg-white/[0.13] border-white/25 text-white text-xs font-medium tabular-nums inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap hover:bg-white/[0.18]"
+                  className="h-8 px-3 rounded-lg border bg-[var(--bg-active)] border-[var(--border-strong)] text-[var(--text-primary)] text-xs font-medium tabular-nums inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap hover:bg-[var(--bg-hover)]"
                 >
-                  <Check className="w-3 h-3 text-white shrink-0" />
+                  <Check className="w-3 h-3 text-[var(--text-primary)] shrink-0" />
                   <span>{formatLeadMinutesLabel(min, true, lang)}</span>
-                  <X className="w-3 h-3 text-neutral-400 shrink-0" />
+                  <X className="w-3 h-3 text-[var(--text-muted)] shrink-0" />
                 </button>
               ))}
             </div>
@@ -515,32 +515,32 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
                     setCustomInputError(null);
                   }}
                   placeholder={lt('직접 입력 (예: 25, 45, 90)', 'Custom mins (e.g., 25, 45, 90)', '直接入力 (例: 25, 45, 90)')}
-                  className="h-8 w-52 pl-3 pr-14 rounded-lg bg-[#0b0d13] border border-white/[0.09] text-xs text-white placeholder:text-neutral-500 tabular-nums outline-none"
+                  className="h-8 w-52 pl-3 pr-14 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] tabular-nums outline-none"
                 />
-                <span className="absolute right-3 text-[11px] text-neutral-500 pointer-events-none">
+                <span className="absolute right-3 text-[11px] text-[var(--text-muted)] pointer-events-none">
                   {lt('분 전', 'm before', '分前')}
                 </span>
               </div>
               <button
                 type="submit"
-                className="h-8 px-3.5 rounded-lg border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.09] text-xs font-medium text-neutral-200 hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                className="h-8 px-3.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{lt('리드타임 추가', 'Add Lead Time', 'タイミング追加')}</span>
               </button>
-              <span className="text-[11px] text-neutral-500 tabular-nums">
+              <span className="text-[11px] text-[var(--text-muted)] tabular-nums">
                 {lt('0분(정각) ~ 10,080분(7일 전)', '0m (on time) – 10,080m (7d before)', '0分(定刻) 〜 10,080分(7日前)')}
               </span>
             </form>
 
             {customInputError && (
-              <p className="text-xs text-amber-300/95">{customInputError}</p>
+              <p className="text-xs text-amber-500">{customInputError}</p>
             )}
 
             {/* 종일 일정 브리핑 시각 선택 */}
             <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className="text-xs font-medium text-neutral-200">
+                <span className="text-xs font-medium text-[var(--text-secondary)]">
                   {lt('종일 일정 당일 브리핑 시각', 'All-Day Event Briefing Time', '終日予定の当日ブリーフィング時刻')}
                 </span>
                 <HelpTooltip
@@ -555,7 +555,7 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
                 />
               </div>
 
-              <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-white/[0.03] border border-white/[0.07]">
+              <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)]">
                 {allDayHourOptions.map((opt) => {
                   const active = prefs.allDayNotifyHour === opt.value;
                   return (
@@ -565,8 +565,8 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
                       onClick={() => void onUpdatePrefs({ allDayNotifyHour: opt.value })}
                       className={`h-7 px-3 rounded-md text-xs tabular-nums transition-colors cursor-pointer whitespace-nowrap ${
                         active
-                          ? 'bg-white/[0.12] text-white font-medium'
-                          : 'text-neutral-500 hover:text-neutral-300'
+                          ? 'bg-[var(--bg-active)] text-[var(--text-primary)] font-medium'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
                       }`}
                     >
                       {opt.label}
@@ -580,10 +580,10 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
           {/* 03. 백그라운드 푸시(앱 종료 상태 동작) · Background Sync · 볼트 마스킹 */}
           <section className="px-6 py-5 space-y-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="text-[13px] font-semibold text-white">
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                 {lt('03. 앱 종료 백그라운드 푸시 및 오프라인 동기화', '03. Background Push & Offline Sync', '03. バックグラウンドプッシュ・オフライン同期')}
               </h3>
-              <div className="flex items-center gap-1.5 text-[11px] text-neutral-500">
+              <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
                 <span>
                   SW{' '}
                   {capabilities.serviceWorker
@@ -616,7 +616,7 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
             {/* 3-A. 제로 지식 VAPID Web Push */}
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className="text-xs font-medium text-neutral-100">
+                <span className="text-xs font-medium text-[var(--text-primary)]">
                   {lt('앱 · 브라우저 종료 상태 알림 유지 (VAPID Web Push)', 'Deliver Alerts Even When Closed (VAPID Web Push)', 'アプリ・ブラウザ終了時の通知維持 (VAPID Web Push)')}
                 </span>
                 <HelpTooltip
@@ -640,22 +640,22 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
                 onClick={() => void handleToggleWebPush()}
                 className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 cursor-pointer disabled:opacity-50 ${
                   activeWebPush
-                    ? 'bg-white border-white'
-                    : 'bg-white/[0.06] border-white/[0.14] hover:border-white/[0.25]'
+                    ? 'bg-[var(--text-primary)] border-[var(--text-primary)]'
+                    : 'bg-[var(--bg-hover)] border-[var(--border-strong)] hover:opacity-90'
                 }`}
               >
                 {isPushBusy ? (
                   <Loader2
                     className={`w-3.5 h-3.5 mx-auto animate-spin ${
-                      activeWebPush ? 'text-[#0c0e14]' : 'text-neutral-300'
+                      activeWebPush ? 'text-[var(--bg-canvas)]' : 'text-[var(--text-secondary)]'
                     }`}
                   />
                 ) : (
                   <span
                     className={`inline-block h-4 w-4 rounded-full transition-transform duration-150 ${
                       activeWebPush
-                        ? 'translate-x-[22px] bg-[#0c0e14]'
-                        : 'translate-x-[3px] bg-neutral-400'
+                        ? 'translate-x-[22px] bg-[var(--bg-canvas)]'
+                        : 'translate-x-[3px] bg-[var(--text-muted)]'
                     }`}
                   />
                 )}
@@ -665,11 +665,11 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
             {/* 3-B. Background Sync & Periodic Sync */}
             <div className="flex items-center justify-between gap-4 pt-1">
               <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                <span className="text-xs font-medium text-neutral-100">
+                <span className="text-xs font-medium text-[var(--text-primary)]">
                   {lt('Service Worker 백그라운드 동기화 (Background Sync)', 'Service Worker Background Sync', 'Service Worker バックグラウンド同期')}
                 </span>
                 {pendingOfflineSyncCount > 0 && (
-                  <span className="text-[11px] font-mono text-amber-300 tabular-nums">
+                  <span className="text-[11px] font-mono text-amber-500 tabular-nums">
                     · {lt(`오프라인 대기 ${pendingOfflineSyncCount}건`, `${pendingOfflineSyncCount} queued offline`, `オフライン待機 ${pendingOfflineSyncCount}件`)}
                   </span>
                 )}
@@ -695,15 +695,15 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
                 }
                 className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 cursor-pointer ${
                   prefs.backgroundSyncEnabled
-                    ? 'bg-white border-white'
-                    : 'bg-white/[0.06] border-white/[0.14] hover:border-white/[0.25]'
+                    ? 'bg-[var(--text-primary)] border-[var(--text-primary)]'
+                    : 'bg-[var(--bg-hover)] border-[var(--border-strong)] hover:opacity-90'
                 }`}
               >
                 <span
                   className={`inline-block h-4 w-4 rounded-full transition-transform duration-150 ${
                     prefs.backgroundSyncEnabled
-                      ? 'translate-x-[22px] bg-[#0c0e14]'
-                      : 'translate-x-[3px] bg-neutral-400'
+                      ? 'translate-x-[22px] bg-[var(--bg-canvas)]'
+                      : 'translate-x-[3px] bg-[var(--text-muted)]'
                   }`}
                 />
               </button>
@@ -713,12 +713,12 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
             <div className="flex items-start justify-between gap-4 pt-1">
               <div className="space-y-0.5 min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <Shield className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
-                  <span className="text-xs font-medium text-neutral-100">
+                  <Shield className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                  <span className="text-xs font-medium text-[var(--text-primary)]">
                     {lt('암호화 볼트 활성 시 알림 본문 프라이버시 마스킹', 'Privacy Masking When Vault Is Encrypted', '暗号化ボールト有効時の通知本文プライバシーマスキング')}
                   </span>
                 </div>
-                <p className="text-[11.5px] text-neutral-400 leading-relaxed">
+                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                   {isVaultEncrypted
                     ? lt(
                         '현재 AES-256-GCM 볼트가 활성화되어 있습니다. 잠금 화면 배너와 백그라운드 캐시에 민감한 제목·장소 대신 예정 시각만 노출합니다.',
@@ -745,26 +745,26 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
                 }
                 className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 cursor-pointer ${
                   prefs.privacyMaskWhenEncrypted
-                    ? 'bg-white border-white'
-                    : 'bg-white/[0.06] border-white/[0.14] hover:border-white/[0.25]'
+                    ? 'bg-[var(--text-primary)] border-[var(--text-primary)]'
+                    : 'bg-[var(--bg-hover)] border-[var(--border-strong)] hover:opacity-90'
                 }`}
               >
                 <span
                   className={`inline-block h-4 w-4 rounded-full transition-transform duration-150 ${
                     prefs.privacyMaskWhenEncrypted
-                      ? 'translate-x-[22px] bg-[#0c0e14]'
-                      : 'translate-x-[3px] bg-neutral-400'
+                      ? 'translate-x-[22px] bg-[var(--bg-canvas)]'
+                      : 'translate-x-[3px] bg-[var(--text-muted)]'
                   }`}
                 />
               </button>
             </div>
 
             {pushError && (
-              <p className="text-xs text-amber-300/95 leading-relaxed select-text">{pushError}</p>
+              <p className="text-xs text-amber-500 leading-relaxed select-text">{pushError}</p>
             )}
 
             <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-[11px] text-neutral-500">
+              <span className="text-[11px] text-[var(--text-muted)]">
                 {lt(
                   '알림 배너에서 ‘10분 후 다시 알림’ 스누즈 및 ‘완료 처리’ 액션을 즉시 실행할 수 있습니다.',
                   'Run "Snooze 10m" or "Mark Complete" directly from notification banner actions.',
@@ -776,7 +776,7 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
                 type="button"
                 disabled={isTestingAlert}
                 onClick={() => void handleRunTestAlert()}
-                className="h-8 px-3.5 rounded-lg border border-white/[0.12] bg-white/[0.05] hover:bg-white/[0.1] disabled:opacity-50 text-xs font-medium text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="h-8 px-3.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] disabled:opacity-50 text-xs font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 {isTestingAlert ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -791,16 +791,16 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
           {/* 04. 향후 14일 예약 알림 대기열 */}
           <section className="px-6 py-5 space-y-3">
             <div className="flex items-baseline justify-between gap-2">
-              <h3 className="text-[13px] font-semibold text-white">
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                 {lt('04. 예약된 알림 대기열 (향후 14일)', '04. Scheduled Alert Queue (Next 14 Days)', '04. 予約済み通知キュー (今後14日間)')}
               </h3>
-              <span className="text-[11px] font-mono text-neutral-500 tabular-nums">
+              <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
                 {lt(`총 ${upcomingAlerts.length}건`, `${upcomingAlerts.length} queued`, `計 ${upcomingAlerts.length}件`)}
               </span>
             </div>
 
             {!prefs.enabled ? (
-              <p className="py-4 text-xs text-neutral-500">
+              <p className="py-4 text-xs text-[var(--text-muted)]">
                 {lt(
                   '알림 엔진이 비활성화되어 있습니다. 상단 스위치를 켜면 예정된 행사 일정이 자동으로 스케줄링됩니다.',
                   'The reminder engine is turned off. Enable the top switch to automatically schedule upcoming event alerts.',
@@ -808,7 +808,7 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
                 )}
               </p>
             ) : upcomingAlerts.length === 0 ? (
-              <p className="py-4 text-xs text-neutral-500">
+              <p className="py-4 text-xs text-[var(--text-muted)]">
                 {lt(
                   '향후 14일 이내에 발송 대기 중인 미완료 일정 알림이 없습니다.',
                   'No pending alerts for incomplete events within the next 14 days.',
@@ -816,16 +816,16 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
                 )}
               </p>
             ) : (
-              <div className="divide-y divide-white/[0.05] border-t border-b border-white/[0.05] max-h-56 overflow-y-auto">
+              <div className="divide-y divide-[var(--border-subtle)] border-t border-b border-[var(--border-subtle)] max-h-56 overflow-y-auto">
                 {upcomingAlerts.slice(0, 30).map((alert) => (
                   <div
                     key={alert.triggerId}
                     className="py-2.5 flex items-center justify-between gap-3 text-xs"
                   >
                     <div className="min-w-0 flex-1 space-y-0.5">
-                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-neutral-400 font-mono tabular-nums">
-                        <Clock className="w-3 h-3 text-neutral-500 shrink-0" />
-                        <span className="text-neutral-200">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--text-muted)] font-mono tabular-nums">
+                        <Clock className="w-3 h-3 text-[var(--text-muted)] shrink-0" />
+                        <span className="text-[var(--text-secondary)]">
                           {formatTriggerStamp(alert.triggerAtMs)}
                         </span>
                         <span aria-hidden="true">·</span>
@@ -848,12 +848,12 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
                               alert.eventDate
                             );
                           }}
-                          className="text-left text-xs font-medium text-neutral-100 hover:text-white hover:underline truncate block max-w-full cursor-pointer"
+                          className="text-left text-xs font-medium text-[var(--text-primary)] hover:underline truncate block max-w-full cursor-pointer"
                         >
                           {alert.notificationBody}
                         </button>
                       ) : (
-                        <p className="text-xs font-medium text-neutral-100 truncate">
+                        <p className="text-xs font-medium text-[var(--text-primary)] truncate">
                           {alert.notificationBody}
                         </p>
                       )}
@@ -872,7 +872,7 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
                             )
                           );
                         }}
-                        className="h-7 px-2.5 rounded-md border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-[11px] text-neutral-300 hover:text-white tabular-nums transition-colors cursor-pointer whitespace-nowrap"
+                        className="h-7 px-2.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] tabular-nums transition-colors cursor-pointer whitespace-nowrap"
                       >
                         {lt('+10분', '+10m', '+10分')}
                       </button>
@@ -890,7 +890,7 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
                         }}
                         aria-label={lt('예약 알림 제외', 'Dismiss scheduled alert', '予約通知を除外')}
                         title={lt('이 알림 제외', 'Dismiss this alert', 'この通知を除外')}
-                        className="h-7 w-7 rounded-md border border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.08] text-neutral-500 hover:text-neutral-200 flex items-center justify-center transition-colors cursor-pointer"
+                        className="h-7 w-7 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-3 h-3" />
                       </button>
@@ -903,14 +903,14 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
         </div>
 
         {/* 하단 푸터 */}
-        <div className="px-6 py-3.5 border-t border-white/[0.06] bg-[#0b0d13]/80 flex items-center justify-between gap-3 shrink-0">
-          <span className="text-[11px] text-neutral-500">
+        <div className="px-6 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 flex items-center justify-between gap-3 shrink-0">
+          <span className="text-[11px] text-[var(--text-muted)]">
             {lt('단축키 B로 언제든 알림 엔진 설정을 열 수 있습니다.', 'Press B anytime to open Alert Engine settings.', 'ショートカットキー B でいつでも通知エンジン設定を開けます。')}
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="h-8 px-4 rounded-lg bg-white text-[#0c0e14] hover:bg-neutral-200 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            className="h-8 px-4 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 text-xs font-semibold transition-opacity cursor-pointer whitespace-nowrap"
           >
             {lt('확인', 'Done', '確認')}
           </button>

@@ -2992,7 +2992,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
             <div className="flex-1 h-full overflow-hidden flex flex-col">
               <React.Suspense
                 fallback={
-                  <div className="flex-1 bg-[#0c0e14] flex items-center justify-center text-xs text-neutral-500">
+                  <div className="flex-1 bg-[var(--bg-canvas)] flex items-center justify-center text-xs text-[var(--text-muted)]">
                     {lt(
                       '공정 런시트 불러오는 중...',
                       'Loading operations runsheet...',
@@ -3058,7 +3058,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
           }`}
         >
           <CalendarDays className="w-[18px] h-[18px]" strokeWidth={viewMode === 'month' ? 2 : 1.6} />
-          <span className="text-[10.5px] leading-none tracking-tight">
+          <span className="text-[11px] leading-none tracking-tight">
             {t('calendar.viewMonth', '월')}
           </span>
         </button>
@@ -3077,7 +3077,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
           }`}
         >
           <CalendarRange className="w-[18px] h-[18px]" strokeWidth={viewMode === 'week' ? 2 : 1.6} />
-          <span className="text-[10.5px] leading-none tracking-tight">
+          <span className="text-[11px] leading-none tracking-tight">
             {t('calendar.viewWeek', '주')}
           </span>
         </button>
@@ -3087,7 +3087,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
             type="button"
             onClick={() => handleOpenCreateEvent()}
             aria-label={t('common.newEvent', '새 일정 등록')}
-            className="h-9 w-12 rounded-xl bg-white text-neutral-950 hover:bg-neutral-200 active:scale-[0.97] shadow-sm flex items-center justify-center transition-all cursor-pointer"
+            className="h-9 w-12 rounded-xl bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 active:scale-[0.97] shadow-sm flex items-center justify-center transition-all cursor-pointer"
           >
             <Plus className="w-[19px] h-[19px]" strokeWidth={2.2} />
           </button>
@@ -3107,7 +3107,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
           }`}
         >
           <Calendar className="w-[18px] h-[18px]" strokeWidth={viewMode === 'agenda' ? 2 : 1.6} />
-          <span className="text-[10.5px] leading-none tracking-tight">
+          <span className="text-[11px] leading-none tracking-tight">
             {t('calendar.viewDay', '일')}
           </span>
         </button>
@@ -3126,7 +3126,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
           }`}
         >
           <ListChecks className="w-[18px] h-[18px]" strokeWidth={viewMode === 'ops' ? 2 : 1.6} />
-          <span className="text-[10.5px] leading-none tracking-tight">
+          <span className="text-[11px] leading-none tracking-tight">
             {t('calendar.viewOps', '공정')}
           </span>
         </button>
@@ -3658,7 +3658,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
 
       {/* 7. 하단 알림 토스트 & 실행 취소 배너 */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-[80] flex items-center gap-3 bg-[#1e222b] text-neutral-100 text-xs px-4 py-2.5 rounded-xl border border-white/10 shadow-2xl backdrop-blur-md">
+        <div className="fixed bottom-6 right-6 z-[80] flex items-center gap-3 bg-[var(--bg-elevated)] text-[var(--text-primary)] text-xs px-4 py-2.5 rounded-xl border border-[var(--border-strong)] shadow-2xl backdrop-blur-md">
           <span>{toastMessage}</span>
           {hasUndo && (
             <button
@@ -3725,7 +3725,7 @@ const StandaloneCollabScreen: React.FC<StandaloneCollabScreenProps> = ({
         showToast={showToast}
       />
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-[80] flex items-center gap-3 bg-[#1e222b] text-neutral-100 text-xs px-4 py-2.5 rounded-xl border border-white/10 shadow-2xl backdrop-blur-md">
+        <div className="fixed bottom-6 right-6 z-[80] flex items-center gap-3 bg-[var(--bg-elevated)] text-[var(--text-primary)] text-xs px-4 py-2.5 rounded-xl border border-[var(--border-strong)] shadow-2xl backdrop-blur-md">
           <span>{toastMessage}</span>
         </div>
       )}
@@ -3772,7 +3772,7 @@ const StandaloneYjsSharePassScreen: React.FC<StandaloneYjsSharePassScreenProps> 
         showToast={showToast}
       />
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-[80] flex items-center gap-3 bg-[#1e222b] text-neutral-100 text-xs px-4 py-2.5 rounded-xl border border-white/10 shadow-2xl backdrop-blur-md">
+        <div className="fixed bottom-6 right-6 z-[80] flex items-center gap-3 bg-[var(--bg-elevated)] text-[var(--text-primary)] text-xs px-4 py-2.5 rounded-xl border border-[var(--border-strong)] shadow-2xl backdrop-blur-md">
           <span>{toastMessage}</span>
         </div>
       )}
@@ -4394,7 +4394,7 @@ export default function App() {
 
   if (isDecodingShareUrl) {
     return (
-      <div className="h-screen w-screen bg-[#080a10] text-neutral-400 flex items-center justify-center text-xs font-sans">
+      <div className="h-screen w-screen bg-[var(--bg-canvas)] text-[var(--text-secondary)] flex items-center justify-center text-xs font-sans">
         {lt('브리핑 패스를 불러오는 중...', 'Loading briefing pass...', 'ブリーフィングパスを読み込み中...')}
       </div>
     );
@@ -4404,7 +4404,7 @@ export default function App() {
     return (
       <React.Suspense
         fallback={
-          <div className="h-screen w-screen bg-[#080a10] text-neutral-400 flex items-center justify-center text-xs font-sans">
+          <div className="h-screen w-screen bg-[var(--bg-canvas)] text-[var(--text-secondary)] flex items-center justify-center text-xs font-sans">
             {lt('워크스페이스를 불러오는 중...', 'Loading workspace...', 'ワークスペースを読み込み中...')}
           </div>
         }
@@ -4423,7 +4423,7 @@ export default function App() {
     return (
       <React.Suspense
         fallback={
-          <div className="h-screen w-screen bg-[#080a10] text-neutral-400 flex items-center justify-center text-xs font-sans">
+          <div className="h-screen w-screen bg-[var(--bg-canvas)] text-[var(--text-secondary)] flex items-center justify-center text-xs font-sans">
             {lt('협업 룸을 불러오는 중...', 'Loading collab room...', 'コラボルームを読み込み中...')}
           </div>
         }
@@ -4443,7 +4443,7 @@ export default function App() {
     return (
       <React.Suspense
         fallback={
-          <div className="h-screen w-screen bg-[#080a10] text-neutral-400 flex items-center justify-center text-xs font-sans">
+          <div className="h-screen w-screen bg-[var(--bg-canvas)] text-[var(--text-secondary)] flex items-center justify-center text-xs font-sans">
             {lt('브리핑 패스 불러오는 중...', 'Loading briefing pass...', 'ブリーフィングパスを読み込み中...')}
           </div>
         }
@@ -4471,7 +4471,7 @@ export default function App() {
     return (
       <>
         {hasPendingImportAction && gateState.mode === 'locked' && (
-          <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[80] px-4 py-2 rounded-xl bg-[#13161f]/95 border border-white/[0.12] text-xs text-neutral-200 shadow-2xl backdrop-blur-md whitespace-nowrap">
+          <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[80] px-4 py-2 rounded-xl bg-[var(--bg-elevated)]/95 border border-[var(--border-strong)] text-xs text-[var(--text-primary)] shadow-2xl backdrop-blur-md whitespace-nowrap">
             {pendingCollabAction
               ? lt(
                   '암호화 볼트 잠금을 해제하면 실시간 E2EE 공동편집 일정이 내 워크스페이스에 자동 반영됩니다.',

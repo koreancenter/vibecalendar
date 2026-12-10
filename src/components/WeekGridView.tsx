@@ -153,10 +153,10 @@ const WeekGridViewComponent: React.FC<WeekGridViewProps> = ({
   );
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden select-none bg-[#0c0e14]">
+    <div className="flex-1 flex flex-col h-full overflow-hidden select-none bg-[var(--bg-canvas)]">
       {/* 0. 모바일(< md) 7일 주간 빠른 이동 스트립 (어느 요일이든 1탭으로 3일 포커스 창 전환) */}
       {isMobileViewport && (
-        <div className="grid grid-cols-7 border-b border-white/[0.06] bg-[#0e1017] px-1.5 py-1.5 gap-1 shrink-0">
+        <div className="grid grid-cols-7 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-1.5 gap-1 shrink-0">
           {weekDays.map((day, idx) => {
             const isSelected = day.date === selectedDate;
             const isWeekend = idx === 0 || idx === 6;
@@ -168,22 +168,22 @@ const WeekGridViewComponent: React.FC<WeekGridViewProps> = ({
                 onClick={() => onSelectDate(day.date)}
                 className={`py-1 rounded-lg flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
                   isSelected
-                    ? 'bg-white text-neutral-950 font-semibold shadow-xs'
+                    ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)] font-semibold shadow-xs'
                     : day.isToday
-                    ? 'bg-white/[0.08] text-white font-medium'
+                    ? 'bg-[var(--bg-active)] text-[var(--text-primary)] font-medium'
                     : isWeekend
-                    ? 'text-white/60 hover:bg-white/[0.04]'
-                    : 'text-white/80 hover:bg-white/[0.04]'
+                    ? 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
                 }`}
               >
                 <span className="text-[10px] leading-none">{day.dayOfWeek}</span>
-                <span className="text-[12px] tabular-nums leading-tight">{day.dayNumber}</span>
+                <span className="text-xs tabular-nums leading-tight">{day.dayNumber}</span>
                 <span
                   aria-hidden="true"
                   className={`w-1 h-1 rounded-full ${
                     dayCount > 0
                       ? isSelected
-                        ? 'bg-neutral-950'
+                        ? 'bg-[var(--bg-canvas)]'
                         : 'bg-sky-400'
                       : 'bg-transparent'
                   }`}
@@ -195,25 +195,25 @@ const WeekGridViewComponent: React.FC<WeekGridViewProps> = ({
       )}
 
       {/* 1. 주간 요일 헤더 (데스크톱 7일 / 모바일 3일 포커스) */}
-      <div className="h-10 flex bg-[#101218] border-b border-white/[0.06] shrink-0 z-10 items-stretch">
+      <div className="h-10 flex bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] shrink-0 z-10 items-stretch">
         <div
           className={`${
             secondaryTimeZone && secondaryTimeZone !== viewerTimeZone
               ? 'w-24 sm:w-28 justify-between px-2'
               : 'w-14 sm:w-16 justify-center px-1'
-          } border-r border-white/[0.06] flex items-center shrink-0`}
+          } border-r border-[var(--border-subtle)] flex items-center shrink-0`}
         >
           {secondaryTimeZone && secondaryTimeZone !== viewerTimeZone ? (
             <>
-              <span className="text-[10px] font-mono text-sky-300 tabular-nums tracking-tight truncate">
+              <span className="text-[10px] font-mono text-sky-400 tabular-nums tracking-tight truncate">
                 {secondaryShortCode || 'AUX'}
               </span>
-              <span className="text-[10px] font-mono text-white/85 tabular-nums tracking-tight truncate">
+              <span className="text-[10px] font-mono text-[var(--text-primary)] tabular-nums tracking-tight truncate">
                 {viewerShortCode || 'LOC'}
               </span>
             </>
           ) : (
-            <span className="text-[10.5px] font-medium text-white/75 tabular-nums tracking-tight truncate">
+            <span className="text-[11px] font-medium text-[var(--text-secondary)] tabular-nums tracking-tight truncate">
               {viewerShortCode || t('calendar.time', '시간')}
             </span>
           )}
@@ -271,14 +271,14 @@ const WeekGridViewComponent: React.FC<WeekGridViewProps> = ({
                     {day.dayOfWeek}
                   </span>
                   <span
-                    className={`text-[11.5px] tabular-nums tracking-[0.02em] transition-colors ${
+                    className={`text-xs tabular-nums tracking-[0.02em] transition-colors ${
                       day.isToday
-                        ? 'text-white font-semibold'
+                        ? 'text-[var(--text-primary)] font-semibold'
                         : isDropTarget
-                        ? 'text-white font-semibold'
+                        ? 'text-[var(--text-primary)] font-semibold'
                         : isSelected
-                        ? 'text-white font-medium'
-                        : 'text-white/86 font-normal'
+                        ? 'text-[var(--text-primary)] font-medium'
+                        : 'text-[var(--text-primary)] font-normal'
                     }`}
                   >
                     {day.dayNumber}
@@ -292,7 +292,7 @@ const WeekGridViewComponent: React.FC<WeekGridViewProps> = ({
 
       {/* 2. 종일 일정 영역 */}
       {hasAnyAllDay && (
-        <div className="flex bg-[#11141d] border-b border-white/[0.07] shrink-0 text-xs z-10">
+        <div className="flex bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] shrink-0 text-xs z-10">
           <div
             className={`${
               secondaryTimeZone && secondaryTimeZone !== viewerTimeZone
@@ -329,7 +329,7 @@ const WeekGridViewComponent: React.FC<WeekGridViewProps> = ({
                   onDragOver={(e) => handleCellDragOver(e, day.date)}
                   onDragLeave={(e) => handleCellDragLeave(e, day.date)}
                   onDrop={(e) => handleCellDrop(e, day.date)}
-                  className={`px-1.5 py-1.5 space-y-1.5 min-h-[34px] transition-colors cursor-pointer ${
+                  className={`px-1.5 py-1.5 space-y-1.5 min-h-9 transition-colors cursor-pointer ${
                     isCellDropOver
                       ? 'bg-white/[0.07] ring-1 ring-inset ring-white/25'
                       : 'hover:bg-white/[0.02]'

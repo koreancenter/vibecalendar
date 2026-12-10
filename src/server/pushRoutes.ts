@@ -1,6 +1,6 @@
 import express from 'express';
 import { z } from 'zod';
-import { apiRateLimiter, textCommandJsonParser } from './security';
+import { apiRateLimiter, requireSameOrigin, textCommandJsonParser } from './security';
 import {
   getVapidPublicKeyInfo,
   removeClientPushRegistration,
@@ -62,7 +62,7 @@ const UnsubscribePushRequestSchema = z
 
 export function registerPushRoutes(app: express.Express): void {
   // 1. 공개 VAPID 키 조회 (개인키는 절대 클라이언트로 노출되지 않음)
-  app.get('/api/push/vapid-public-key', apiRateLimiter, (_req, res) => {
+  app.get('/api/push/vapid-public-key', requireSameOrigin, apiRateLimiter, (_req, res) => {
     const info = getVapidPublicKeyInfo();
     res.json(info);
   });
@@ -70,6 +70,7 @@ export function registerPushRoutes(app: express.Express): void {
   // 2. 제로 지식(Zero-Knowledge) 불투명 알림 타임스탬프 슬롯 동기화
   app.post(
     '/api/push/sync-schedule',
+    requireSameOrigin,
     apiRateLimiter,
     textCommandJsonParser,
     (req, res) => {
@@ -89,7 +90,7 @@ export function registerPushRoutes(app: express.Express): void {
   );
 
   // 3. 앱 종료 상태 Service Worker 알림 액션에서 직접 호출하는 +10분 스누즈 예약
-  app.post('/api/push/snooze', apiRateLimiter, textCommandJsonParser, (req, res) => {
+  app.post('/api/push/snooze', requireSameOrigin, apiRateLimiter, textCommandJsonParser, (req, res) => {
     const parsed = SnoozePushRequestSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: '유효하지 않은 스누즈 예약 요청입니다.' });
@@ -102,7 +103,7 @@ export function registerPushRoutes(app: express.Express): void {
   });
 
   // 4. 지연 백그라운드 Web Push 연결 검증 발송 (기본 3초 후 도착)
-  app.post('/api/push/test', apiRateLimiter, textCommandJsonParser, (req, res) => {
+  app.post('/api/push/test', requireSameOrigin, apiRateLimiter, textCommandJsonParser, (req, res) => {
     const parsed = TestPushRequestSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: '유효하지 않은 테스트 푸시 요청입니다.' });
@@ -114,7 +115,7 @@ export function registerPushRoutes(app: express.Express): void {
   });
 
   // 5. Web Push 구독 해제 및 서버 예약 취소
-  app.post('/api/push/unsubscribe', apiRateLimiter, textCommandJsonParser, (req, res) => {
+  app.post('/api/push/unsubscribe', requireSameOrigin, apiRateLimiter, textCommandJsonParser, (req, res) => {
     const parsed = UnsubscribePushRequestSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: '유효하지 않은 구독 해제 요청입니다.' });

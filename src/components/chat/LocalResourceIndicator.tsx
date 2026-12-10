@@ -12,22 +12,22 @@ function getToneStrokeColor(tone: MetricLoadTone): string {
     case 'elevated':
       return '#fbbf24';
     case 'muted':
-      return 'rgba(148, 163, 184, 0.35)';
+      return 'var(--text-muted)';
     default:
-      return '#e2e8f0';
+      return 'var(--text-primary)';
   }
 }
 
 function getToneTextClass(tone: MetricLoadTone): string {
   switch (tone) {
     case 'critical':
-      return 'text-rose-300';
+      return 'text-rose-500';
     case 'elevated':
-      return 'text-amber-200';
+      return 'text-amber-500';
     case 'muted':
-      return 'text-neutral-500';
+      return 'text-[var(--text-muted)]';
     default:
-      return 'text-neutral-200';
+      return 'text-[var(--text-primary)]';
   }
 }
 
@@ -75,7 +75,7 @@ const MicroLinearMeter: React.FC<MicroLinearMeterProps> = ({
         width={width}
         height={2}
         rx={1}
-        fill="rgba(255, 255, 255, 0.09)"
+        fill="var(--border-subtle)"
       />
 
       {/* 대기 상태 예상 점유량 고스트 트랙 */}
@@ -86,7 +86,7 @@ const MicroLinearMeter: React.FC<MicroLinearMeterProps> = ({
           width={previewW}
           height={2}
           rx={1}
-          fill="rgba(255, 255, 255, 0.22)"
+          fill="var(--border-strong)"
         />
       )}
 
@@ -141,11 +141,11 @@ const SegmentedHorologicalBar: React.FC<SegmentedHorologicalBarProps> = ({
         const isActive = idx < activeSegments;
         const isPreview = !isActive && idx < previewSegments;
 
-        let fill = 'rgba(255, 255, 255, 0.075)';
+        let fill = 'var(--border-subtle)';
         if (isActive) {
           fill = activeFill;
         } else if (isPreview) {
-          fill = 'rgba(226, 232, 240, 0.24)';
+          fill = 'var(--border-strong)';
         }
 
         return (
@@ -209,7 +209,7 @@ const CpuSparkline: React.FC<CpuSparklineProps> = ({ history, isOffline, tone })
         y1={height - 1}
         x2={width}
         y2={height - 1}
-        stroke="rgba(255, 255, 255, 0.06)"
+        stroke="var(--border-subtle)"
         strokeWidth={0.75}
       />
       <line
@@ -217,7 +217,7 @@ const CpuSparkline: React.FC<CpuSparklineProps> = ({ history, isOffline, tone })
         y1={Math.round(height / 2)}
         x2={width}
         y2={Math.round(height / 2)}
-        stroke="rgba(255, 255, 255, 0.04)"
+        stroke="var(--border-subtle)"
         strokeDasharray="2 2"
         strokeWidth={0.75}
       />
@@ -263,17 +263,17 @@ export const LocalResourceInlineIndicator: React.FC<LocalResourceInlineIndicator
         hidden ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
-      <span aria-hidden="true" className="w-px h-3 bg-white/[0.08] mx-1 shrink-0" />
+      <span aria-hidden="true" className="w-px h-3 bg-[var(--border-subtle)] mx-1 shrink-0" />
 
       <button
         type="button"
         onClick={onClick}
         title={tooltip}
-        className="group h-7 px-1.5 sm:px-2 rounded-lg hover:bg-white/[0.05] active:bg-white/[0.08] transition-colors duration-150 flex items-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap min-w-0 overflow-hidden"
+        className="group h-7 px-1.5 sm:px-2 rounded-lg hover:bg-[var(--bg-hover)] active:bg-[var(--bg-active)] transition-colors duration-150 flex items-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap min-w-0 overflow-hidden"
       >
         {/* VRAM 미터 */}
         <span className="flex items-center gap-1.5 shrink-0">
-          <span className="text-[10px] font-medium tracking-tight text-neutral-500 group-hover:text-neutral-400 transition-colors">
+          <span className="text-[11px] font-medium tracking-tight text-[var(--text-muted)] group-hover:text-[var(--text-secondary)] transition-colors">
             VRAM
           </span>
           <span className="hidden sm:inline-flex items-center">
@@ -293,13 +293,13 @@ export const LocalResourceInlineIndicator: React.FC<LocalResourceInlineIndicator
           </span>
         </span>
 
-        <span aria-hidden="true" className="hidden sm:inline text-[10px] text-neutral-600 shrink-0">
+        <span aria-hidden="true" className="hidden sm:inline text-[11px] text-[var(--text-muted)] shrink-0">
           ·
         </span>
 
         {/* CPU 미터 */}
         <span className="hidden sm:flex items-center gap-1.5 shrink-0">
-          <span className="text-[10px] font-medium tracking-tight text-neutral-500 group-hover:text-neutral-400 transition-colors">
+          <span className="text-[11px] font-medium tracking-tight text-[var(--text-muted)] group-hover:text-[var(--text-secondary)] transition-colors">
             CPU
           </span>
           <span className="hidden lg:inline-flex items-center">
@@ -339,19 +339,19 @@ export const LocalResourceTelemetryPanel: React.FC<LocalResourceTelemetryPanelPr
     telemetry.connectionState === 'offline' || telemetry.connectionState === 'unsupported';
 
   return (
-    <div className="w-full md:w-[138px] lg:w-[148px] shrink-0 px-2 pt-2 pb-1.5 mt-1.5 border-t border-white/[0.07] md:mt-0 md:border-t-0 md:border-l md:pl-3 md:pr-2 md:py-1.5 flex flex-col justify-between gap-2 md:gap-0 select-none">
+    <div className="w-full md:w-[138px] lg:w-[148px] shrink-0 px-2 pt-2 pb-1.5 mt-1.5 border-t border-[var(--border-subtle)] md:mt-0 md:border-t-0 md:border-l md:pl-3 md:pr-2 md:py-1.5 flex flex-col justify-between gap-2 md:gap-0 select-none">
       {/* 상단 엔진 식별자 및 상태 */}
       <div className="flex items-center justify-between gap-1">
-        <span className="text-[10px] font-medium text-neutral-400 tracking-tight truncate">
+        <span className="text-[11px] font-medium text-[var(--text-secondary)] tracking-tight truncate">
           {telemetry.engineLabel}
         </span>
         <span
-          className={`text-[10px] font-mono tabular-nums shrink-0 ${
+          className={`text-[11px] font-mono tabular-nums shrink-0 ${
             telemetry.connectionState === 'active'
-              ? 'text-neutral-200'
+              ? 'text-[var(--text-primary)]'
               : telemetry.connectionState === 'loading'
-              ? 'text-amber-200/90'
-              : 'text-neutral-500'
+              ? 'text-amber-500'
+              : 'text-[var(--text-muted)]'
           }`}
         >
           {telemetry.stateLabel}
@@ -363,7 +363,7 @@ export const LocalResourceTelemetryPanel: React.FC<LocalResourceTelemetryPanelPr
         {/* VRAM 섹션 */}
         <div className="space-y-1 md:space-y-1.5 min-w-0">
           <div className="flex items-baseline justify-between gap-1">
-            <span className="text-[10px] font-medium text-neutral-400/90 tracking-tight">
+            <span className="text-[11px] font-medium text-[var(--text-secondary)] tracking-tight">
               VRAM
             </span>
             <span
@@ -383,7 +383,7 @@ export const LocalResourceTelemetryPanel: React.FC<LocalResourceTelemetryPanelPr
 
           <div className="flex items-center justify-between gap-1 min-h-[14px]">
             <span
-              className="text-[10px] text-neutral-500 truncate tabular-nums"
+              className="text-[11px] text-[var(--text-muted)] truncate tabular-nums"
               title={telemetry.vram.subLabel}
             >
               {telemetry.vram.subLabel}
@@ -392,7 +392,7 @@ export const LocalResourceTelemetryPanel: React.FC<LocalResourceTelemetryPanelPr
               <button
                 type="button"
                 onClick={onUnloadWebLlm}
-                className="text-[10px] text-neutral-400 hover:text-white underline underline-offset-2 decoration-white/25 hover:decoration-white/70 transition-colors cursor-pointer shrink-0"
+                className="text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-2 decoration-[var(--border-strong)] transition-colors cursor-pointer shrink-0"
                 title={lt(
                   'GPU 메모리에서 적재된 WebLLM 모델 해제',
                   'Unload WebLLM model from GPU memory',
@@ -406,12 +406,12 @@ export const LocalResourceTelemetryPanel: React.FC<LocalResourceTelemetryPanelPr
         </div>
 
         {/* 중앙 헤어라인 디바이더 */}
-        <div className="hidden md:block h-px bg-gradient-to-r from-white/[0.09] via-white/[0.04] to-transparent" />
+        <div className="hidden md:block h-px bg-[var(--border-subtle)]" />
 
         {/* CPU 섹션 */}
         <div className="space-y-1 min-w-0">
           <div className="flex items-baseline justify-between gap-1">
-            <span className="text-[10px] font-medium text-neutral-400/90 tracking-tight">
+            <span className="text-[11px] font-medium text-[var(--text-secondary)] tracking-tight">
               CPU
             </span>
             <span
@@ -430,7 +430,7 @@ export const LocalResourceTelemetryPanel: React.FC<LocalResourceTelemetryPanelPr
           />
 
           <div
-            className="text-[10px] text-neutral-500 truncate tabular-nums"
+            className="text-[11px] text-[var(--text-muted)] truncate tabular-nums"
             title={telemetry.cpu.subLabel}
           >
             {telemetry.cpu.subLabel}

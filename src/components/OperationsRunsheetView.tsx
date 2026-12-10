@@ -418,13 +418,13 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
   ];
 
   return (
-    <div className="flex-1 flex flex-row h-full overflow-hidden select-none bg-[#0c0e14]">
+    <div className="flex-1 flex flex-row h-full overflow-hidden select-none bg-[var(--bg-canvas)]">
       {/* 좌측: 공정 런시트 · 준비 상태 보드 메인 캔버스 */}
       <div className="flex-1 flex flex-col h-full overflow-hidden min-w-0">
         {/* 1. 상단 공정 헤더 (h-10 수평 그리드 정렬) */}
-        <div className="h-10 px-4 border-b border-white/[0.06] bg-[#101218] flex items-center justify-between gap-3 shrink-0">
+        <div className="h-10 px-4 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2 text-xs min-w-0 truncate">
-            <span className="font-medium text-white tracking-tight truncate">
+            <span className="font-medium text-[var(--text-primary)] tracking-tight truncate">
               {activeProject
                 ? activeProject.name
                 : lt('전체 행사 공정 런시트', 'Operations Runsheet', '全体イベント工程ランシート')}
@@ -486,7 +486,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
         </div>
 
         {/* 2. 무박스 지표 요약 & 상태 필터 · 실시간 검색 바 */}
-        <div className="px-4 py-2.5 border-b border-white/[0.06] bg-[#0f1219] flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+        <div className="px-4 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-wrap items-center justify-between gap-2.5 shrink-0">
           <div className="flex items-center gap-1 flex-wrap">
             {filterTabs.map((tab) => {
               const active = filterKey === tab.key;
@@ -547,13 +547,13 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                   'Filter tasks, venue, checklist...',
                   '工程・場所・チェック項目で絞り込み...'
                 )}
-                className="h-7 w-44 sm:w-52 pl-8 pr-6 rounded-lg bg-[#0b0d13] border border-white/[0.08] focus:border-white/22 text-xs text-neutral-100 placeholder:text-neutral-500 outline-hidden transition-colors"
+                className="h-7 w-44 sm:w-52 pl-8 pr-6 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] focus:border-[var(--border-strong)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-hidden transition-colors"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-1.5 p-0.5 text-neutral-500 hover:text-neutral-200 cursor-pointer"
+                  className="absolute right-1.5 p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                   title={lt('필터 초기화', 'Clear filter', 'フィルターをリセット')}
                 >
                   <X className="w-3 h-3" />
@@ -566,8 +566,8 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
         {/* 3. 본문 영역: 빈 상태 / 런시트 표 / 3열 준비 보드 */}
         {sortedViewModels.length === 0 ? (
           <div className="flex-1 flex items-center justify-center p-6">
-            <div className="luxury-glass-border relative rounded-xl bg-gradient-to-b from-[#181c27]/78 via-[#11141d]/76 to-[#0c0e15]/84 backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.78),0_8px_20px_-4px_rgba(0,0,0,0.5),inset_0_1px_0_0_rgba(255,255,255,0.05)] px-6 py-5 text-center space-y-3.5 overflow-hidden">
-              <p className="text-[13px] font-medium text-neutral-100 tracking-tight">
+            <div className="luxury-glass-border luxury-popover-surface relative rounded-xl backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.78),0_8px_20px_-4px_rgba(0,0,0,0.5),inset_0_1px_0_0_rgba(255,255,255,0.05)] px-6 py-5 text-center space-y-3.5 overflow-hidden">
+              <p className="text-sm font-medium text-[var(--text-primary)] tracking-tight">
                 {emptyGuideText ||
                   lt(
                     '등록된 행사 공정 일정이 없습니다',
@@ -579,7 +579,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                 <button
                   type="button"
                   onClick={handleTriggerReverseMilestones}
-                  className="h-9 px-4 rounded-lg bg-white text-neutral-950 hover:bg-neutral-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  className="h-9 px-4 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 text-xs font-semibold inline-flex items-center gap-1.5 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Sparkles className="w-3.5 h-3.5 shrink-0" />
                   <span>{lt('D-Day 역산 공정 설계', 'Reverse-Plan D-Day', 'D-Day逆算工程設計')}</span>
@@ -630,7 +630,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
         ) : subLayout === 'table' ? (
           <div className="flex-1 overflow-y-auto">
             {/* 컬럼 헤더 */}
-            <div className="sticky top-0 z-10 h-8 px-4 bg-[#0e1118]/95 backdrop-blur-xs border-b border-white/[0.06] grid grid-cols-[28px_98px_1fr_92px] md:grid-cols-[28px_106px_1fr_168px_104px] items-center gap-3 text-[11px] text-neutral-500 font-medium">
+            <div className="sticky top-0 z-10 h-8 px-4 bg-[var(--bg-surface)]/95 backdrop-blur-xs border-b border-[var(--border-subtle)] grid grid-cols-[28px_98px_1fr_92px] md:grid-cols-[28px_106px_1fr_168px_104px] items-center gap-3 text-[11px] text-[var(--text-muted)] font-medium">
               <span className="sr-only">{t('common.completed', '완료')}</span>
               <span>{t('calendar.time', '시간')}</span>
               <span>{lt('공정 · 분류 · 프로젝트', 'Task · Category · Project', '工程・分類・プロジェクト')}</span>
@@ -642,9 +642,9 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
               const isTodayGroup = group.date === todayStr;
               const ddayTag = formatSignedDday(group.date, todayStr);
               return (
-                <section key={group.date} className="border-b border-white/[0.05]">
+                <section key={group.date} className="border-b border-[var(--border-subtle)]">
                   {/* 일자 섹션 구분선 */}
-                  <div className="h-8 px-4 bg-[#11141d] border-b border-white/[0.045] flex items-center justify-between gap-2 text-xs">
+                  <div className="h-8 px-4 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-2 font-mono tabular-nums min-w-0">
                       <button
                         type="button"
@@ -692,7 +692,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                         <div
                           key={ev.id}
                           onClick={() => handleRowSelect(vm)}
-                          className={`min-h-[42px] px-4 py-2 grid grid-cols-[28px_98px_1fr_92px] md:grid-cols-[28px_106px_1fr_168px_104px] items-center gap-3 transition-colors cursor-pointer ${
+                          className={`min-h-10 px-4 py-2 grid grid-cols-[28px_98px_1fr_92px] md:grid-cols-[28px_106px_1fr_168px_104px] items-center gap-3 transition-colors cursor-pointer ${
                             isSelected
                               ? 'bg-white/[0.075]'
                               : 'hover:bg-white/[0.03]'
@@ -831,14 +831,14 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
             {boardColumns.map((col) => (
               <div
                 key={col.id}
-                className="rounded-xl bg-[#10131b] border border-white/[0.06] flex flex-col overflow-hidden min-h-[240px]"
+                className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex flex-col overflow-hidden min-h-[240px]"
               >
-                <div className="px-3.5 py-2.5 border-b border-white/[0.06] bg-[#121620] flex items-center justify-between gap-2">
+                <div className="px-3.5 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <h3 className={`text-xs font-semibold truncate ${col.accentClass}`}>
                       {col.title}
                     </h3>
-                    <p className="text-[10.5px] text-neutral-500 font-mono tabular-nums">
+                    <p className="text-[11px] text-[var(--text-muted)] font-mono tabular-nums">
                       {col.subtitle}
                     </p>
                   </div>
@@ -898,7 +898,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                             </div>
                           </div>
 
-                          <div className="pl-5.5 flex items-center gap-1.5 text-[10.5px] text-neutral-400 font-mono tabular-nums flex-wrap">
+                          <div className="pl-5.5 flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] font-mono tabular-nums flex-wrap">
                             <span>{vm.timing.localDate.slice(5)}</span>
                             <span aria-hidden="true" className="text-neutral-600">
                               ·
@@ -972,7 +972,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg bg-[#12151e] border border-white/[0.10] rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh]"
+            className="w-full max-w-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh]"
           >
             <div
               aria-hidden="true"
@@ -1002,7 +1002,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
               }}
               onClose={() => onSelectEvent(null)}
             />
-            <div className="p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3 bg-[#0f121a] border-t border-white/[0.07] flex items-center justify-end gap-2 shrink-0">
+            <div className="p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3 bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] flex items-center justify-end gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => onSelectEvent(null)}

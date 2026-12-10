@@ -254,10 +254,10 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg bg-[#14161f] border border-white/10 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+      <div className="relative w-full max-w-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl shadow-2xl overflow-hidden flex flex-col">
         {/* 헤더 */}
-        <div className="px-4 py-3 border-b border-white/[0.08] flex items-center justify-between bg-[#171a24]">
-          <div className="flex items-center gap-2 text-white font-semibold text-sm">
+        <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-elevated)]">
+          <div className="flex items-center gap-2 text-[var(--text-primary)] font-semibold text-sm">
             <Camera className="w-4 h-4 text-indigo-400" />
             <span>{lt('사진 촬영 및 문서 판독', 'Camera Capture & Document Scan', '写真撮影・文書スキャン')}</span>
             <HelpTooltip
@@ -348,7 +348,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
         />
 
         {/* 하단 컨트롤 바 */}
-        <div className="p-3.5 bg-[#171a24] border-t border-white/[0.08] flex items-center justify-between gap-2">
+        <div className="p-3.5 bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
           {capturedPreview ? (
             <>
               <button

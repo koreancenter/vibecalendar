@@ -113,11 +113,11 @@ export const TimeZoneControl: React.FC<TimeZoneControlProps> = ({
           label={`${viewerCityName} · ${viewerMeta.shortCode}`}
           shortcut={viewerClock.utcOffsetLabel}
         >
-          <div className="h-7 px-2 flex items-center gap-1.5 text-xs text-neutral-300 select-none whitespace-nowrap">
-            <span className="text-[11.5px] text-neutral-300 tracking-tight">
+          <div className="h-7 px-2 flex items-center gap-1.5 text-xs text-[var(--text-secondary)] select-none whitespace-nowrap">
+            <span className="text-xs text-[var(--text-secondary)] tracking-tight">
               {viewerCityName}
             </span>
-            <span className="font-mono tabular-nums text-xs text-neutral-100 font-medium">
+            <span className="font-mono tabular-nums text-xs text-[var(--text-primary)] font-medium">
               {viewerClock.time24}
             </span>
           </div>
@@ -140,21 +140,21 @@ export const TimeZoneControl: React.FC<TimeZoneControlProps> = ({
               : 'text-neutral-300 hover:text-white hover:bg-white/[0.05]'
           }`}
         >
-          <span className="text-[11.5px] text-neutral-300 group-hover/tz:text-white tracking-tight transition-colors">
+          <span className="text-xs text-[var(--text-secondary)] group-hover/tz:text-[var(--text-primary)] tracking-tight transition-colors">
             {viewerCityName}
           </span>
-          <span className="font-mono tabular-nums text-xs text-white font-medium transition-colors">
+          <span className="font-mono tabular-nums text-xs text-[var(--text-primary)] font-medium transition-colors">
             {viewerClock.time24}
           </span>
           {secondaryMeta && secondaryClock && (
             <>
-              <span aria-hidden="true" className="text-neutral-500">
+              <span aria-hidden="true" className="text-[var(--text-muted)]">
                 ·
               </span>
-              <span className="text-[11.5px] text-sky-300 tracking-tight">
+              <span className="text-xs text-sky-400 tracking-tight">
                 {secondaryCityName}
               </span>
-              <span className="font-mono tabular-nums text-xs text-sky-200 font-medium">
+              <span className="font-mono tabular-nums text-xs text-sky-300 font-medium">
                 {secondaryClock.time24}
               </span>
             </>
@@ -163,7 +163,7 @@ export const TimeZoneControl: React.FC<TimeZoneControlProps> = ({
       </TopBarTooltip>
 
       {isOpen && (
-        <div className="luxury-glass-border absolute right-0 top-full mt-2 w-80 rounded-xl bg-gradient-to-b from-[#181c27]/82 via-[#11141d]/80 to-[#0c0e15]/88 backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.78),0_8px_20px_-4px_rgba(0,0,0,0.5),inset_0_1px_0_0_rgba(255,255,255,0.05)] p-3.5 text-neutral-100 z-[95] overflow-hidden">
+        <div className="luxury-glass-border luxury-popover-surface absolute right-0 top-full mt-2 w-80 rounded-xl backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.78),0_8px_20px_-4px_rgba(0,0,0,0.5),inset_0_1px_0_0_rgba(255,255,255,0.05)] p-3.5 text-[var(--text-primary)] z-[95] overflow-hidden">
           {/* 현재 기준 · 보조 시각 요약 */}
           <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/[0.06]">
             <div className="min-w-0">
