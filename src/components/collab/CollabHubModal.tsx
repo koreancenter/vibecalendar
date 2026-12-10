@@ -309,7 +309,7 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="luxury-glass-border luxury-popover-surface relative w-full max-w-2xl h-[580px] max-h-[90vh] rounded-2xl backdrop-blur-xl shadow-[0_28px_72px_-16px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden text-[var(--text-primary)]"
+        className="luxury-glass-border luxury-popover-surface relative w-full max-w-2xl h-[580px] max-h-[90dvh] rounded-2xl backdrop-blur-xl shadow-[0_28px_72px_-16px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden text-[var(--text-primary)]"
       >
         {/* 헤더 */}
         <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-4 shrink-0">
@@ -1015,7 +1015,7 @@ export const CollabHubModal: React.FC<CollabHubModalProps> = ({
         </div>
 
         {/* 푸터 */}
-        <div className="px-6 py-3 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 flex items-center justify-between text-[11px] text-[var(--text-muted)] shrink-0">
+        <div className="px-6 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 flex items-center justify-between text-[11px] text-[var(--text-muted)] shrink-0">
           <span>
             {lt(
               '단축키 R로 언제든 라이브 협업 허브를 열 수 있습니다.',

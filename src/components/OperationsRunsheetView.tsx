@@ -458,7 +458,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                 aria-label={lt('런시트 표', 'Table View', 'テーブル表示')}
                 title={lt('런시트 표', 'Table View', 'テーブル表示')}
                 onClick={() => setSubLayout('table')}
-                className={`w-7 h-6 rounded-md inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                className={`h-8 w-8 sm:w-7 sm:h-6 rounded-md inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
                   subLayout === 'table'
                     ? 'bg-white/[0.11] text-white'
                     : 'text-neutral-300 hover:text-white'
@@ -473,7 +473,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                 aria-label={lt('준비 보드', 'Readiness Board', '準備ボード')}
                 title={lt('준비 보드', 'Readiness Board', '準備ボード')}
                 onClick={() => setSubLayout('board')}
-                className={`w-7 h-6 rounded-md inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                className={`h-8 w-8 sm:w-7 sm:h-6 rounded-md inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
                   subLayout === 'board'
                     ? 'bg-white/[0.11] text-white'
                     : 'text-neutral-300 hover:text-white'
@@ -553,7 +553,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-1.5 p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                  className="absolute right-0.5 sm:right-1.5 min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-0.5 inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                   title={lt('필터 초기화', 'Clear filter', 'フィルターをリセット')}
                 >
                   <X className="w-3 h-3" />
@@ -972,7 +972,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh]"
+            className="w-full max-w-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88dvh]"
           >
             <div
               aria-hidden="true"

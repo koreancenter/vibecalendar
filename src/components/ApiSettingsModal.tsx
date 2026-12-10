@@ -335,7 +335,7 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
+            className="h-8 w-8 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
             aria-label={lt('닫기', 'Close', '閉じる')}
           >
             <X className="w-4 h-4" />
@@ -418,7 +418,7 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
                     setErrorBanner(null);
                     inputRef.current?.focus();
                   }}
-                  className="p-1 rounded-md text-neutral-500 hover:text-neutral-200 transition-colors cursor-pointer shrink-0"
+                  className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1 rounded-md inline-flex items-center justify-center text-neutral-500 hover:text-neutral-200 transition-colors cursor-pointer shrink-0"
                   title={lt('입력 지우기', 'Clear input', '入力をクリア')}
                 >
                   <X className="w-3.5 h-3.5" />
@@ -428,7 +428,7 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowPlainKey((prev) => !prev)}
-                className="p-1 -mr-1 rounded-md text-neutral-500 hover:text-neutral-200 transition-colors cursor-pointer shrink-0"
+                className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1 -mr-1 rounded-md inline-flex items-center justify-center text-neutral-500 hover:text-neutral-200 transition-colors cursor-pointer shrink-0"
                 title={showPlainKey ? lt('키 숨기기', 'Hide key', 'キーを隠す') : lt('키 표시', 'Show key', 'キーを表示')}
               >
                 {showPlainKey ? (
@@ -476,7 +476,7 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
         </div>
 
         {/* 하단 액션 바 */}
-        <div className="px-5 py-3.5 border-t border-white/[0.06] bg-black/20 flex items-center justify-between gap-2">
+        <div className="px-5 py-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:pb-3.5 border-t border-white/[0.06] bg-black/20 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => void handleTestConnectivity()}

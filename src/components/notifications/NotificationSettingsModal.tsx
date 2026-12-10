@@ -323,7 +323,7 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="luxury-glass-border luxury-popover-surface relative w-full max-w-2xl h-[580px] max-h-[90vh] rounded-2xl border border-[var(--border-subtle)] backdrop-blur-xl shadow-[0_28px_72px_-16px_rgba(0,0,0,0.45)] flex flex-col overflow-hidden text-[var(--text-primary)]"
+        className="luxury-glass-border luxury-popover-surface relative w-full max-w-2xl h-[580px] max-h-[90dvh] rounded-2xl border border-[var(--border-subtle)] backdrop-blur-xl shadow-[0_28px_72px_-16px_rgba(0,0,0,0.45)] flex flex-col overflow-hidden text-[var(--text-primary)]"
       >
         {/* 상단 헤더 */}
         <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-4 shrink-0">
@@ -903,7 +903,7 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
         </div>
 
         {/* 하단 푸터 */}
-        <div className="px-6 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-6 py-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:pb-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 flex items-center justify-between gap-3 shrink-0">
           <span className="text-[11px] text-[var(--text-muted)]">
             {lt('단축키 B로 언제든 알림 엔진 설정을 열 수 있습니다.', 'Press B anytime to open Alert Engine settings.', 'ショートカットキー B でいつでも通知エンジン設定を開けます。')}
           </span>

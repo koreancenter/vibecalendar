@@ -24,7 +24,7 @@ class RootErrorBoundary extends Component<{children: ReactNode}, RootErrorBounda
   render() {
     if (this.state.error) {
       return (
-        <div className="min-h-screen w-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex items-center justify-center p-6 font-sans">
+        <div className="min-h-dvh w-full bg-[var(--bg-canvas)] text-[var(--text-primary)] flex items-center justify-center p-6 font-sans">
           <div className="w-full max-w-md rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 space-y-4">
             <h1 className="text-sm font-semibold text-[var(--text-primary)]">
               {pickLocaleText(

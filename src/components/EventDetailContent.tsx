@@ -697,7 +697,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
               type="button"
               onClick={() => setIsHistoryExpanded((prev) => !prev)}
               aria-expanded={isHistoryExpanded}
-              className={`relative p-1.5 rounded-lg transition-colors cursor-pointer ${
+              className={`relative min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer ${
                 isHistoryExpanded
                   ? 'bg-white/[0.10] text-white'
                   : restorableEntriesCount > 0
@@ -727,7 +727,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
             <button
               type="button"
               onClick={() => onShare(event)}
-              className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
+              className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
               title={lt('브리핑 패스 공유', 'Share Briefing Pass', 'ブリーフィングパスを共有')}
             >
               <Share2 className="w-4 h-4" />
@@ -736,7 +736,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
           <button
             type="button"
             onClick={handleDownloadSingleIcs}
-            className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
+            className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
             title={lt('ICS 파일 다운로드', 'Download ICS file', 'ICSファイルをダウンロード')}
           >
             <Download className="w-4 h-4" />
@@ -745,7 +745,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
             <button
               type="button"
               onClick={() => onDelete(event.id)}
-              className="p-1.5 rounded-lg text-neutral-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+              className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
               title={lt('일정 삭제', 'Delete event', '予定を削除')}
             >
               <Trash2 className="w-4 h-4" />
@@ -754,7 +754,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
+            className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
             title={lt('닫기', 'Close', '閉じる')}
           >
             <X className="w-4 h-4" />
@@ -1478,7 +1478,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                         <button
                           type="button"
                           onClick={() => handleCommitCheckEdit(item.id)}
-                          className="p-1 rounded text-emerald-400 hover:bg-white/[0.07] cursor-pointer shrink-0"
+                          className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1 rounded inline-flex items-center justify-center text-emerald-400 hover:bg-white/[0.07] cursor-pointer shrink-0"
                           title={lt('저장', 'Save', '保存')}
                         >
                           <Check className="w-3.5 h-3.5" />
@@ -1514,7 +1514,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                                   setEditingCheckId(item.id);
                                   setEditingCheckText(item.text);
                                 }}
-                                className="p-1 rounded text-neutral-400 hover:text-white hover:bg-white/[0.06] cursor-pointer"
+                                className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1 rounded inline-flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.06] cursor-pointer"
                                 title={lt('항목 수정', 'Edit item', '項目を編集')}
                               >
                                 <Pencil className="w-3 h-3" />
@@ -1524,7 +1524,7 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
                               <button
                                 type="button"
                                 onClick={() => effectiveDeleteChecklistItem(event.id, item.id)}
-                                className="p-1 rounded text-neutral-400 hover:text-rose-300 hover:bg-rose-500/10 cursor-pointer"
+                                className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1 rounded inline-flex items-center justify-center text-neutral-400 hover:text-rose-300 hover:bg-rose-500/10 cursor-pointer"
                                 title={lt('항목 삭제', 'Delete item', '項目を削除')}
                               >
                                 <X className="w-3 h-3" />

@@ -202,7 +202,7 @@ export const TimeZoneControl: React.FC<TimeZoneControlProps> = ({
                   type="button"
                   onClick={onSwapTimeZones}
                   title={lt('기준 시간대와 보조 시간대 맞바꾸기', 'Swap primary and secondary time zones', '基準時間帯と補助時間帯を入れ替える')}
-                  className="h-7 w-7 rounded-md flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.07] transition-colors cursor-pointer"
+                  className="h-8 w-8 sm:h-7 sm:w-7 rounded-md flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.07] transition-colors cursor-pointer"
                 >
                   <ArrowLeftRight className="w-3.5 h-3.5" />
                 </button>
@@ -212,7 +212,7 @@ export const TimeZoneControl: React.FC<TimeZoneControlProps> = ({
                   type="button"
                   onClick={onResetPrimaryToSystem}
                   title={lt('기기 자동 감지 시간대로 복원', 'Reset to device automatic time zone', '端末の自動検出時間帯に戻す')}
-                  className="h-7 w-7 rounded-md flex items-center justify-center text-amber-300/80 hover:text-amber-200 hover:bg-white/[0.07] transition-colors cursor-pointer"
+                  className="h-8 w-8 sm:h-7 sm:w-7 rounded-md flex items-center justify-center text-amber-300/80 hover:text-amber-200 hover:bg-white/[0.07] transition-colors cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>

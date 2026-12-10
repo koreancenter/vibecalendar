@@ -216,7 +216,7 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="luxury-glass-border luxury-popover-surface w-full max-w-3xl h-[470px] max-h-[88vh] flex flex-col rounded-2xl backdrop-blur-xl border border-[var(--border-subtle)] shadow-[0_28px_72px_-16px_rgba(0,0,0,0.45)] text-[var(--text-primary)] overflow-hidden select-none"
+        className="luxury-glass-border luxury-popover-surface w-full max-w-3xl h-[470px] max-h-[88dvh] flex flex-col rounded-2xl backdrop-blur-xl border border-[var(--border-subtle)] shadow-[0_28px_72px_-16px_rgba(0,0,0,0.45)] text-[var(--text-primary)] overflow-hidden select-none"
       >
         {/* Top Header */}
         <div className="px-5 sm:px-6 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-4 shrink-0">
@@ -664,7 +664,7 @@ export const ExternalSyncHubModal: React.FC<ExternalSyncHubModalProps> = ({
                                 type="button"
                                 onClick={() => setDisconnectConfirmId(acc.id)}
                                 aria-label={lt('계정 연결 해제', 'Disconnect account', 'アカウント連携を解除')}
-                                className="h-7 w-7 rounded-md flex items-center justify-center text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                                className="h-8 w-8 sm:h-7 sm:w-7 rounded-md flex items-center justify-center text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>

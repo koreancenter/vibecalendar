@@ -587,7 +587,7 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
             <button
               type="button"
               onClick={handleResetView}
-              className="w-7 h-7 rounded-md bg-[var(--bg-surface)]/90 hover:bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center shadow-md transition-colors cursor-pointer"
+              className="w-8 h-8 sm:w-7 sm:h-7 rounded-md bg-[var(--bg-surface)]/90 hover:bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center shadow-md transition-colors cursor-pointer"
               title={lt('핀 중심으로 화면 정렬', 'Center on pin', 'ピンを中心に揃える')}
               aria-label={lt('핀 중심으로 화면 정렬', 'Center on pin', 'ピンを中心に揃える')}
             >
@@ -600,7 +600,7 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
               type="button"
               onClick={() => setZoom((z) => Math.min(18, z + 1))}
               disabled={zoom >= 18}
-              className="w-7 h-6 hover:bg-[var(--bg-hover)] disabled:opacity-35 text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
+              className="w-8 h-8 sm:w-7 sm:h-6 hover:bg-[var(--bg-hover)] disabled:opacity-35 text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
               title={lt('지도 확대', 'Zoom in', '拡大')}
               aria-label={lt('지도 확대', 'Zoom in', '拡大')}
             >
@@ -610,7 +610,7 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
               type="button"
               onClick={() => setZoom((z) => Math.max(14, z - 1))}
               disabled={zoom <= 14}
-              className="w-7 h-6 hover:bg-[var(--bg-hover)] disabled:opacity-35 text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
+              className="w-8 h-8 sm:w-7 sm:h-6 hover:bg-[var(--bg-hover)] disabled:opacity-35 text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
               title={lt('지도 축소', 'Zoom out', '縮小')}
               aria-label={lt('지도 축소', 'Zoom out', '縮小')}
             >
@@ -722,7 +722,7 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
                       <button
                         type="button"
                         onClick={() => handleCopyPhone(event.locationPhone!, 'landline')}
-                        className="p-1 text-neutral-300 hover:text-white transition-colors cursor-pointer shrink-0"
+                        className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1 inline-flex items-center justify-center text-neutral-300 hover:text-white transition-colors cursor-pointer shrink-0"
                         title={lt('대표 유선 번호 복사', 'Copy main number', '代表番号をコピー')}
                       >
                         {copiedPhoneType === 'landline' ? (
@@ -758,7 +758,7 @@ export const LocationPinPreviewCard: React.FC<LocationPinPreviewCardProps> = ({
                       <button
                         type="button"
                         onClick={() => handleCopyPhone(event.locationMobilePhone!, 'mobile')}
-                        className="p-1 text-neutral-300 hover:text-white transition-colors cursor-pointer shrink-0"
+                        className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1 inline-flex items-center justify-center text-neutral-300 hover:text-white transition-colors cursor-pointer shrink-0"
                         title={lt('휴대전화 번호 복사', 'Copy mobile number', '携帯番号をコピー')}
                       >
                         {copiedPhoneType === 'mobile' ? (

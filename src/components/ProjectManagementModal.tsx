@@ -158,7 +158,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
           e.stopPropagation();
           setActiveStatusMenuId(null);
         }}
-        className="w-full max-w-3xl h-[560px] max-h-[90vh] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-2xl shadow-2xl overflow-hidden flex flex-col"
+        className="w-full max-w-3xl h-[560px] max-h-[90dvh] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-2xl shadow-2xl overflow-hidden flex flex-col"
       >
         {/* 1. 상단 헤더 */}
         <div className="h-14 px-6 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-surface)] shrink-0">
@@ -201,7 +201,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
             <button
               type="button"
               onClick={() => setViewType('list')}
-              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+              className={`min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer ${
                 viewType === 'list'
                   ? 'text-white bg-white/[0.08]'
                   : 'text-neutral-400 hover:text-white hover:bg-white/[0.04]'
@@ -213,7 +213,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
             <button
               type="button"
               onClick={() => setViewType('timeline')}
-              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+              className={`min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer ${
                 viewType === 'timeline'
                   ? 'text-white bg-white/[0.08]'
                   : 'text-neutral-400 hover:text-white hover:bg-white/[0.04]'
@@ -231,7 +231,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                 onClose();
                 onOpenCreateModal();
               }}
-              className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+              className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
               title={lt('새 프로젝트 등록', 'Create New Project', '新規プロジェクト登録')}
             >
               <Plus className="w-4 h-4 text-indigo-400" />
@@ -405,7 +405,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                             onSelectProject(isCurrentFiltered ? 'all' : proj.id);
                             onClose();
                           }}
-                          className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                          className={`min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer ${
                             isCurrentFiltered
                               ? 'text-indigo-300 bg-white/[0.08]'
                               : 'text-neutral-400 hover:text-white hover:bg-white/[0.06]'
@@ -426,7 +426,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                               onClose();
                               onShareProject(proj);
                             }}
-                            className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+                            className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
                             title={lt('프로젝트 일정표 브리핑 패스 공유', 'Share project briefing pass', 'プロジェクト予定ブリーフィングパスを共有')}
                           >
                             <Share2 className="w-3.5 h-3.5" />
@@ -439,7 +439,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                             onClose();
                             onEditProject(proj);
                           }}
-                          className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+                          className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
                           title={lt('프로젝트 수정', 'Edit project', 'プロジェクトを編集')}
                         >
                           <Edit2 className="w-3.5 h-3.5" />
@@ -448,7 +448,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                         <button
                           type="button"
                           onClick={() => onRequestDeleteProject(proj)}
-                          className="p-1.5 rounded-lg text-neutral-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                          className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 rounded-lg inline-flex items-center justify-center text-neutral-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
                           title={lt('프로젝트 삭제', 'Delete project', 'プロジェクトを削除')}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -529,7 +529,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                                 onClose();
                                 onShareProject(proj);
                               }}
-                              className="p-1 rounded-md text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+                              className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1 rounded-md inline-flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
                               title={lt('프로젝트 일정표 브리핑 패스 공유', 'Share project briefing pass', 'プロジェクト予定ブリーフィングパスを共有')}
                             >
                               <Share2 className="w-3 h-3" />
@@ -542,7 +542,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                               onSelectProject(isCurrentFiltered ? 'all' : proj.id);
                               onClose();
                             }}
-                            className={`p-1 rounded-md transition-colors cursor-pointer ${
+                            className={`min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1 rounded-md inline-flex items-center justify-center transition-colors cursor-pointer ${
                               isCurrentFiltered
                                 ? 'text-indigo-300 bg-white/[0.08]'
                                 : 'text-neutral-400 hover:text-white hover:bg-white/[0.06]'
@@ -590,7 +590,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
         </div>
 
         {/* 3. 하단 바 */}
-        <div className="h-11 px-6 border-t border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-surface)] text-xs shrink-0">
+        <div className="min-h-11 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:py-0 sm:h-11 sm:pb-0 px-6 border-t border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-surface)] text-xs shrink-0">
           <div className="text-[11px] text-neutral-400 flex items-center gap-2">
             <span className="text-neutral-500">{lt('포커스:', 'Focus:', 'フォーカス:')}</span>
             <span className="font-medium text-white font-mono tabular-nums">
@@ -611,7 +611,7 @@ export const ProjectManagementModal: React.FC<ProjectManagementModalProps> = ({
                   setOnlySelectedInTimeline(false);
                   onSelectProject('all');
                 }}
-                className="p-1 rounded text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer ml-1"
+                className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1 rounded inline-flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer ml-1"
                 title={lt('전체 보기로 복귀', 'Reset to all projects', '全表示に戻る')}
               >
                 <RotateCcw className="w-3 h-3" />

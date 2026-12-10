@@ -75,7 +75,7 @@ export const AttachmentPreviewModal: React.FC<AttachmentPreviewModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[86vh]"
+        className="w-full max-w-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[86dvh]"
       >
         {/* 상단 헤더 */}
         <div className="px-5 py-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between gap-4 shrink-0">
@@ -96,7 +96,7 @@ export const AttachmentPreviewModal: React.FC<AttachmentPreviewModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
+            className="h-8 w-8 sm:h-7 sm:w-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
             title={lt('닫기 (Esc)', 'Close (Esc)', '閉じる (Esc)')}
           >
             <X className="w-4 h-4" />
@@ -111,7 +111,7 @@ export const AttachmentPreviewModal: React.FC<AttachmentPreviewModalProps> = ({
                 src={attachment.previewUrl}
                 alt={attachment.name}
                 referrerPolicy="no-referrer"
-                className="max-h-[62vh] w-auto object-contain rounded-lg"
+                className="max-h-[62dvh] w-auto object-contain rounded-lg"
               />
             </div>
           ) : attachment.kind === 'audio' && attachment.previewUrl ? (
@@ -129,7 +129,7 @@ export const AttachmentPreviewModal: React.FC<AttachmentPreviewModalProps> = ({
               <audio controls src={attachment.previewUrl} className="w-full max-w-md" />
             </div>
           ) : attachment.textContent ? (
-            <pre className="w-full text-xs text-[var(--text-primary)] font-mono leading-relaxed whitespace-pre-wrap break-words bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-4 max-h-[58vh] overflow-y-auto select-text">
+            <pre className="w-full text-xs text-[var(--text-primary)] font-mono leading-relaxed whitespace-pre-wrap break-words bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-4 max-h-[58dvh] overflow-y-auto select-text">
               {attachment.textContent}
             </pre>
           ) : (
@@ -269,7 +269,7 @@ export const DirectPasteSnippetModal: React.FC<DirectPasteSnippetModalProps> = (
           />
         </div>
 
-        <div className="px-5 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-end gap-2">
+        <div className="px-5 py-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:pb-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={onClose}

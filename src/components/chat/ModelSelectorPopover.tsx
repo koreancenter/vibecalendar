@@ -550,7 +550,7 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
                       <button
                         type="button"
                         onClick={() => void handleClearCloudKey()}
-                        className="p-0.5 rounded text-neutral-500 hover:text-neutral-200 transition-colors cursor-pointer shrink-0"
+                        className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-0.5 rounded inline-flex items-center justify-center text-neutral-500 hover:text-neutral-200 transition-colors cursor-pointer shrink-0"
                         title={lt('API Key 지우기', 'Clear API Key', 'APIキーを消去')}
                       >
                         <X className="w-3 h-3" />
@@ -652,7 +652,7 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
                       type="button"
                       onClick={() => void syncOllamaModels(ollamaUrlInput)}
                       disabled={isLoadingOllama}
-                      className="p-1 -mr-1 rounded-md text-neutral-400 hover:text-white transition-colors cursor-pointer shrink-0"
+                      className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1 -mr-1 rounded-md inline-flex items-center justify-center text-neutral-400 hover:text-white transition-colors cursor-pointer shrink-0"
                       title={lt(
                         '로컬 모델 새로고침 (5초 타임아웃 · CORS 차단 시 프록시 자동 우회)',
                         'Refresh local models (5s timeout · auto-proxy on CORS block)',

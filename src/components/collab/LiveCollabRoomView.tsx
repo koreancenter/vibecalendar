@@ -336,8 +336,8 @@ export const LiveCollabRoomView: React.FC<LiveCollabRoomViewProps> = ({
       onClick={(e) => e.stopPropagation()}
       className={
         mode === 'standalone'
-          ? 'min-h-screen w-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col font-sans antialiased'
-          : 'luxury-glass-border luxury-popover-surface relative w-full max-w-5xl h-[86vh] rounded-2xl backdrop-blur-xl shadow-[0_32px_80px_-16px_rgba(0,0,0,0.88)] flex flex-col overflow-hidden text-[var(--text-primary)]'
+          ? 'min-h-dvh w-full bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col font-sans antialiased'
+          : 'luxury-glass-border luxury-popover-surface relative w-full max-w-5xl h-[86dvh] rounded-2xl backdrop-blur-xl shadow-[0_32px_80px_-16px_rgba(0,0,0,0.88)] flex flex-col overflow-hidden text-[var(--text-primary)]'
       }
     >
       {/* 상단 협업 컨트롤 바 */}
@@ -1191,7 +1191,7 @@ export const LiveCollabRoomView: React.FC<LiveCollabRoomViewProps> = ({
                 void postComment(commentInput);
                 setCommentInput('');
               }}
-              className="p-3 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center gap-2 shrink-0"
+              className="p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center gap-2 shrink-0"
             >
               <input
                 type="text"

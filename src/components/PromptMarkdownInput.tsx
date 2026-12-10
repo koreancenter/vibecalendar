@@ -412,7 +412,7 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
                         e.stopPropagation();
                         onExpandAttachmentToText(item);
                       }}
-                      className="p-1 rounded-md text-neutral-500 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                      className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1 rounded-md inline-flex items-center justify-center text-neutral-500 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
                       title={lt(
                         '입력창 본문으로 펼치기',
                         'Expand into prompt input',
@@ -430,7 +430,7 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
                         e.stopPropagation();
                         onRemoveAttachment(item.id);
                       }}
-                      className="p-1 rounded-md text-neutral-500 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                      className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1 rounded-md inline-flex items-center justify-center text-neutral-500 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
                       title={lt('첨부 제거', 'Remove attachment', '添付を削除')}
                     >
                       <X className="w-3 h-3" />
@@ -488,7 +488,7 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
                 type="button"
                 disabled={disabled || isProcessingFiles}
                 onClick={() => setIsMenuOpen((prev) => !prev)}
-                className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0 ${
+                className={`h-8 w-8 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0 ${
                   isMenuOpen
                     ? 'bg-white/[0.09] text-white'
                     : isListening
@@ -624,7 +624,7 @@ export const PromptMarkdownInput = forwardRef<PromptMarkdownInputRef, PromptMark
             type="button"
             onClick={() => onSend((textareaRef.current?.value ?? externalText).trim())}
             disabled={!canSend}
-            className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all duration-150 cursor-pointer shrink-0 ${
+            className={`h-8 w-8 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center transition-all duration-150 cursor-pointer shrink-0 ${
               canSend
                 ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 shadow-xs'
                 : 'bg-[var(--bg-hover)] text-neutral-400 cursor-not-allowed'

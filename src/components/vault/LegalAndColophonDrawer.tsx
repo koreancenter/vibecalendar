@@ -76,7 +76,7 @@ export const LegalAndColophonDrawer: React.FC<LegalAndColophonDrawerProps> = ({
       onClick={onClose}
     >
       <aside
-        className="relative w-full max-w-xl h-full bg-[var(--bg-surface)] border-l border-[var(--border-subtle)] flex flex-col text-[var(--text-primary)] select-text"
+        className="relative w-full max-w-xl h-dvh bg-[var(--bg-surface)] border-l border-[var(--border-subtle)] flex flex-col text-[var(--text-primary)] select-text"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 상단 헤더 및 무테 탭 전환 */}
@@ -557,7 +557,7 @@ export const LegalAndColophonDrawer: React.FC<LegalAndColophonDrawerProps> = ({
         </div>
 
         {/* 하단 고정 바 */}
-        <div className="px-6 sm:px-8 py-4 border-t border-[var(--border-subtle)] flex items-center justify-between gap-4 text-xs text-[var(--text-muted)] shrink-0">
+        <div className="px-6 sm:px-8 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-4 border-t border-[var(--border-subtle)] flex items-center justify-between gap-4 text-xs text-[var(--text-muted)] shrink-0">
           <span className="truncate">
             © {CREATOR_ENTITY.copyrightYear} {CREATOR_ENTITY.fullTitle}
           </span>

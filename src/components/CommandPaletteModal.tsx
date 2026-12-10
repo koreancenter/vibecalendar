@@ -834,7 +834,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     <div
       onClick={onClose}
       onKeyDown={handleKeyDown}
-      className="fixed inset-0 z-[55] flex items-start justify-center pt-[15vh] px-4 bg-black/60 backdrop-blur-xs select-none"
+      className="fixed inset-0 z-[55] flex items-start justify-center pt-[15dvh] px-4 bg-black/60 backdrop-blur-xs select-none"
       role="dialog"
       aria-modal="true"
       aria-label={lt('통합 검색 및 명령 팔레트', 'Search and Command Palette', '検索・コマンドパレット')}
@@ -842,7 +842,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       <div
         ref={modalRef}
         onClick={(e) => e.stopPropagation()}
-        className="luxury-glass-border relative w-full max-w-[388px] bg-[var(--bg-surface)]/98 border border-[var(--border-subtle)] rounded-xl shadow-[0_24px_60px_-12px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col max-h-[min(388px,50vh)]"
+        className="luxury-glass-border relative w-full max-w-[388px] bg-[var(--bg-surface)]/98 border border-[var(--border-subtle)] rounded-xl shadow-[0_24px_60px_-12px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col max-h-[min(388px,50dvh)]"
       >
         {/* 검색 입력창 */}
         <div className="h-10 px-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center gap-2.5 shrink-0">
@@ -863,7 +863,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="no-focus-outline p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="no-focus-outline min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1 rounded inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
               title={lt('검색어 지우기', 'Clear search', '検索語をクリア')}
             >
               <X className="w-3 h-3" />

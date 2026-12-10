@@ -146,7 +146,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="luxury-glass-border luxury-popover-surface relative w-full max-w-lg backdrop-blur-xl border border-[var(--border-subtle)] rounded-2xl shadow-[0_28px_72px_-16px_rgba(0,0,0,0.85)] text-[var(--text-primary)] overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-150"
+        className="luxury-glass-border luxury-popover-surface relative w-full max-w-lg backdrop-blur-xl border border-[var(--border-subtle)] rounded-2xl shadow-[0_28px_72px_-16px_rgba(0,0,0,0.85)] text-[var(--text-primary)] overflow-hidden flex flex-col max-h-[90dvh] animate-in zoom-in-95 duration-150"
       >
         {/* 1. 모달 상단 헤더 */}
         <div className="h-14 px-6 border-b border-white/[0.06] flex items-center justify-between shrink-0">
@@ -464,7 +464,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
           </div>
 
           {/* 5. 하단 버튼 바 */}
-          <div className="pt-3.5 border-t border-[var(--border-subtle)] flex items-center justify-end gap-2.5">
+          <div className="pt-3.5 pb-[env(safe-area-inset-bottom)] sm:pb-0 border-t border-[var(--border-subtle)] flex items-center justify-end gap-2.5">
             <button
               type="button"
               onClick={onClose}

@@ -84,7 +84,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
                 aria-label={lt('설치 안내 닫기', 'Close install guide', '案内を閉じる')}
-                className="p-1 rounded-md text-neutral-400 hover:text-neutral-200 hover:bg-white/[0.06] transition-colors"
+                className="h-8 w-8 sm:h-7 sm:w-7 rounded-md flex items-center justify-center text-neutral-400 hover:text-neutral-200 hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -120,7 +120,7 @@ export const OfflineStatusBanner: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-4 left-4 z-[95] flex items-center gap-2 rounded-lg border border-amber-400/30 bg-[var(--bg-surface)]/95 px-3 py-2 text-xs text-amber-400 shadow-lg backdrop-blur-xs"
+      className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-4 left-4 max-w-[calc(100vw-2rem)] z-[95] flex items-center gap-2 rounded-lg border border-amber-400/30 bg-[var(--bg-surface)]/95 px-3 py-2 text-xs text-amber-400 shadow-lg backdrop-blur-xs"
     >
       <WifiOff className="w-3.5 h-3.5 text-amber-400 shrink-0" />
       <span className="whitespace-nowrap">

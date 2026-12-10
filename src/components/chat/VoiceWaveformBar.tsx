@@ -168,7 +168,7 @@ export const VoiceWaveformBar: React.FC<VoiceWaveformBarProps> = ({
           <button
             type="button"
             onClick={onCancel}
-            className="p-1 rounded-md text-neutral-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1 rounded-md inline-flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
             title={lt('음성 인식 취소', 'Cancel voice input', '音声入力をキャンセル')}
           >
             <X className="w-3.5 h-3.5" />

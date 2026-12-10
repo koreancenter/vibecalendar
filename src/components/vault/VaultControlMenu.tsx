@@ -182,7 +182,7 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
           onClick={() => setIsOpen((prev) => !prev)}
           aria-label={lt('로컬 볼트 및 보안 메뉴', 'Local vault and security menu', 'ローカルボールト・セキュリティメニュー')}
           aria-expanded={isOpen}
-          className={`relative h-7 w-7 rounded-lg flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--border-strong)] ${
+          className={`relative h-8 w-8 sm:h-7 sm:w-7 rounded-lg flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--border-strong)] ${
             isOpen
               ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
@@ -448,7 +448,7 @@ export const VaultControlMenu: React.FC<VaultControlMenuProps> = ({
               <button
                 type="button"
                 onClick={() => setIsPinModalOpen(false)}
-                className="h-7 w-7 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
+                className="h-8 w-8 sm:h-7 sm:w-7 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
                 aria-label={lt('닫기', 'Close', '閉じる')}
               >
                 <X className="w-4 h-4" />

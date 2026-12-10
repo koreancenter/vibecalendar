@@ -67,7 +67,7 @@ export const OutboundSyncConfirmModal: React.FC<OutboundSyncConfirmModalProps> =
             disabled={isExecuting}
             onClick={onCancel}
             aria-label={lt('닫기', 'Close', '閉じる')}
-            className="h-7 w-7 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer disabled:opacity-40"
+            className="h-8 w-8 sm:h-7 sm:w-7 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer disabled:opacity-40"
           >
             <X className="w-4 h-4" />
           </button>

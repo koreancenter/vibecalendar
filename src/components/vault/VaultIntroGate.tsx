@@ -620,7 +620,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
   const showKeypadOnMobile = mode === 'locked' || mobilePinExpanded || isResetConfirmOpen;
 
   return (
-    <div className="min-h-screen lg:h-screen w-full max-w-full overflow-x-clip lg:overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] font-sans antialiased grid grid-cols-1 lg:grid-cols-[1.32fr_1fr] lg:grid-rows-[auto_1fr_auto] select-none pb-[env(safe-area-inset-bottom)]">
+    <div className="min-h-dvh lg:h-dvh w-full max-w-full overflow-x-clip lg:overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] font-sans antialiased grid grid-cols-1 lg:grid-cols-[1.32fr_1fr] lg:grid-rows-[auto_1fr_auto] select-none pb-[env(safe-area-inset-bottom)]">
       {/* 1. 브랜드 헤더 (모바일 1번 / 데스크톱 좌측 상단) */}
       <header className="min-w-0 order-1 lg:order-none lg:col-start-1 lg:row-start-1 px-5 sm:px-10 lg:px-14 xl:px-20 pt-5 pb-3 lg:pt-8 lg:pb-2 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -829,7 +829,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                             setMobilePinExpanded(false);
                           }}
                           aria-label={lt('이전 선택으로 돌아가기', 'Back to previous options', '前の選択に戻る')}
-                          className="lg:hidden h-7 w-7 -ml-1 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer shrink-0"
+                          className="lg:hidden h-8 w-8 -ml-1 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer shrink-0"
                         >
                           <ArrowLeft className="w-4 h-4" />
                         </button>
@@ -1315,7 +1315,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                   <div
                     role="menu"
                     aria-label={lt('관련 사이트 바로가기', 'Related Sites Shortcuts', '関連サイトショートカット')}
-                    className="luxury-popover-surface absolute bottom-full mb-2 right-0 min-w-[240px] max-w-[calc(100vw-2.5rem)] max-h-[60vh] overflow-y-auto py-1.5 rounded-xl border border-[var(--border-subtle)] shadow-[0_14px_32px_rgba(0,0,0,0.4)] backdrop-blur-xl z-30"
+                    className="luxury-popover-surface absolute bottom-full mb-2 right-0 min-w-[240px] max-w-[calc(100vw-2.5rem)] max-h-[60dvh] overflow-y-auto py-1.5 rounded-xl border border-[var(--border-subtle)] shadow-[0_14px_32px_rgba(0,0,0,0.4)] backdrop-blur-xl z-30"
                   >
                     {relatedSiteLinks.map((item) => (
                       <a

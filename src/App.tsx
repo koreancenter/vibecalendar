@@ -3042,7 +3042,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
       {/* 2-2. 모바일 엄지 영역 하단 고정 네비게이션 바 (< md) */}
       <nav
         aria-label={lt('모바일 캘린더 뷰 전환 및 일정 등록', 'Mobile Calendar Navigation', 'モバイルカレンダーナビゲーション')}
-        className="md:hidden shrink-0 h-14 pb-[env(safe-area-inset-bottom)] bg-[var(--bg-surface)]/95 backdrop-blur-xl border-t border-[var(--border-subtle)] grid grid-cols-5 items-center px-1.5 z-30 select-none"
+        className="md:hidden shrink-0 min-h-14 pb-[env(safe-area-inset-bottom)] bg-[var(--bg-surface)]/95 backdrop-blur-xl border-t border-[var(--border-subtle)] grid grid-cols-5 items-center px-1.5 z-30 select-none"
       >
         <button
           type="button"
@@ -3658,13 +3658,13 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
 
       {/* 7. 하단 알림 토스트 & 실행 취소 배너 */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-[80] flex items-center gap-3 bg-[var(--bg-elevated)] text-[var(--text-primary)] text-xs px-4 py-2.5 rounded-xl border border-[var(--border-strong)] shadow-2xl backdrop-blur-md">
+        <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-6 right-4 md:right-6 max-w-[calc(100vw-2rem)] z-[80] flex items-center gap-3 bg-[var(--bg-elevated)] text-[var(--text-primary)] text-xs px-4 py-2.5 rounded-xl border border-[var(--border-strong)] shadow-2xl backdrop-blur-md">
           <span>{toastMessage}</span>
           {hasUndo && (
             <button
               type="button"
               onClick={handleExecuteUndo}
-              className="flex items-center gap-1 text-indigo-400 hover:text-indigo-300 font-semibold pl-2 border-l border-white/10 cursor-pointer"
+              className="min-h-8 sm:min-h-0 flex items-center gap-1 text-indigo-400 hover:text-indigo-300 font-semibold pl-2 border-l border-white/10 cursor-pointer shrink-0"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>{lt('실행 취소', 'Undo', '元に戻す')}</span>
@@ -3725,7 +3725,7 @@ const StandaloneCollabScreen: React.FC<StandaloneCollabScreenProps> = ({
         showToast={showToast}
       />
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-[80] flex items-center gap-3 bg-[var(--bg-elevated)] text-[var(--text-primary)] text-xs px-4 py-2.5 rounded-xl border border-[var(--border-strong)] shadow-2xl backdrop-blur-md">
+        <div className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] sm:bottom-6 right-4 sm:right-6 max-w-[calc(100vw-2rem)] z-[80] flex items-center gap-3 bg-[var(--bg-elevated)] text-[var(--text-primary)] text-xs px-4 py-2.5 rounded-xl border border-[var(--border-strong)] shadow-2xl backdrop-blur-md">
           <span>{toastMessage}</span>
         </div>
       )}
@@ -3772,7 +3772,7 @@ const StandaloneYjsSharePassScreen: React.FC<StandaloneYjsSharePassScreenProps> 
         showToast={showToast}
       />
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-[80] flex items-center gap-3 bg-[var(--bg-elevated)] text-[var(--text-primary)] text-xs px-4 py-2.5 rounded-xl border border-[var(--border-strong)] shadow-2xl backdrop-blur-md">
+        <div className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] sm:bottom-6 right-4 sm:right-6 max-w-[calc(100vw-2rem)] z-[80] flex items-center gap-3 bg-[var(--bg-elevated)] text-[var(--text-primary)] text-xs px-4 py-2.5 rounded-xl border border-[var(--border-strong)] shadow-2xl backdrop-blur-md">
           <span>{toastMessage}</span>
         </div>
       )}
@@ -4394,7 +4394,7 @@ export default function App() {
 
   if (isDecodingShareUrl) {
     return (
-      <div className="h-screen w-screen bg-[var(--bg-canvas)] text-[var(--text-secondary)] flex items-center justify-center text-xs font-sans">
+      <div className="h-dvh w-full bg-[var(--bg-canvas)] text-[var(--text-secondary)] flex items-center justify-center text-xs font-sans">
         {lt('브리핑 패스를 불러오는 중...', 'Loading briefing pass...', 'ブリーフィングパスを読み込み中...')}
       </div>
     );
@@ -4404,7 +4404,7 @@ export default function App() {
     return (
       <React.Suspense
         fallback={
-          <div className="h-screen w-screen bg-[var(--bg-canvas)] text-[var(--text-secondary)] flex items-center justify-center text-xs font-sans">
+          <div className="h-dvh w-full bg-[var(--bg-canvas)] text-[var(--text-secondary)] flex items-center justify-center text-xs font-sans">
             {lt('워크스페이스를 불러오는 중...', 'Loading workspace...', 'ワークスペースを読み込み中...')}
           </div>
         }
@@ -4423,7 +4423,7 @@ export default function App() {
     return (
       <React.Suspense
         fallback={
-          <div className="h-screen w-screen bg-[var(--bg-canvas)] text-[var(--text-secondary)] flex items-center justify-center text-xs font-sans">
+          <div className="h-dvh w-full bg-[var(--bg-canvas)] text-[var(--text-secondary)] flex items-center justify-center text-xs font-sans">
             {lt('협업 룸을 불러오는 중...', 'Loading collab room...', 'コラボルームを読み込み中...')}
           </div>
         }
@@ -4443,7 +4443,7 @@ export default function App() {
     return (
       <React.Suspense
         fallback={
-          <div className="h-screen w-screen bg-[var(--bg-canvas)] text-[var(--text-secondary)] flex items-center justify-center text-xs font-sans">
+          <div className="h-dvh w-full bg-[var(--bg-canvas)] text-[var(--text-secondary)] flex items-center justify-center text-xs font-sans">
             {lt('브리핑 패스 불러오는 중...', 'Loading briefing pass...', 'ブリーフィングパスを読み込み中...')}
           </div>
         }

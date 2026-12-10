@@ -410,8 +410,8 @@ export const SharePassCollaborativeWorkspace: React.FC<
     : 'bg-[var(--bg-canvas)] text-[var(--text-primary)]';
 
   const modalShellClass = isEditorial
-    ? 'relative w-full max-w-6xl h-[88vh] rounded-2xl border border-slate-300 bg-slate-50 text-slate-900 shadow-2xl flex flex-col overflow-hidden'
-    : 'luxury-glass-border luxury-popover-surface relative w-full max-w-6xl h-[88vh] rounded-2xl backdrop-blur-xl shadow-[0_32px_80px_-16px_rgba(0,0,0,0.9)] flex flex-col overflow-hidden text-[var(--text-primary)]';
+    ? 'relative w-full max-w-6xl h-[88dvh] rounded-2xl border border-slate-300 bg-slate-50 text-slate-900 shadow-2xl flex flex-col overflow-hidden'
+    : 'luxury-glass-border luxury-popover-surface relative w-full max-w-6xl h-[88dvh] rounded-2xl backdrop-blur-xl shadow-[0_32px_80px_-16px_rgba(0,0,0,0.9)] flex flex-col overflow-hidden text-[var(--text-primary)]';
 
   const borderSubtle = isEditorial ? 'border-slate-200/90' : 'border-[var(--border-subtle)]';
   const mutedText = isEditorial ? 'text-slate-500' : 'text-[var(--text-secondary)]';
@@ -424,7 +424,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
       onClick={(e) => e.stopPropagation()}
       className={
         mode === 'standalone'
-          ? `min-h-screen w-screen flex flex-col font-sans antialiased ${bodySurfaceClass}`
+          ? `min-h-dvh w-full flex flex-col font-sans antialiased ${bodySurfaceClass}`
           : modalShellClass
       }
     >
@@ -1722,7 +1722,7 @@ export const SharePassCollaborativeWorkspace: React.FC<
                   postComment(activeFeedTarget, commentInput);
                   setCommentInput('');
                 }}
-                className={`p-3 border-t ${borderSubtle} flex items-center gap-2 shrink-0`}
+                className={`p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3 border-t ${borderSubtle} flex items-center gap-2 shrink-0`}
               >
                 <input
                   type="text"

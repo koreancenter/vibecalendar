@@ -348,7 +348,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
         />
 
         {/* 하단 컨트롤 바 */}
-        <div className="p-3.5 bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
+        <div className="p-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:pb-3.5 bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
           {capturedPreview ? (
             <>
               <button

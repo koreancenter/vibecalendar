@@ -582,7 +582,7 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                       rowIdx,
                       rowCount,
                       colIdx
-                    )} w-[268px] sm:w-[296px] max-h-[min(340px,52vh)] rounded-xl backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.88),0_8px_20px_-4px_rgba(0,0,0,0.6),inset_0_1px_0_0_rgba(255,255,255,0.07)] flex flex-col overflow-hidden z-50 transition-opacity duration-150 ${
+                    )} w-[268px] sm:w-[296px] max-h-[min(340px,52dvh)] rounded-xl backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.88),0_8px_20px_-4px_rgba(0,0,0,0.6),inset_0_1px_0_0_rgba(255,255,255,0.07)] flex flex-col overflow-hidden z-50 transition-opacity duration-150 ${
                       isCellDragging ? 'pointer-events-none opacity-30' : ''
                     }`}
                   >
@@ -620,7 +620,7 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                               `Create event on ${cell.date}`,
                               `${cell.date} に予定を登録`
                             )}
-                            className="w-6 h-6 rounded-md flex items-center justify-center text-white/65 hover:text-white hover:bg-white/[0.08] transition-colors duration-150 cursor-pointer"
+                            className="h-8 w-8 sm:w-6 sm:h-6 rounded-md flex items-center justify-center text-white/65 hover:text-white hover:bg-white/[0.08] transition-colors duration-150 cursor-pointer"
                           >
                             <Plus className="w-3.5 h-3.5" strokeWidth={1.85} />
                           </button>
@@ -633,7 +633,7 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                           }}
                           title={t('common.close', '닫기')}
                           aria-label={lt('확장 리스트 닫기', 'Close expanded list', 'リストを閉じる')}
-                          className="w-6 h-6 rounded-md flex items-center justify-center text-white/65 hover:text-white hover:bg-white/[0.08] transition-colors duration-150 cursor-pointer"
+                          className="h-8 w-8 sm:w-6 sm:h-6 rounded-md flex items-center justify-center text-white/65 hover:text-white hover:bg-white/[0.08] transition-colors duration-150 cursor-pointer"
                         >
                           <X className="w-3.5 h-3.5" strokeWidth={1.85} />
                         </button>

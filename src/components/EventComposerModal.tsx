@@ -1237,7 +1237,7 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[8vh] sm:pt-[10vh] px-3 pb-4 sm:px-4 bg-black/68 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[8dvh] sm:pt-[10dvh] px-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-4 bg-black/68 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-label={lt('새 일정 등록', 'New Event', '新しい予定を登録')}
@@ -1246,7 +1246,7 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
         onClick={(e) => e.stopPropagation()}
         onSubmit={handleSubmit}
         onKeyDown={handleFormKeyDown}
-        className="luxury-glass-border luxury-popover-surface relative w-full max-w-2xl backdrop-blur-xl backdrop-saturate-150 rounded-2xl shadow-[0_24px_56px_-12px_rgba(0,0,0,0.82),0_8px_20px_-4px_rgba(0,0,0,0.5)] flex flex-col max-h-[84dvh] sm:max-h-[82vh]"
+        className="luxury-glass-border luxury-popover-surface relative w-full max-w-2xl backdrop-blur-xl backdrop-saturate-150 rounded-2xl shadow-[0_24px_56px_-12px_rgba(0,0,0,0.82),0_8px_20px_-4px_rgba(0,0,0,0.5)] flex flex-col max-h-[84dvh] sm:max-h-[82dvh]"
       >
         {/* 헤더 */}
         <div className="px-4 py-3 sm:px-5 rounded-t-2xl border-b border-white/[0.06] flex items-center justify-between gap-3 shrink-0">
@@ -1273,7 +1273,7 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
+            className="h-8 w-8 sm:h-7 sm:w-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer shrink-0"
             title={lt('닫기 (Esc)', 'Close (Esc)', '閉じる (Esc)')}
             aria-label={lt('닫기', 'Close', '閉じる')}
           >
@@ -1669,7 +1669,7 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
                               setEndDate('');
                               setShowEndDateInput(false);
                             }}
-                            className="p-1 text-neutral-400 hover:text-white cursor-pointer"
+                            className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1 inline-flex items-center justify-center text-neutral-400 hover:text-white cursor-pointer"
                             title={lt('종료일 해제', 'Remove end date', '終了日を解除')}
                           >
                             <X className="w-3.5 h-3.5" />
@@ -1886,7 +1886,7 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
                               setResolvedGeo(null);
                               setLocNotice(null);
                             }}
-                            className="h-6 w-6 rounded inline-flex items-center justify-center text-neutral-400 hover:text-white cursor-pointer"
+                            className="h-8 w-8 sm:h-6 sm:w-6 rounded inline-flex items-center justify-center text-neutral-400 hover:text-white cursor-pointer"
                             title={lt('지우기', 'Clear', '消去')}
                           >
                             <X className="w-3 h-3" />
@@ -1896,7 +1896,7 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
                           type="button"
                           onClick={() => void handleAutoResolveLocation()}
                           disabled={isResolvingLoc}
-                          className="h-6 w-6 rounded inline-flex items-center justify-center text-neutral-300 hover:text-white bg-white/[0.05] hover:bg-white/[0.12] cursor-pointer disabled:opacity-50"
+                          className="h-8 w-8 sm:h-6 sm:w-6 rounded inline-flex items-center justify-center text-neutral-300 hover:text-white bg-white/[0.05] hover:bg-white/[0.12] cursor-pointer disabled:opacity-50"
                           title={lt('주소·좌표 탐색', 'Lookup address & coords', '住所・座標を検索')}
                         >
                           {isResolvingLoc ? (
@@ -1997,7 +1997,7 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
                                 markManualOverride('checklist');
                                 setChecklist((prev) => prev.filter((c) => c.id !== item.id));
                               }}
-                              className="p-0.5 text-neutral-500 hover:text-rose-300 cursor-pointer"
+                              className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-0.5 inline-flex items-center justify-center text-neutral-500 hover:text-rose-300 cursor-pointer shrink-0"
                             >
                               <X className="w-3 h-3" />
                             </button>
@@ -2059,7 +2059,7 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
                               markManualOverride('recurrence');
                               setRecurrenceUntil('');
                             }}
-                            className="p-1 text-neutral-400 hover:text-white cursor-pointer"
+                            className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1 inline-flex items-center justify-center text-neutral-400 hover:text-white cursor-pointer"
                             title={lt('종료일 해제', 'Clear repeat end date', '終了日を解除')}
                           >
                             <X className="w-3.5 h-3.5" />
@@ -2104,7 +2104,7 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
 
           {/* 4. Compact Single-Column Additional Details Drawer */}
           {isDetailedFormOpen && (
-            <div className="pt-3.5 border-t border-white/[0.07] space-y-3 max-h-[38dvh] sm:max-h-[42vh] overflow-y-auto pr-0.5">
+            <div className="pt-3.5 border-t border-white/[0.07] space-y-3 max-h-[38dvh] sm:max-h-[42dvh] overflow-y-auto pr-0.5">
               {/* Reminder lead-time selector */}
               <div className="space-y-1">
                 <label className="text-xs text-neutral-400 flex items-center gap-1.5">
@@ -2281,7 +2281,7 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
                             markManualOverride('checklist');
                             setChecklist((prev) => prev.filter((c) => c.id !== item.id));
                           }}
-                          className="p-0.5 text-neutral-500 hover:text-rose-300 transition-colors cursor-pointer shrink-0"
+                          className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-0.5 inline-flex items-center justify-center text-neutral-500 hover:text-rose-300 transition-colors cursor-pointer shrink-0"
                           title={lt('항목 삭제', 'Remove item', '項目を削除')}
                           aria-label={lt('항목 삭제', 'Remove item', '項目を削除')}
                         >
@@ -2297,7 +2297,7 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
         </div>
 
         {/* 푸터: 좌측 추가 정보 토글 + 우측 취소/일정 등록 */}
-        <div className="px-4 sm:px-5 py-3 rounded-b-2xl border-t border-white/[0.06] bg-white/[0.015] flex items-center justify-between gap-2 sm:gap-3 shrink-0">
+        <div className="px-4 sm:px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3 rounded-b-2xl border-t border-white/[0.06] bg-white/[0.015] flex items-center justify-between gap-2 sm:gap-3 shrink-0">
           <button
             type="button"
             onClick={() => setIsDetailedFormOpen((v) => !v)}

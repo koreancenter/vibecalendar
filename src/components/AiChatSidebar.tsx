@@ -985,7 +985,7 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
           <button
             type="button"
             onClick={toggleTts}
-            className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0 ${
+            className={`h-8 w-8 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0 ${
               isTtsEnabled
                 ? 'text-neutral-100 hover:text-white hover:bg-white/[0.05]'
                 : 'text-neutral-400 hover:text-white hover:bg-white/[0.05]'
@@ -1006,7 +1006,7 @@ export const AiChatSidebar: React.FC<AiChatSidebarProps> = ({
           <button
             type="button"
             onClick={handleClearHistory}
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-neutral-300 hover:text-white hover:bg-white/[0.05] transition-colors duration-150 cursor-pointer shrink-0"
+            className="h-8 w-8 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center text-neutral-300 hover:text-white hover:bg-white/[0.05] transition-colors duration-150 cursor-pointer shrink-0"
             title={lt('대화 세션 초기화', 'Reset conversation', '会話セッションを初期化')}
           >
             <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.65} />

@@ -352,7 +352,7 @@ export const WorkspaceSettingsPopover: React.FC<WorkspaceSettingsPopoverProps> =
           onClick={() => setIsOpen((prev) => !prev)}
           aria-label={settingsTooltip}
           aria-expanded={isOpen}
-          className={`relative h-7 w-7 rounded-lg flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--border-strong)] ${
+          className={`relative h-8 w-8 sm:h-7 sm:w-7 rounded-lg flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--border-strong)] ${
             isOpen
               ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
@@ -376,7 +376,7 @@ export const WorkspaceSettingsPopover: React.FC<WorkspaceSettingsPopoverProps> =
           role="dialog"
           aria-label={lt('워크스페이스 통합 설정', 'Workspace Settings', 'ワークスペース統合設定')}
           style={{ background: 'var(--glass-popover-bg)' }}
-          className="luxury-glass-border absolute right-0 top-full mt-2 w-[328px] max-h-[min(640px,calc(100vh-64px))] overflow-y-auto rounded-xl backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.45),0_8px_20px_-4px_rgba(0,0,0,0.22)] z-50 text-xs text-[var(--text-primary)] select-none"
+          className="luxury-glass-border absolute right-0 top-full mt-2 w-[328px] max-w-[calc(100vw-1.5rem)] max-h-[min(640px,calc(100dvh-64px))] overflow-y-auto rounded-xl backdrop-blur-xl backdrop-saturate-150 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.45),0_8px_20px_-4px_rgba(0,0,0,0.22)] z-50 text-xs text-[var(--text-primary)] select-none"
         >
           {subView === 'main' && (
             <div className="divide-y divide-[var(--border-subtle)]">
@@ -683,7 +683,7 @@ export const WorkspaceSettingsPopover: React.FC<WorkspaceSettingsPopoverProps> =
                     onClick={() => historyApi.undoStep()}
                     aria-label={lt('한 단계 되돌리기', 'Undo One Step', '1つ元に戻す')}
                     title={lt('한 단계 되돌리기 (⌘Z)', 'Undo (⌘Z)', '元に戻す (⌘Z)')}
-                    className="h-6 w-6 rounded-md flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-30 transition-colors cursor-pointer disabled:cursor-default"
+                    className="h-8 w-8 sm:h-6 sm:w-6 rounded-md flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-30 transition-colors cursor-pointer disabled:cursor-default"
                   >
                     <Undo2 className="w-3.5 h-3.5" strokeWidth={1.7} />
                   </button>
@@ -693,7 +693,7 @@ export const WorkspaceSettingsPopover: React.FC<WorkspaceSettingsPopoverProps> =
                     onClick={() => historyApi.redoStep()}
                     aria-label={lt('다시 실행', 'Redo', 'やり直し')}
                     title={lt('다시 실행 (⌘⇧Z)', 'Redo (⌘⇧Z)', 'やり直し (⌘⇧Z)')}
-                    className="h-6 w-6 rounded-md flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-30 transition-colors cursor-pointer disabled:cursor-default"
+                    className="h-8 w-8 sm:h-6 sm:w-6 rounded-md flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-30 transition-colors cursor-pointer disabled:cursor-default"
                   >
                     <Redo2 className="w-3.5 h-3.5" strokeWidth={1.7} />
                   </button>

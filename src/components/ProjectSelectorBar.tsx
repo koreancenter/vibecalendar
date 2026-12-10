@@ -278,7 +278,7 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
                 type="button"
                 onClick={onToggleCompareMode}
                 aria-label={lt('프로젝트 다중 비교', 'Compare Projects', 'プロジェクト比較')}
-                className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0 ${
+                className={`h-8 w-8 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0 ${
                   isMultiSelectActive
                     ? 'bg-white/[0.09] text-white'
                     : 'text-neutral-300 hover:text-white hover:bg-white/[0.05]'
@@ -297,7 +297,7 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
               type="button"
               onClick={onOpenCreateProject}
               aria-label={lt('새 프로젝트 등록', 'New Project', '新規プロジェクト')}
-              className="w-7 h-7 rounded-lg flex items-center justify-center text-neutral-300 hover:text-white hover:bg-white/[0.05] transition-colors duration-150 cursor-pointer shrink-0"
+              className="h-8 w-8 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center text-neutral-300 hover:text-white hover:bg-white/[0.05] transition-colors duration-150 cursor-pointer shrink-0"
               title={lt('새 프로젝트 등록', 'New Project', '新規プロジェクト')}
             >
               <Plus className="w-3.5 h-3.5" strokeWidth={1.65} />
@@ -307,7 +307,7 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
               type="button"
               onClick={onOpenManageProject}
               aria-label={lt('프로젝트 관리', 'Manage Projects', 'プロジェクト管理')}
-              className="w-7 h-7 rounded-lg flex items-center justify-center text-neutral-300 hover:text-white hover:bg-white/[0.05] transition-colors duration-150 cursor-pointer shrink-0"
+              className="h-8 w-8 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center text-neutral-300 hover:text-white hover:bg-white/[0.05] transition-colors duration-150 cursor-pointer shrink-0"
               title={lt('프로젝트 관리', 'Manage Projects', 'プロジェクト管理')}
             >
               <Settings2 className="w-3.5 h-3.5" strokeWidth={1.65} />
@@ -327,7 +327,7 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
                 `Share ${activeProject.name} Briefing Pass`,
                 `${activeProject.name} ブリーフィングパスを共有`
               )}
-              className="w-7 h-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer shrink-0"
+              className="h-8 w-8 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer shrink-0"
               title={lt(
                 `${activeProject.name} 브리핑 패스 공유`,
                 `Share ${activeProject.name} Briefing Pass`,
@@ -346,7 +346,7 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
                   type="button"
                   onClick={handleJumpNextOverlap}
                   aria-label={lt('다음 중첩 일정일로 이동', 'Jump to next overlapping date', '次の重複日へ移動')}
-                  className="w-7 h-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer shrink-0"
+                  className="h-8 w-8 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer shrink-0"
                   title={lt(
                     `중첩 일정일 순서대로 이동 (${comparisonSummary.overlapDates.length}일)`,
                     `Cycle overlapping dates (${comparisonSummary.overlapDates.length} days)`,
@@ -361,7 +361,7 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
                 type="button"
                 onClick={() => setIsComparePopoverOpen((prev) => !prev)}
                 aria-label={lt('선택 프로젝트 비교 지표', 'Selected Project Metrics', '選択プロジェクト比較指標')}
-                className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0 ${
+                className={`h-8 w-8 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0 ${
                   isComparePopoverOpen
                     ? 'bg-white/[0.10] text-white'
                     : 'text-neutral-400 hover:text-white hover:bg-white/[0.06]'
@@ -375,7 +375,7 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
                 type="button"
                 onClick={() => onSelectProject('all')}
                 aria-label={lt('비교 해제', 'Clear Comparison', '比較を解除')}
-                className="w-7 h-7 rounded-lg flex items-center justify-center text-neutral-300 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer shrink-0"
+                className="h-8 w-8 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center text-neutral-300 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer shrink-0"
                 title={lt('비교 모드 해제', 'Exit Compare Mode', '比較モードを解除')}
               >
                 <X className="w-3.5 h-3.5" strokeWidth={1.65} />
@@ -501,7 +501,7 @@ export const ProjectSelectorBar: React.FC<ProjectSelectorBarProps> = ({
               onClick={() => setIsCategoryOpen((prev) => !prev)}
               aria-label={t('calendar.filterCategory', '일정 분류 필터')}
               aria-expanded={isCategoryOpen}
-              className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0 ${
+              className={`h-8 w-8 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0 ${
                 isCategoryOpen || isCategoryFiltered
                   ? 'bg-white/[0.09] text-white'
                   : 'text-neutral-300 hover:text-white hover:bg-white/[0.05]'

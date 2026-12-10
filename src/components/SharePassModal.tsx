@@ -415,7 +415,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="luxury-glass-border luxury-popover-surface w-full max-w-4xl h-auto max-h-[92dvh] lg:h-[560px] lg:max-h-[90vh] backdrop-blur-xl border border-[var(--border-subtle)] rounded-t-2xl sm:rounded-2xl shadow-[0_28px_72px_-16px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col select-none"
+        className="luxury-glass-border luxury-popover-surface w-full max-w-4xl h-auto max-h-[92dvh] lg:h-[560px] lg:max-h-[90dvh] backdrop-blur-xl border border-[var(--border-subtle)] rounded-t-2xl sm:rounded-2xl shadow-[0_28px_72px_-16px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col select-none"
       >
         <div
           aria-hidden="true"
@@ -447,7 +447,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer shrink-0"
+            className="h-8 w-8 sm:h-7 sm:w-7 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer shrink-0"
             title={lt('닫기', 'Close', '閉じる')}
           >
             <X className="w-4 h-4" />
@@ -985,7 +985,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setSenderNote('')}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                      className="absolute right-0.5 sm:right-2 top-1/2 -translate-y-1/2 min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-0.5 inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                       title={lt('입력 지우기', 'Clear', 'クリア')}
                     >
                       <X className="w-3.5 h-3.5" />
