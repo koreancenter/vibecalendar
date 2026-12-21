@@ -3,17 +3,35 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>바이브 캘린더 Vibe Calendar</title>
-    <meta name="description" content="VS Code 스타일 고밀도 행사 준비 공정 캘린더 워크스페이스" />
-    <meta property="og:title" content="바이브 캘린더 Vibe Calendar" />
-    <meta property="og:description" content="VS Code 스타일 고밀도 행사 준비 공정 캘린더 워크스페이스" />
+    <title>Vibe Calendar – High-Density Event & Schedule Workspace</title>
+    <meta
+      name="description"
+      content="Plan complex events, dual time zones, and runsheets in a calm local-first encrypted calendar workspace with optional AI scheduling and real-time collaboration."
+    />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:site_name" content="Vibe Calendar" />
+    <meta property="og:title" content="Vibe Calendar – High-Density Event & Schedule Workspace" />
+    <meta
+      property="og:description"
+      content="Plan complex events, dual time zones, and runsheets in a calm local-first encrypted calendar workspace with optional AI scheduling and real-time collaboration."
+    />
     <meta property="og:type" content="website" />
+    <meta property="og:image" content="/pwa-512x512.png" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="ko_KR" />
+    <meta property="og:locale:alternate" content="ja_JP" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#0c0e14" />
+    <meta name="twitter:title" content="Vibe Calendar – High-Density Event & Schedule Workspace" />
+    <meta
+      name="twitter:description"
+      content="Plan complex events, dual time zones, and runsheets in a calm local-first encrypted calendar workspace with optional AI scheduling and real-time collaboration."
+    />
+    <meta name="twitter:image" content="/pwa-512x512.png" />
+    <meta name="theme-color" content="#0a0c10" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="바이브 캘린더 Vibe Calendar" />
+    <meta name="apple-mobile-web-app-title" content="Vibe Calendar" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
@@ -38,20 +56,22 @@
       {
         "@context": "https://schema.org",
         "@type": "WebApplication",
-        "name": "바이브 캘린더 Vibe Calendar",
+        "name": "Vibe Calendar",
+        "alternateName": "바이브 캘린더 Vibe Calendar",
         "applicationCategory": "ProductivityApplication",
         "operatingSystem": "All",
+        "inLanguage": ["en", "ko", "ja"],
         "browserRequirements": "Requires JavaScript. Requires HTML5.",
-        "description": "VS Code 스타일 고밀도 행사 준비 공정 캘린더 워크스페이스",
+        "description": "Plan complex events, dual time zones, and runsheets in a calm local-first encrypted calendar workspace with optional AI scheduling and real-time collaboration.",
         "offers": {
           "@type": "Offer",
           "price": "0",
-          "priceCurrency": "KRW"
+          "priceCurrency": "USD"
         }
       }
     </script>
   </head>
-  <body style="background-color:#0c0e14;color:#f4f6fa" class="bg-neutral-900 text-neutral-100 font-sans antialiased">
+  <body style="background-color:#0a0c10;color:#f4f6fa" class="bg-[var(--bg-canvas)] text-[var(--text-primary)] font-sans antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

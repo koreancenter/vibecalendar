@@ -412,8 +412,33 @@ export function useExternalCalendarSync({
       );
     }
 
+    let parsedAuthUrl: URL;
+    try {
+      parsedAuthUrl = new URL(data.url);
+    } catch {
+      throw new Error(
+        lt(
+          '유효하지 않은 OAuth 인증 URL입니다.',
+          'Invalid OAuth authorization URL.',
+          '無効なOAuth認証URLです。'
+        )
+      );
+    }
+    if (
+      parsedAuthUrl.protocol !== 'https:' ||
+      !/^login\.microsoftonline\.(com|us|de|cn)$/i.test(parsedAuthUrl.hostname)
+    ) {
+      throw new Error(
+        lt(
+          '허용되지 않은 OAuth 인증 호스트입니다.',
+          'Disallowed OAuth authorization host.',
+          '許可されていないOAuth認証ホストです。'
+        )
+      );
+    }
+
     const popup = window.open(
-      data.url,
+      parsedAuthUrl.href,
       'microsoft_oauth_popup',
       'width=600,height=720,menubar=no,toolbar=no,status=no'
     );

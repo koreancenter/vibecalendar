@@ -159,11 +159,30 @@ const syncDocumentMetadata = (lng?: string) => {
     descEl.setAttribute(
       'content',
       normalized === 'en'
-        ? 'High-density event operations & schedule workspace'
+        ? 'Plan complex events, dual time zones, and runsheets in a calm local-first encrypted calendar workspace with optional AI scheduling and real-time collaboration.'
         : normalized === 'ja'
-        ? '高密度イベント工程・スケジュール管理ワークスペース'
-        : 'VS Code 스타일 고밀도 행사 준비 공정 캘린더 워크스페이스'
+        ? '高密度イベント工程・デュアルタイムゾーン・ランシートを安全なローカル暗号化ワークスペースで一元管理。'
+        : 'VS Code 스타일 고밀도 행사 준비 공정·듀얼 타임존·런시트를 로컬 우선 암호화 워크스페이스에서 통합 관리합니다.'
     );
+  }
+
+  if (typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
+    const canonicalUrl = `${window.location.origin}${window.location.pathname}`;
+    let canonicalLink = document.querySelector('link[rel="canonical"]');
+    if (!canonicalLink) {
+      canonicalLink = document.createElement('link');
+      canonicalLink.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalLink);
+    }
+    canonicalLink.setAttribute('href', canonicalUrl);
+
+    let ogUrlMeta = document.querySelector('meta[property="og:url"]');
+    if (!ogUrlMeta) {
+      ogUrlMeta = document.createElement('meta');
+      ogUrlMeta.setAttribute('property', 'og:url');
+      document.head.appendChild(ogUrlMeta);
+    }
+    ogUrlMeta.setAttribute('content', canonicalUrl);
   }
 };
 

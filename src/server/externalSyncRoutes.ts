@@ -1,6 +1,10 @@
 import express from 'express';
 import { z } from 'zod';
-import { apiRateLimiter, textCommandJsonParser } from './security';
+import {
+  apiRateLimiter,
+  resolveAllowedRequestOrigins,
+  textCommandJsonParser,
+} from './security';
 import {
   discoverCalDavAccount,
   pullCalDavCalendarDelta,
@@ -115,10 +119,31 @@ function escapeHtml(raw: string): string {
     .replace(/'/g, '&#39;');
 }
 
+function serializeForInlineScript(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
+function resolveValidatedClientOrigin(req: express.Request): string | undefined {
+  const raw = typeof req.query.origin === 'string' ? req.query.origin.trim() : '';
+  if (!raw) return undefined;
+  try {
+    const normalized = new URL(raw).origin.toLowerCase();
+    const allowed = resolveAllowedRequestOrigins(req);
+    return allowed.has(normalized) ? normalized : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function registerExternalSyncRoutes(app: express.Express): void {
   // 1. Microsoft OAuth 2.0 + PKCE Endpoints (Popup Provider URL Flow)
   app.get('/api/auth/microsoft/status', apiRateLimiter, (req, res) => {
-    const origin = typeof req.query.origin === 'string' ? req.query.origin : undefined;
+    const origin = resolveValidatedClientOrigin(req);
     res.json({
       configured: isMicrosoftGraphConfigured(),
       callbackUrl: resolveMicrosoftRedirectUri(req, origin),
@@ -127,7 +152,7 @@ export function registerExternalSyncRoutes(app: express.Express): void {
 
   app.get('/api/auth/microsoft/url', apiRateLimiter, (req, res) => {
     try {
-      const origin = typeof req.query.origin === 'string' ? req.query.origin : undefined;
+      const origin = resolveValidatedClientOrigin(req);
       const result = createMicrosoftAuthUrl(req, origin);
       res.json(result);
     } catch (err) {
@@ -149,14 +174,17 @@ export function registerExternalSyncRoutes(app: express.Express): void {
 
     if (oauthErr || !code || !state) {
       const safeMsg = escapeHtml(oauthErr || '인증 코드가 전달되지 않았습니다.');
+      const errorPayload = serializeForInlineScript({
+        type: 'OAUTH_AUTH_ERROR',
+        provider: 'microsoft',
+        error: oauthErr || '인증 취소 또는 실패',
+      });
       res.status(200).send(`<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><title>Microsoft 인증 실패</title></head>
 <body style="background:#0c0e14;color:#e5e7eb;font-family:system-ui,sans-serif;padding:24px;">
   <script>
     if (window.opener) {
-      window.opener.postMessage({ type: 'OAUTH_AUTH_ERROR', provider: 'microsoft', error: ${JSON.stringify(
-        oauthErr || '인증 취소 또는 실패'
-      )} }, window.location.origin);
+      window.opener.postMessage(${errorPayload}, window.location.origin);
       window.close();
     }
   </script>
@@ -167,7 +195,7 @@ export function registerExternalSyncRoutes(app: express.Express): void {
 
     try {
       const session = await completeMicrosoftAuthCallback(code, state);
-      const payloadJson = JSON.stringify({
+      const payloadJson = serializeForInlineScript({
         type: 'OAUTH_AUTH_SUCCESS',
         provider: 'microsoft',
         sessionHandle: session.sessionHandle,
@@ -190,14 +218,17 @@ export function registerExternalSyncRoutes(app: express.Express): void {
 </body></html>`);
     } catch (err) {
       const message = err instanceof Error ? err.message : '토큰 교환 중 오류가 발생했습니다.';
+      const errorPayload = serializeForInlineScript({
+        type: 'OAUTH_AUTH_ERROR',
+        provider: 'microsoft',
+        error: message,
+      });
       res.status(200).send(`<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><title>Microsoft 인증 오류</title></head>
 <body style="background:#0c0e14;color:#e5e7eb;font-family:system-ui,sans-serif;padding:24px;">
   <script>
     if (window.opener) {
-      window.opener.postMessage({ type: 'OAUTH_AUTH_ERROR', provider: 'microsoft', error: ${JSON.stringify(
-        message
-      )} }, window.location.origin);
+      window.opener.postMessage(${errorPayload}, window.location.origin);
       window.close();
     }
   </script>
