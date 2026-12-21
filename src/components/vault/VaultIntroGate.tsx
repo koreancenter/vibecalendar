@@ -1,20 +1,29 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft,
   ArrowUpRight,
   Check,
   ChevronUp,
   Copy,
-  Delete,
+  Download,
+  Eye,
+  EyeOff,
   Fingerprint,
+  KeyRound,
   Loader2,
   Lock,
+  Plus,
   ShieldCheck,
+  Trash2,
+  User,
 } from 'lucide-react';
+import { PinLengthOption } from '../../utils/vaultCrypto';
 import {
-  PinLengthOption,
-  VaultInvalidPinError,
-} from '../../utils/vaultCrypto';
+  AccountInvalidCredentialError,
+  evaluatePassphraseStrength,
+  getRemainingLockoutSeconds,
+  LocalAccountMeta,
+  MIN_PASSPHRASE_LENGTH,
+} from '../../utils/localAccountStore';
 import { BiometricUserCancelledError } from '../../utils/webauthnBiometrics';
 import { CREATOR_ENTITY } from '../../constants/legal';
 import type { LegalDrawerTab } from './LegalAndColophonDrawer';
@@ -24,20 +33,44 @@ const LegalAndColophonDrawer = React.lazy(() =>
   import('./LegalAndColophonDrawer').then((m) => ({ default: m.LegalAndColophonDrawer }))
 );
 
-interface VaultIntroGateProps {
-  mode: 'onboarding' | 'locked';
-  vaultPinLength: PinLengthOption;
-  isBiometricEnabled?: boolean;
-  initialHasConsented: boolean;
-  onCreateVault: (pin: string, pinLength: PinLengthOption) => Promise<void>;
-  onUnlockVault: (pin: string) => Promise<void>;
-  onUnlockVaultWithBiometrics?: () => Promise<void>;
-  onEnterBrowseWithoutLock: () => void;
-  onFactoryResetVault: () => void;
+export type AccountMigrationMode = 'none' | 'guest' | 'legacy_plaintext' | 'legacy_vault';
+
+export interface VaultIntroGateCreateParams {
+  username: string;
+  passphrase: string;
+  quickPin?: string;
+  quickPinLength?: PinLengthOption;
+  generateRecovery: boolean;
+  migrationMode: AccountMigrationMode;
+  legacyPin?: string;
 }
 
-const MAX_FAILED_ATTEMPTS = 5;
-const LOCKOUT_SECONDS = 30;
+interface VaultIntroGateProps {
+  accounts: LocalAccountMeta[];
+  initialMode: 'sign_in' | 'create';
+  initialAccountId?: string;
+  initialHasConsented: boolean;
+  isBiometricHardwareAvailable?: boolean;
+  hasGuestMigrationData?: boolean;
+  legacyStatus: {
+    hasLegacyEncryptedVault: boolean;
+    hasLegacyPlaintextData: boolean;
+  };
+  onCreateAccount: (params: VaultIntroGateCreateParams) => Promise<{ recoveryKey?: string }>;
+  onFinishRecoveryAck: () => void;
+  onSignInWithPassphrase: (accountId: string, passphrase: string) => Promise<void>;
+  onUnlockWithQuickPin: (accountId: string, pin: string) => Promise<void>;
+  onUnlockWithBiometrics: (accountId: string) => Promise<void>;
+  onRecoverAccount: (
+    accountId: string,
+    recoveryKey: string,
+    newPassphrase: string
+  ) => Promise<void>;
+  onDeleteAccount: (accountId: string) => Promise<void>;
+  onEnterGuestMode: () => void;
+}
+
+type SignInMethod = 'passphrase' | 'quick_pin' | 'recovery';
 
 interface FooterDirectoryItem {
   label: string;
@@ -45,15 +78,21 @@ interface FooterDirectoryItem {
 }
 
 export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
-  mode,
-  vaultPinLength,
-  isBiometricEnabled = false,
+  accounts,
+  initialMode,
+  initialAccountId,
   initialHasConsented,
-  onCreateVault,
-  onUnlockVault,
-  onUnlockVaultWithBiometrics,
-  onEnterBrowseWithoutLock,
-  onFactoryResetVault,
+  isBiometricHardwareAvailable = false,
+  hasGuestMigrationData = false,
+  legacyStatus,
+  onCreateAccount,
+  onFinishRecoveryAck,
+  onSignInWithPassphrase,
+  onUnlockWithQuickPin,
+  onUnlockWithBiometrics,
+  onRecoverAccount,
+  onDeleteAccount,
+  onEnterGuestMode,
 }) => {
   const { lt } = useLocaleText();
 
@@ -103,90 +142,126 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
       {
         title: lt('제로 서버 로컬 보안', 'Zero-Server Local Security', 'ゼロサーバー ローカルセキュリティ'),
         description: lt(
-          'Web Crypto AES-256-GCM 암호화 · 생체 인증 · 오프라인 PWA를 지원합니다.',
-          'Supports Web Crypto AES-256-GCM encryption, biometrics, and offline PWA.',
-          'Web Crypto AES-256-GCM暗号化・生体認証・オフラインPWAに対応しています。'
+          '로컬 계정별 AES-256-GCM 암호화 · 빠른 PIN · 생체 인증을 지원합니다.',
+          'Per-account AES-256-GCM encryption, quick PIN, and biometric unlock.',
+          'アカウント別のAES-256-GCM暗号化・クイックPIN・生体認証に対応しています。'
         ),
       },
     ],
     [lt]
   );
 
-  const [pinLength, setPinLength] = useState<PinLengthOption>(
-    mode === 'locked' ? vaultPinLength : 4
-  );
-  const [setupStep, setSetupStep] = useState<'enter' | 'confirm' | 'awaiting_consent'>('enter');
-  const [firstPin, setFirstPin] = useState<string>('');
-  const [stagedConfirmedPin, setStagedConfirmedPin] = useState<string>('');
-  const [digits, setDigits] = useState<string>('');
-  const [mobilePinExpanded, setMobilePinExpanded] = useState<boolean>(false);
+  const [viewMode, setViewMode] = useState<'sign_in' | 'create' | 'recovery_ack'>(() => {
+    if (hasGuestMigrationData) return 'create';
+    if (initialMode === 'sign_in' && accounts.length > 0) return 'sign_in';
+    return 'create';
+  });
 
+  const [selectedAccountId, setSelectedAccountId] = useState<string>(() => {
+    if (initialAccountId && accounts.some((a) => a.id === initialAccountId)) {
+      return initialAccountId;
+    }
+    return accounts[0]?.id ?? '';
+  });
+
+  useEffect(() => {
+    if (accounts.length === 0) {
+      if (viewMode === 'sign_in') setViewMode('create');
+      setSelectedAccountId('');
+      return;
+    }
+    if (!accounts.some((a) => a.id === selectedAccountId)) {
+      setSelectedAccountId(accounts[0].id);
+    }
+  }, [accounts, selectedAccountId, viewMode]);
+
+  const selectedAccount = useMemo(
+    () => accounts.find((a) => a.id === selectedAccountId) ?? accounts[0] ?? null,
+    [accounts, selectedAccountId]
+  );
+
+  // Sign-in state
+  const [signInMethod, setSignInMethod] = useState<SignInMethod>(() => {
+    const initialAcc =
+      accounts.find((a) => a.id === (initialAccountId ?? accounts[0]?.id)) ?? accounts[0];
+    return initialAcc?.hasQuickPin ? 'quick_pin' : 'passphrase';
+  });
+  const [signInPassphrase, setSignInPassphrase] = useState('');
+  const [showSignInPassphrase, setShowSignInPassphrase] = useState(false);
+  const [signInQuickPin, setSignInQuickPin] = useState('');
+  const [recoveryInput, setRecoveryInput] = useState('');
+  const [recoveryNewPassphrase, setRecoveryNewPassphrase] = useState('');
+  const [showRecoveryPassphrase, setShowRecoveryPassphrase] = useState(false);
+  const [lockoutRemaining, setLockoutRemaining] = useState(0);
+  const [confirmDeleteAccountId, setConfirmDeleteAccountId] = useState<string | null>(null);
+
+  // Create account state
+  const [username, setUsername] = useState('');
+  const [passphrase, setPassphrase] = useState('');
+  const [confirmPassphrase, setConfirmPassphrase] = useState('');
+  const [showCreatePassphrase, setShowCreatePassphrase] = useState(false);
+  const [enableQuickPin, setEnableQuickPin] = useState(false);
+  const [quickPinLength, setQuickPinLength] = useState<PinLengthOption>(4);
+  const [quickPin, setQuickPin] = useState('');
+  const [quickPinConfirm, setQuickPinConfirm] = useState('');
+  const [generateRecovery, setGenerateRecovery] = useState(true);
+  const [migrationMode, setMigrationMode] = useState<AccountMigrationMode>(() =>
+    hasGuestMigrationData ? 'guest' : 'none'
+  );
+  const [legacyPin, setLegacyPin] = useState('');
+
+  // One-time recovery key display
+  const [generatedRecoveryKey, setGeneratedRecoveryKey] = useState<string>('');
+  const [createdUsernameLabel, setCreatedUsernameLabel] = useState<string>('');
+  const [copiedRecoveryKey, setCopiedRecoveryKey] = useState(false);
+
+  // Consent & UI feedback
   const [hasConsented, setHasConsented] = useState<boolean>(initialHasConsented);
   const [consentHighlight, setConsentHighlight] = useState<boolean>(false);
-
   const [isBusy, setIsBusy] = useState<boolean>(false);
   const [isBioVerifying, setIsBioVerifying] = useState<boolean>(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [isErrorShake, setIsErrorShake] = useState<boolean>(false);
-
-  const [failedAttempts, setFailedAttempts] = useState<number>(0);
-  const [lockoutRemaining, setLockoutRemaining] = useState<number>(0);
-
-  const [isResetConfirmOpen, setIsResetConfirmOpen] = useState<boolean>(false);
   const [drawerState, setDrawerState] = useState<{
     isOpen: boolean;
     tab: LegalDrawerTab;
-  }>({
-    isOpen: false,
-    tab: 'disclaimer',
-  });
-
-  const [copiedCreatorEmail, setCopiedCreatorEmail] = useState<boolean>(false);
+  }>({ isOpen: false, tab: 'disclaimer' });
+  const [copiedCreatorEmail, setCopiedCreatorEmail] = useState(false);
   const [inlineToast, setInlineToast] = useState<string | null>(null);
   const [openSiteMenu, setOpenSiteMenu] = useState<'universe' | 'related' | null>(null);
 
   const consentCheckboxRef = useRef<HTMLInputElement>(null);
   const siteMenuRef = useRef<HTMLDivElement>(null);
 
+  // Sync sign-in method when switching selected account
   useEffect(() => {
-    if (mode === 'locked') {
-      setPinLength(vaultPinLength);
-      setSetupStep('enter');
-      setFirstPin('');
-      setStagedConfirmedPin('');
-      setDigits('');
-      setStatusMessage(null);
-      setMobilePinExpanded(true);
-    } else {
-      setSetupStep('enter');
-      setFirstPin('');
-      setStagedConfirmedPin('');
-      setDigits('');
-      setStatusMessage(null);
-      setMobilePinExpanded(false);
+    if (!selectedAccount) return;
+    if (signInMethod === 'quick_pin' && !selectedAccount.hasQuickPin) {
+      setSignInMethod('passphrase');
+    } else if (signInMethod === 'recovery' && !selectedAccount.hasRecoveryKey) {
+      setSignInMethod('passphrase');
     }
-  }, [mode, vaultPinLength]);
+    setSignInPassphrase('');
+    setSignInQuickPin('');
+    setRecoveryInput('');
+    setRecoveryNewPassphrase('');
+    setStatusMessage(null);
+    setConfirmDeleteAccountId(null);
+  }, [selectedAccount?.id]);
 
+  // Persistent per-account lockout countdown
   useEffect(() => {
-    if (lockoutRemaining <= 0) return;
-    const timer = setInterval(() => {
-      setLockoutRemaining((prev) => {
-        if (prev <= 1) {
-          setStatusMessage(null);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [lockoutRemaining]);
-
-  const showGateToast = useCallback((msg: string) => {
-    setInlineToast(msg);
-    setTimeout(() => {
-      setInlineToast((current) => (current === msg ? null : current));
-    }, 2600);
-  }, []);
+    if (viewMode !== 'sign_in' || !selectedAccount) {
+      setLockoutRemaining(0);
+      return;
+    }
+    const update = () => {
+      const rem = getRemainingLockoutSeconds(selectedAccount.id);
+      setLockoutRemaining(rem);
+    };
+    update();
+    const timer = window.setInterval(update, 1000);
+    return () => window.clearInterval(timer);
+  }, [selectedAccount, viewMode]);
 
   useEffect(() => {
     if (!openSiteMenu) return;
@@ -209,18 +284,27 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
     };
   }, [openSiteMenu]);
 
-  const triggerShake = useCallback((message: string) => {
-    setStatusMessage(message);
-    setIsErrorShake(false);
-    requestAnimationFrame(() => {
-      setIsErrorShake(true);
-      setTimeout(() => setIsErrorShake(false), 240);
-    });
+  const showGateToast = useCallback((msg: string) => {
+    setInlineToast(msg);
+    window.setTimeout(() => {
+      setInlineToast((current) => (current === msg ? null : current));
+    }, 2600);
   }, []);
 
   const openLegalDrawer = useCallback((tab: LegalDrawerTab) => {
     setDrawerState({ isOpen: true, tab });
   }, []);
+
+  const ensureConsent = useCallback(
+    (reason: string): boolean => {
+      if (hasConsented) return true;
+      setConsentHighlight(true);
+      setStatusMessage(reason);
+      consentCheckboxRef.current?.focus();
+      return false;
+    },
+    [hasConsented]
+  );
 
   const handleCopyCreatorEmail = async () => {
     try {
@@ -233,7 +317,7 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
           `お問い合わせメール (${CREATOR_ENTITY.email}) をコピーしました。`
         )
       );
-      setTimeout(() => setCopiedCreatorEmail(false), 2000);
+      window.setTimeout(() => setCopiedCreatorEmail(false), 2000);
     } catch {
       showGateToast(
         lt(
@@ -245,383 +329,337 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
     }
   };
 
-  const resetSetupFlow = useCallback((nextLength?: PinLengthOption) => {
-    if (nextLength) setPinLength(nextLength);
-    setSetupStep('enter');
-    setFirstPin('');
-    setStagedConfirmedPin('');
-    setDigits('');
-    setStatusMessage(null);
-  }, []);
-
-  const executeOnboardingCreation = useCallback(
-    async (confirmedPin: string, length: PinLengthOption) => {
-      setIsBusy(true);
-      setStatusMessage(
-        lt(
-          'AES-256-GCM 암호화 키를 생성하고 있습니다...',
-          'Generating AES-256-GCM encryption key...',
-          'AES-256-GCM 暗号化キーを生成しています...'
-        )
-      );
-      try {
-        await onCreateVault(confirmedPin, length);
-      } catch (err) {
-        const msg =
-          err instanceof Error
-            ? err.message
-            : lt(
-                '볼트 암호화 생성 중 오류가 발생했습니다.',
-                'Failed to create encrypted vault.',
-                '暗号化ボールトの作成中にエラーが発生しました。'
-              );
-        triggerShake(msg);
-        setSetupStep('enter');
-        setFirstPin('');
-        setStagedConfirmedPin('');
-        setDigits('');
-      } finally {
-        setIsBusy(false);
-      }
-    },
-    [lt, onCreateVault, triggerShake]
+  const strength = useMemo(() => evaluatePassphraseStrength(passphrase), [passphrase]);
+  const recoveryStrength = useMemo(
+    () => evaluatePassphraseStrength(recoveryNewPassphrase),
+    [recoveryNewPassphrase]
   );
 
-  const executeVaultUnlock = useCallback(
-    async (enteredPin: string) => {
-      if (!hasConsented) {
-        setStagedConfirmedPin(enteredPin);
-        setConsentHighlight(true);
-        setStatusMessage(
-          lt(
-            '잠금 해제 전 아래 AI API 보안·과금 면책 조항에 동의해 주세요.',
-            'Please agree to the AI API security & billing disclaimer below before unlocking.',
-            'ロック解除前に下のAI APIセキュリティ・課金免責事項に同意してください。'
-          )
+  const strengthLabel = (key: ReturnType<typeof evaluatePassphraseStrength>['labelKey']) => {
+    switch (key) {
+      case 'too_short':
+        return lt(
+          `최소 ${MIN_PASSPHRASE_LENGTH}자 필요`,
+          `At least ${MIN_PASSPHRASE_LENGTH} chars`,
+          `${MIN_PASSPHRASE_LENGTH}文字以上必要`
         );
-        consentCheckboxRef.current?.focus();
-        return;
-      }
+      case 'weak':
+        return lt('약함', 'Weak', '弱い');
+      case 'fair':
+        return lt('보통', 'Fair', '普通');
+      case 'strong':
+        return lt('강함', 'Strong', '強い');
+      case 'very_strong':
+        return lt('매우 강함', 'Very Strong', '非常に強い');
+    }
+  };
 
-      setIsBusy(true);
-      setStatusMessage(null);
-      try {
-        await onUnlockVault(enteredPin);
-      } catch (err) {
-        setDigits('');
-        setStagedConfirmedPin('');
-        if (err instanceof VaultInvalidPinError) {
-          const nextFails = failedAttempts + 1;
-          if (nextFails >= MAX_FAILED_ATTEMPTS) {
-            setFailedAttempts(0);
-            setLockoutRemaining(LOCKOUT_SECONDS);
-            triggerShake(
-              lt(
-                `PIN 5회 불일치로 ${LOCKOUT_SECONDS}초간 입력이 일시 제한됩니다.`,
-                `Too many failed PIN attempts. Locked for ${LOCKOUT_SECONDS}s.`,
-                `PINに5回失敗したため ${LOCKOUT_SECONDS}秒間入力を制限します。`
-              )
-            );
-          } else {
-            setFailedAttempts(nextFails);
-            triggerShake(
-              lt(
-                `PIN이 일치하지 않습니다. (${nextFails}/${MAX_FAILED_ATTEMPTS})`,
-                `Incorrect PIN. (${nextFails}/${MAX_FAILED_ATTEMPTS})`,
-                `PINが一致しません。(${nextFails}/${MAX_FAILED_ATTEMPTS})`
-              )
-            );
-          }
-        } else {
-          const msg =
-            err instanceof Error
-              ? err.message
-              : lt(
-                  '볼트 복호화 중 오류가 발생했습니다.',
-                  'Failed to decrypt vault.',
-                  'ボールトの復号中にエラーが発生しました。'
-                );
-          triggerShake(msg);
-        }
-      } finally {
-        setIsBusy(false);
-      }
-    },
-    [failedAttempts, hasConsented, lt, onUnlockVault, triggerShake]
-  );
+  const strengthColor = (score: number) => {
+    if (score <= 1) return 'bg-rose-500';
+    if (score === 2) return 'bg-amber-500';
+    if (score === 3) return 'bg-sky-500';
+    return 'bg-emerald-500';
+  };
 
-  const handleBiometricUnlock = useCallback(async () => {
+  const hasAnyMigrationOption =
+    hasGuestMigrationData ||
+    legacyStatus.hasLegacyEncryptedVault ||
+    legacyStatus.hasLegacyPlaintextData;
+
+  const handleSubmitCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isBusy) return;
     if (
-      mode !== 'locked' ||
-      !isBiometricEnabled ||
-      !onUnlockVaultWithBiometrics ||
-      isBusy ||
-      isBioVerifying ||
-      lockoutRemaining > 0
+      !ensureConsent(
+        lt(
+          '로컬 계정을 만들려면 면책 조항에 동의해 주세요.',
+          'Please accept the disclaimer to create a local account.',
+          'ローカルアカウントを作成するには免責事項に同意してください。'
+        )
+      )
     ) {
       return;
     }
 
-    if (!hasConsented) {
-      setConsentHighlight(true);
+    if (!username.trim()) {
+      setStatusMessage(
+        lt('계정 이름을 입력해 주세요.', 'Please enter a username.', 'アカウント名を入力してください。')
+      );
+      return;
+    }
+    if (!strength.isValid) {
       setStatusMessage(
         lt(
-          '잠금 해제 전 아래 AI API 보안·과금 면책 조항에 동의해 주세요.',
-          'Please agree to the AI API security & billing disclaimer below before unlocking.',
-          'ロック解除前に下のAI APIセキュリティ・課金免責事項に同意してください。'
+          `암호는 최소 ${MIN_PASSPHRASE_LENGTH}자 이상이어야 합니다.`,
+          `Passphrase must be at least ${MIN_PASSPHRASE_LENGTH} characters.`,
+          `パスフレーズは${MIN_PASSPHRASE_LENGTH}文字以上にしてください。`
         )
       );
-      consentCheckboxRef.current?.focus();
+      return;
+    }
+    if (passphrase !== confirmPassphrase) {
+      setStatusMessage(
+        lt('입력한 두 암호가 일치하지 않습니다.', 'Passphrases do not match.', '入力した2つのパスフレーズが一致しません。')
+      );
+      return;
+    }
+    if (enableQuickPin) {
+      const pinRegex = new RegExp(`^[0-9]{${quickPinLength}}$`);
+      if (!pinRegex.test(quickPin)) {
+        setStatusMessage(
+          lt(
+            `빠른 PIN은 숫자 ${quickPinLength}자리여야 합니다.`,
+            `Quick PIN must be exactly ${quickPinLength} digits.`,
+            `クイックPINは${quickPinLength}桁の数字にしてください。`
+          )
+        );
+        return;
+      }
+      if (quickPin !== quickPinConfirm) {
+        setStatusMessage(
+          lt('입력한 두 빠른 PIN이 일치하지 않습니다.', 'Quick PIN entries do not match.', '入力した2つのクイックPINが一致しません。')
+        );
+        return;
+      }
+    }
+    if (migrationMode === 'legacy_vault' && !/^[0-9]{4,6}$/.test(legacyPin)) {
+      setStatusMessage(
+        lt(
+          '기존 암호화 볼트의 PIN 번호를 입력해 주세요.',
+          'Please enter the PIN for your legacy encrypted vault.',
+          '既存の暗号化ボールトのPINを入力してください。'
+        )
+      );
+      return;
+    }
+
+    setIsBusy(true);
+    setStatusMessage(null);
+    try {
+      const res = await onCreateAccount({
+        username: username.trim(),
+        passphrase,
+        quickPin: enableQuickPin ? quickPin : undefined,
+        quickPinLength: enableQuickPin ? quickPinLength : undefined,
+        generateRecovery,
+        migrationMode,
+        legacyPin: migrationMode === 'legacy_vault' ? legacyPin : undefined,
+      });
+
+      setPassphrase('');
+      setConfirmPassphrase('');
+      setQuickPin('');
+      setQuickPinConfirm('');
+      setLegacyPin('');
+
+      if (res.recoveryKey) {
+        setCreatedUsernameLabel(username.trim());
+        setGeneratedRecoveryKey(res.recoveryKey);
+        setViewMode('recovery_ack');
+      }
+    } catch (err) {
+      setStatusMessage(
+        err instanceof Error
+          ? err.message
+          : lt('계정 생성 중 오류가 발생했습니다.', 'Failed to create local account.', 'アカウント作成中にエラーが発生しました。')
+      );
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleSubmitSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedAccount || isBusy || isBioVerifying || lockoutRemaining > 0) return;
+    if (
+      !ensureConsent(
+        lt(
+          '계정에 로그인하려면 면책 조항에 동의해 주세요.',
+          'Please accept the disclaimer to sign in.',
+          'サインインするには免責事項に同意してください。'
+        )
+      )
+    ) {
+      return;
+    }
+
+    setIsBusy(true);
+    setStatusMessage(null);
+    try {
+      if (signInMethod === 'passphrase') {
+        if (!signInPassphrase) {
+          setStatusMessage(
+            lt('암호를 입력해 주세요.', 'Please enter your passphrase.', 'パスフレーズを入力してください。')
+          );
+          setIsBusy(false);
+          return;
+        }
+        await onSignInWithPassphrase(selectedAccount.id, signInPassphrase);
+        setSignInPassphrase('');
+      } else if (signInMethod === 'quick_pin') {
+        const len = selectedAccount.quickPinLength ?? 4;
+        if (!new RegExp(`^[0-9]{${len}}$`).test(signInQuickPin)) {
+          setStatusMessage(
+            lt(
+              `숫자 ${len}자리 PIN을 입력해 주세요.`,
+              `Enter your ${len}-digit quick PIN.`,
+              `${len}桁のクイックPINを入力してください。`
+            )
+          );
+          setIsBusy(false);
+          return;
+        }
+        await onUnlockWithQuickPin(selectedAccount.id, signInQuickPin);
+        setSignInQuickPin('');
+      } else {
+        if (!recoveryInput.trim()) {
+          setStatusMessage(
+            lt('복구 키를 입력해 주세요.', 'Please enter your recovery key.', 'リカバリーキーを入力してください。')
+          );
+          setIsBusy(false);
+          return;
+        }
+        if (!recoveryStrength.isValid) {
+          setStatusMessage(
+            lt(
+              `새 암호는 최소 ${MIN_PASSPHRASE_LENGTH}자 이상이어야 합니다.`,
+              `New passphrase must be at least ${MIN_PASSPHRASE_LENGTH} characters.`,
+              `新しいパスフレーズは${MIN_PASSPHRASE_LENGTH}文字以上にしてください。`
+            )
+          );
+          setIsBusy(false);
+          return;
+        }
+        await onRecoverAccount(selectedAccount.id, recoveryInput.trim(), recoveryNewPassphrase);
+        setRecoveryInput('');
+        setRecoveryNewPassphrase('');
+      }
+    } catch (err) {
+      setLockoutRemaining(getRemainingLockoutSeconds(selectedAccount.id));
+      if (err instanceof AccountInvalidCredentialError) {
+        setStatusMessage(err.message);
+      } else {
+        setStatusMessage(
+          err instanceof Error
+            ? err.message
+            : lt('로그인 중 오류가 발생했습니다.', 'Sign-in failed.', 'サインインに失敗しました。')
+        );
+      }
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleBiometricClick = async () => {
+    if (!selectedAccount || isBusy || isBioVerifying || lockoutRemaining > 0) return;
+    if (
+      !ensureConsent(
+        lt(
+          '계정에 로그인하려면 면책 조항에 동의해 주세요.',
+          'Please accept the disclaimer to sign in.',
+          'サインインするには免責事項に同意してください。'
+        )
+      )
+    ) {
       return;
     }
 
     setIsBioVerifying(true);
-    setStatusMessage(
-      lt(
-        '기기 생체 인증을 확인하고 있습니다...',
-        'Verifying device biometrics...',
-        '端末の生体認証を確認しています...'
-      )
-    );
+    setStatusMessage(null);
     try {
-      await onUnlockVaultWithBiometrics();
+      await onUnlockWithBiometrics(selectedAccount.id);
     } catch (err) {
       if (err instanceof BiometricUserCancelledError) {
         setStatusMessage(
-          lt(
-            '생체 인증이 취소되었습니다. PIN을 입력하거나 다시 시도해 주세요.',
-            'Biometric prompt cancelled. Enter your PIN or try again.',
-            '生体認証がキャンセルされました。PINを入力するか再試行してください。'
-          )
+          lt('생체 인증이 취소되었습니다.', 'Biometric authentication cancelled.', '生体認証がキャンセルされました。')
         );
       } else {
-        const msg =
+        setStatusMessage(
           err instanceof Error
             ? err.message
-            : lt(
-                '생체 인증 확인 중 오류가 발생했습니다. PIN을 입력해 주세요.',
-                'Biometric verification failed. Please enter your PIN.',
-                '生体認証の確認中にエラーが発生しました。PINを入力してください。'
-              );
-        triggerShake(msg);
+            : lt('생체 인증 잠금 해제에 실패했습니다.', 'Biometric unlock failed.', '生体認証ロック解除に失敗しました。')
+        );
       }
     } finally {
       setIsBioVerifying(false);
     }
-  }, [
-    hasConsented,
-    isBioVerifying,
-    isBiometricEnabled,
-    isBusy,
-    lockoutRemaining,
-    lt,
-    mode,
-    onUnlockVaultWithBiometrics,
-    triggerShake,
-  ]);
-
-  const handleCompleteDigits = useCallback(
-    (completed: string) => {
-      if (mode === 'locked') {
-        void executeVaultUnlock(completed);
-        return;
-      }
-
-      if (setupStep === 'enter') {
-        setFirstPin(completed);
-        setDigits('');
-        setSetupStep('confirm');
-        setStatusMessage(null);
-        return;
-      }
-
-      if (setupStep === 'confirm') {
-        if (completed !== firstPin) {
-          setDigits('');
-          setFirstPin('');
-          setSetupStep('enter');
-          triggerShake(
-            lt(
-              '입력한 두 PIN이 일치하지 않습니다. 처음부터 다시 입력해 주세요.',
-              'PIN entries did not match. Please enter again from the beginning.',
-              '入力した2つのPINが一致しません。最初からやり直してください。'
-            )
-          );
-          return;
-        }
-
-        if (!hasConsented) {
-          setStagedConfirmedPin(completed);
-          setSetupStep('awaiting_consent');
-          setConsentHighlight(true);
-          setStatusMessage(
-            lt(
-              '아래 면책 동의란에 체크하면 즉시 암호화 볼트가 열립니다.',
-              'Check the disclaimer box below to open your encrypted vault immediately.',
-              '下の免責同意欄にチェックすると即座に暗号化ボールトが開きます。'
-            )
-          );
-          consentCheckboxRef.current?.focus();
-          return;
-        }
-
-        void executeOnboardingCreation(completed, pinLength);
-      }
-    },
-    [
-      executeOnboardingCreation,
-      executeVaultUnlock,
-      firstPin,
-      hasConsented,
-      lt,
-      mode,
-      pinLength,
-      setupStep,
-      triggerShake,
-    ]
-  );
-
-  const handleAppendDigit = useCallback(
-    (digit: string) => {
-      if (isBusy || isBioVerifying || lockoutRemaining > 0 || isResetConfirmOpen) return;
-      if (setupStep === 'awaiting_consent') {
-        setConsentHighlight(true);
-        consentCheckboxRef.current?.focus();
-        return;
-      }
-      setStatusMessage(null);
-      setDigits((prev) => {
-        if (prev.length >= pinLength) return prev;
-        const next = prev + digit;
-        if (next.length === pinLength) {
-          queueMicrotask(() => handleCompleteDigits(next));
-        }
-        return next;
-      });
-    },
-    [
-      handleCompleteDigits,
-      isBioVerifying,
-      isBusy,
-      isResetConfirmOpen,
-      lockoutRemaining,
-      pinLength,
-      setupStep,
-    ]
-  );
-
-  const handleBackspace = useCallback(() => {
-    if (isBusy || isBioVerifying || lockoutRemaining > 0 || isResetConfirmOpen) return;
-    if (setupStep === 'awaiting_consent') {
-      resetSetupFlow();
-      return;
-    }
-    setStatusMessage(null);
-    setDigits((prev) => prev.slice(0, -1));
-  }, [
-    isBioVerifying,
-    isBusy,
-    isResetConfirmOpen,
-    lockoutRemaining,
-    resetSetupFlow,
-    setupStep,
-  ]);
-
-  useEffect(() => {
-    if (drawerState.isOpen || isResetConfirmOpen) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'TEXTAREA' ||
-          target.tagName === 'INPUT' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-
-      if (/^[0-9]$/.test(e.key)) {
-        e.preventDefault();
-        handleAppendDigit(e.key);
-      } else if (e.key === 'Backspace') {
-        e.preventDefault();
-        handleBackspace();
-      } else if (e.key === 'Escape' && digits.length > 0) {
-        e.preventDefault();
-        setDigits('');
-      } else if (
-        e.key === 'Enter' &&
-        mode === 'locked' &&
-        isBiometricEnabled &&
-        digits.length === 0
-      ) {
-        e.preventDefault();
-        void handleBiometricUnlock();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [
-    digits.length,
-    drawerState.isOpen,
-    handleAppendDigit,
-    handleBackspace,
-    handleBiometricUnlock,
-    isBiometricEnabled,
-    isResetConfirmOpen,
-    mode,
-  ]);
-
-  const handleToggleConsent = (checked: boolean) => {
-    setHasConsented(checked);
-    if (checked) {
-      setConsentHighlight(false);
-      setStatusMessage(null);
-      if (stagedConfirmedPin) {
-        const readyPin = stagedConfirmedPin;
-        setStagedConfirmedPin('');
-        if (mode === 'onboarding') {
-          void executeOnboardingCreation(readyPin, pinLength);
-        } else {
-          void executeVaultUnlock(readyPin);
-        }
-      }
-    }
   };
 
-  const handleBrowseWithoutLockClick = () => {
+  const handleGuestClick = () => {
     if (isBusy || isBioVerifying) return;
-    if (!hasConsented) {
-      setConsentHighlight(true);
-      triggerShake(
+    if (
+      !ensureConsent(
         lt(
-          '둘러보기를 시작하려면 AI API Key 보안 및 과금 면책 조항에 동의해 주세요.',
-          'Please agree to the AI API Key security & billing disclaimer to browse.',
-          '閲覧を開始するにはAI APIキーのセキュリティ・課金免責事項に同意してください。'
+          '게스트 모드로 체험하려면 면책 조항에 동의해 주세요.',
+          'Please accept the disclaimer to try Guest Mode.',
+          'ゲストモードを試すには免責事項に同意してください。'
         )
-      );
-      consentCheckboxRef.current?.focus();
+      )
+    ) {
       return;
     }
-    onEnterBrowseWithoutLock();
+    onEnterGuestMode();
   };
 
-  const activeDotCount =
-    setupStep === 'awaiting_consent' || (mode === 'locked' && stagedConfirmedPin)
-      ? pinLength
-      : digits.length;
+  const handleCopyRecoveryKey = async () => {
+    try {
+      await navigator.clipboard.writeText(generatedRecoveryKey);
+      setCopiedRecoveryKey(true);
+      showGateToast(
+        lt('복구 키가 복사되었습니다.', 'Recovery key copied.', 'リカバリーキーをコピーしました。')
+      );
+      window.setTimeout(() => setCopiedRecoveryKey(false), 2000);
+    } catch {
+      showGateToast(
+        lt('복사에 실패했습니다. 직접 선택해 저장해 주세요.', 'Copy failed. Please copy it manually.', 'コピーに失敗しました。手動で保存してください。')
+      );
+    }
+  };
 
-  const canUseBiometricOnGate =
-    mode === 'locked' && isBiometricEnabled && Boolean(onUnlockVaultWithBiometrics);
+  const handleDownloadRecoveryKey = () => {
+    const content = [
+      'Vibe Calendar — Local Account Recovery Key',
+      `Account: ${createdUsernameLabel}`,
+      `Generated: ${new Date().toISOString()}`,
+      '',
+      `Recovery Key: ${generatedRecoveryKey}`,
+      '',
+      'Store this key in a safe place. It is shown only once and can reset your passphrase on this device.',
+    ].join('\n');
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `vibe-calendar-recovery-${createdUsernameLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'account'}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
 
-  const showKeypadOnMobile = mode === 'locked' || mobilePinExpanded || isResetConfirmOpen;
+  const handleConfirmDeleteAccount = async (accountId: string) => {
+    setIsBusy(true);
+    setStatusMessage(null);
+    try {
+      await onDeleteAccount(accountId);
+      setConfirmDeleteAccountId(null);
+      showGateToast(
+        lt('로컬 계정이 삭제되었습니다.', 'Local account deleted.', 'ローカルアカウントを削除しました。')
+      );
+    } catch (err) {
+      setStatusMessage(
+        err instanceof Error
+          ? err.message
+          : lt('계정 삭제 중 오류가 발생했습니다.', 'Failed to delete account.', 'アカウント削除中にエラーが発生しました。')
+      );
+    } finally {
+      setIsBusy(false);
+    }
+  };
 
   return (
-    <div className="min-h-dvh lg:h-dvh w-full max-w-full overflow-x-clip lg:overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] font-sans antialiased grid grid-cols-1 lg:grid-cols-[1.32fr_1fr] lg:grid-rows-[auto_1fr_auto] select-none pb-[env(safe-area-inset-bottom)]">
-      {/* 1. 브랜드 헤더 (모바일 1번 / 데스크톱 좌측 상단) */}
+    <div className="min-h-dvh lg:h-dvh w-full max-w-full overflow-x-clip lg:overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] font-sans antialiased grid grid-cols-1 lg:grid-cols-[1.32fr_1fr] lg:grid-rows-[auto_1fr_auto] pb-[env(safe-area-inset-bottom)]">
+      {/* 1. Brand header */}
       <header className="min-w-0 order-1 lg:order-none lg:col-start-1 lg:row-start-1 px-5 sm:px-10 lg:px-14 xl:px-20 pt-5 pb-3 lg:pt-8 lg:pb-2 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="text-sm font-semibold text-[var(--text-primary)] tracking-tight whitespace-nowrap">
@@ -636,12 +674,8 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
         </span>
       </header>
 
-      {/* 2. 에디토리얼 가치 제안 (모바일 온보딩 시 2번 첫 화면 노출 / 잠금·키패드 확장 시 3번) */}
-      <section
-        className={`min-w-0 ${
-          showKeypadOnMobile ? 'order-3' : 'order-2'
-        } lg:order-none lg:col-start-1 lg:row-start-2 px-5 sm:px-10 lg:px-14 xl:px-20 pt-2 pb-4 lg:py-6 flex flex-col justify-center`}
-      >
+      {/* 2. Editorial value proposition */}
+      <section className="min-w-0 order-2 lg:order-none lg:col-start-1 lg:row-start-2 px-5 sm:px-10 lg:px-14 xl:px-20 pt-2 pb-4 lg:py-6 flex flex-col justify-center">
         <div className="max-w-xl space-y-5 lg:space-y-7">
           <div className="space-y-3 lg:space-y-4">
             <p className="text-xs font-medium text-[var(--text-secondary)] tracking-wide">
@@ -658,19 +692,14 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
 
             <p className="text-sm text-[var(--text-secondary)] leading-[1.68] max-w-[46ch] break-keep">
               {lt(
-                '아이디나 중앙 서버 가입 없이 모든 일정, 프로젝트, 체크리스트를 사용자의 기기 내부에만 보관합니다. AES-256-GCM 볼트 암호화와 생체 인증으로 보호하거나, 잠금 없이 즉시 둘러보실 수 있습니다.',
-                'Store all events, projects, and checklists exclusively on your device without any account or central server. Protect them with AES-256-GCM encryption and biometrics, or browse unlocked right away.',
-                'アカウント登録や中央サーバーなしで、すべての予定・プロジェクト・チェックリストを端末内のみに保管します。AES-256-GCM暗号化と生体認証で保護するか、ロックなしで即座にご覧いただけます。'
+                '중앙 서버 가입 없이 이 기기 안에 나만의 암호화 로컬 계정을 만들어 깨끗하게 시작하세요. 샘플 데이터로 먼저 체험하려면 게스트 모드를 이용할 수 있습니다.',
+                'Create an encrypted local account right on this device to start with a completely clean workspace—no central server required. Or try Guest Mode to explore with sample schedules first.',
+                '中央サーバーへの登録なしで、この端末内に暗号化ローカルアカウントを作成して空のワークスペースから始められます。サンプル予定を試すにはゲストモードをご利用ください。'
               )}
             </p>
           </div>
 
-          {/* 데스크톱 좌측 하단 균형을 맞추는 절제된 3단 핵심 역량 요약 (모바일에서는 첫 화면 아래 자연 노출) */}
-          <div
-            className={`${
-              showKeypadOnMobile ? 'grid' : 'hidden lg:grid'
-            } grid-cols-1 sm:grid-cols-3 gap-4 pt-5 border-t border-[var(--border-subtle)]`}
-          >
+          <div className="hidden lg:grid grid-cols-1 sm:grid-cols-3 gap-4 pt-5 border-t border-[var(--border-subtle)]">
             {workspacePillars.map((pillar) => (
               <div key={pillar.title} className="space-y-1">
                 <h2 className="text-xs font-semibold text-[var(--text-primary)] tracking-tight break-keep">
@@ -685,449 +714,753 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
         </div>
       </section>
 
-      {/* 모바일 온보딩 초기 뷰 전용: CTA 아래 보조 역량 요약 (모바일 4번) */}
-      {!showKeypadOnMobile && (
-        <section className="min-w-0 order-4 lg:hidden px-5 sm:px-10 pt-2 pb-6">
-          <div className="border-t border-[var(--border-subtle)] pt-5 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            {workspacePillars.map((pillar) => (
-              <div
-                key={`m-${pillar.title}`}
-                className="flex flex-col gap-0.5 pb-3 border-b border-[var(--border-subtle)] last:border-b-0 last:pb-0 sm:border-b-0 sm:pb-0"
-              >
-                <span className="text-xs font-semibold text-[var(--text-primary)] break-keep">
-                  {pillar.title}
-                </span>
-                <span className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
-                  {pillar.description}
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* 3. 핵심 볼트 모듈 (모바일: 온보딩 첫 화면 3번 / 잠금·키패드 확장 시 2번 | 데스크톱 우측 42% 수직 중앙 글래스 카드) */}
-      <section
-        className={`min-w-0 ${
-          showKeypadOnMobile ? 'order-2' : 'order-3'
-        } lg:order-none lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:bg-[var(--bg-surface)] lg:border-l border-[var(--border-subtle)] flex flex-col items-center justify-center px-5 sm:px-10 py-3 sm:py-5 lg:py-8`}
-      >
-        <div className="w-full max-w-[392px]">
-          {isResetConfirmOpen ? (
-            /* 로컬 볼트 초기화 확인 패널 */
-            <div className="relative rounded-2xl luxury-popover-surface border border-[var(--border-subtle)] p-6 luxury-glass-border shadow-[0_24px_56px_-14px_rgba(0,0,0,0.45)] space-y-5">
-              <div className="space-y-2">
-                <h2 className="text-base font-semibold text-[var(--text-primary)] tracking-tight break-keep">
-                  {lt('로컬 암호화 볼트 초기화', 'Reset Local Encrypted Vault', 'ローカル暗号化ボールト初期化')}
-                </h2>
-                <p className="text-sm text-[var(--text-secondary)] leading-relaxed break-keep">
-                  {lt(
-                    '이 워크스페이스는 중앙 서버에 PIN이나 복구 키를 보관하지 않는 순수 로컬 AES-256-GCM 암호화 구조입니다. 초기화를 실행하면 현재 브라우저에 암호화되어 저장된 일정, 프로젝트 및 등록된 생체 인증 연결이 모두 영구 삭제됩니다.',
-                    'This workspace uses pure local AES-256-GCM encryption with no server-stored PIN or recovery key. Resetting permanently deletes all encrypted events, projects, and enrolled biometric bindings in this browser.',
-                    'このワークスペースは中央サーバーにPINや復旧キーを保管しない純粋なローカル AES-256-GCM 暗号化構造です。初期化を実行すると、このブラウザに暗号化保存された予定、プロジェクト、生体認証連携がすべて完全削除されます。'
-                  )}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2.5 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsResetConfirmOpen(false)}
-                  className="flex-1 h-11 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150 cursor-pointer whitespace-nowrap"
-                >
-                  {lt('취소', 'Cancel', 'キャンセル')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsResetConfirmOpen(false);
-                    setFailedAttempts(0);
-                    setLockoutRemaining(0);
-                    onFactoryResetVault();
-                    showGateToast(
-                      lt('로컬 볼트가 초기화되었습니다.', 'Local vault has been reset.', 'ローカルボールトを初期化しました。')
-                    );
-                  }}
-                  className="flex-1 h-11 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-xs font-semibold text-white transition-colors duration-150 cursor-pointer whitespace-nowrap"
-                >
-                  {lt('영구 초기화 실행', 'Factory Reset Vault', '完全初期化を実行')}
-                </button>
-              </div>
+      {/* Mobile pillars */}
+      <section className="min-w-0 order-4 lg:hidden px-5 sm:px-10 pt-2 pb-6">
+        <div className="border-t border-[var(--border-subtle)] pt-5 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          {workspacePillars.map((pillar) => (
+            <div
+              key={`m-${pillar.title}`}
+              className="flex flex-col gap-0.5 pb-3 border-b border-[var(--border-subtle)] last:border-b-0 last:pb-0 sm:border-b-0 sm:pb-0"
+            >
+              <span className="text-xs font-semibold text-[var(--text-primary)] break-keep">
+                {pillar.title}
+              </span>
+              <span className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
+                {pillar.description}
+              </span>
             </div>
-          ) : (
-            <div className="luxury-glass-border luxury-popover-surface border border-[var(--border-subtle)] relative rounded-2xl backdrop-blur-xl p-5 sm:p-6 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.45)] space-y-4 overflow-hidden">
-              {/* 모바일 초기 뷰 전용: 한 화면 안에 들어오는 컴팩트 시작 선택지 */}
-              {mode === 'onboarding' && !mobilePinExpanded && (
-                <div className="lg:hidden space-y-3.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Lock className="w-4 h-4 text-[var(--text-secondary)] shrink-0" strokeWidth={1.75} />
-                      <h2 className="text-sm font-semibold text-[var(--text-primary)] tracking-tight">
-                        {lt('로컬 워크스페이스 시작', 'Start Local Workspace', 'ローカルワークスペースを開始')}
-                      </h2>
-                    </div>
-                    <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
-                      AES-256-GCM
-                    </span>
-                  </div>
+          ))}
+        </div>
+      </section>
 
-                  <p className="text-xs text-[var(--text-secondary)] leading-relaxed break-keep">
+      {/* 3. Account & Auth Panel */}
+      <section className="min-w-0 order-3 lg:order-none lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:bg-[var(--bg-surface)] lg:border-l border-[var(--border-subtle)] flex flex-col items-center justify-center px-5 sm:px-10 py-3 sm:py-5 lg:py-6 overflow-y-auto">
+        <div className="w-full max-w-[408px]">
+          <div className="luxury-glass-border luxury-popover-surface border border-[var(--border-subtle)] relative rounded-2xl backdrop-blur-xl p-5 sm:p-6 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.45)] space-y-4 overflow-hidden">
+            {viewMode === 'recovery_ack' ? (
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2 text-[var(--text-primary)]">
+                    <KeyRound className="w-4 h-4 shrink-0" />
+                    <h2 className="text-sm font-semibold tracking-tight">
+                      {lt('복구 키를 안전한 곳에 보관하세요', 'Save Your Recovery Key', 'リカバリーキーを安全に保管してください')}
+                    </h2>
+                  </div>
+                  <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                     {lt(
-                      'PIN 잠금으로 기기 데이터를 암호화하거나, 잠금 없이 바로 캘린더를 둘러볼 수 있습니다.',
-                      'Encrypt your device data with a PIN lock, or browse the calendar right away without a lock.',
-                      'PINロックでデバイスデータを暗号化するか、ロックなしですぐにカレンダーを閲覧できます。'
+                      '이 복구 키는 지금 한 번만 표시됩니다. 암호를 잊어버린 경우 이 키로 계정을 복구할 수 있습니다.',
+                      'This one-time recovery key is shown only once. Store it safely to reset your passphrase if you ever forget it.',
+                      'このリカバリーキーは一度しか表示されません。パスフレーズを忘れた場合の復旧に使用します。'
                     )}
                   </p>
+                </div>
 
-                  {statusMessage && (
-                    <p className="text-xs text-amber-500 leading-snug break-keep">
-                      {statusMessage}
-                    </p>
-                  )}
+                <div className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 py-3 font-mono text-xs tracking-wider text-[var(--text-primary)] text-center break-all select-all">
+                  {generatedRecoveryKey}
+                </div>
 
-                  <div className="space-y-2.5 pt-0.5">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCopyRecoveryKey}
+                    className="flex-1 h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-xs font-medium text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    {copiedRecoveryKey ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-500" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
+                    <span>{lt('복사', 'Copy', 'コピー')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadRecoveryKey}
+                    className="flex-1 h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-xs font-medium text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>{lt('.txt 저장', 'Download .txt', '.txt 保存')}</span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={onFinishRecoveryAck}
+                  className="w-full h-9 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 text-xs font-semibold cursor-pointer"
+                >
+                  {lt('보관 완료 — 워크스페이스 열기', "I've Saved It — Enter Workspace", '保管しました — ワークスペースを開く')}
+                </button>
+              </div>
+            ) : (
+              <>
+                {/* Mode switcher when accounts exist */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Lock className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />
+                    <h2 className="text-sm font-semibold text-[var(--text-primary)] tracking-tight truncate">
+                      {viewMode === 'sign_in'
+                        ? lt('로컬 계정 로그인', 'Sign In to Local Account', 'ローカルアカウントにサインイン')
+                        : lt('로컬 계정 만들기', 'Create Local Account', 'ローカルアカウント作成')}
+                    </h2>
+                  </div>
+                  {accounts.length > 0 && (
                     <button
                       type="button"
-                      disabled={isBusy || isBioVerifying}
-                      onClick={handleBrowseWithoutLockClick}
-                      className="w-full h-11 rounded-xl bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 disabled:opacity-50 text-sm font-semibold transition-opacity duration-150 cursor-pointer whitespace-nowrap"
-                    >
-                      {lt('잠금 없이 바로 시작', 'Start Without Lock', 'ロックなしですぐに開始')}
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={isBusy || isBioVerifying}
                       onClick={() => {
                         setStatusMessage(null);
-                        setMobilePinExpanded(true);
+                        setConfirmDeleteAccountId(null);
+                        setViewMode((prev) => (prev === 'sign_in' ? 'create' : 'sign_in'));
                       }}
-                      className="w-full h-11 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] text-sm font-medium text-[var(--text-primary)] flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                      className="h-7 px-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                     >
-                      <Lock className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" strokeWidth={1.75} />
-                      <span>{lt('PIN 암호화 볼트 설정', 'Set Up PIN Encrypted Vault', 'PIN暗号化ボールトを設定')}</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* 데스크톱 전체 & 모바일(잠금 모드 또는 PIN 설정 확장 시) 키패드 영역 */}
-              <div
-                className={`${
-                  mode === 'onboarding' && !mobilePinExpanded ? 'hidden lg:block' : 'block'
-                } space-y-3.5`}
-              >
-                {/* 챔버 헤더 & 자릿수 선택 */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      {mode === 'onboarding' && mobilePinExpanded && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            resetSetupFlow();
-                            setMobilePinExpanded(false);
-                          }}
-                          aria-label={lt('이전 선택으로 돌아가기', 'Back to previous options', '前の選択に戻る')}
-                          className="lg:hidden h-8 w-8 -ml-1 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer shrink-0"
-                        >
-                          <ArrowLeft className="w-4 h-4" />
-                        </button>
+                      {viewMode === 'sign_in' ? (
+                        <>
+                          <Plus className="w-3 h-3" />
+                          <span>{lt('새 계정', 'New', '新規')}</span>
+                        </>
+                      ) : (
+                        <span>{lt('로그인', 'Sign In', 'サインイン')}</span>
                       )}
-                      <Lock className="w-4 h-4 text-[var(--text-secondary)] shrink-0" strokeWidth={1.75} />
-                      <h2 className="text-sm font-semibold text-[var(--text-primary)] tracking-tight truncate">
-                        {mode === 'locked'
-                          ? lt('볼트 잠금 해제', 'Unlock Vault', 'ボールトのロック解除')
-                          : lt('AES-256-GCM 볼트 설정', 'AES-256-GCM Vault Setup', 'AES-256-GCM ボールト設定')}
-                      </h2>
-                    </div>
+                    </button>
+                  )}
+                </div>
 
-                    {mode === 'onboarding' ? (
-                      <div
-                        className="flex items-center gap-1 p-0.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] shrink-0"
-                        role="group"
-                        aria-label={lt('PIN 자릿수 선택', 'Select PIN length', 'PIN桁数を選択')}
-                      >
-                        {([4, 6] as const).map((len) => {
-                          const active = pinLength === len;
+                {viewMode === 'sign_in' && selectedAccount ? (
+                  <form onSubmit={handleSubmitSignIn} className="space-y-3.5">
+                    {/* Account selector */}
+                    {accounts.length > 1 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {accounts.map((acc) => {
+                          const active = acc.id === selectedAccount.id;
                           return (
                             <button
-                              key={len}
+                              key={acc.id}
                               type="button"
-                              onClick={() => resetSetupFlow(len)}
-                              className={`px-2.5 py-1 rounded-md text-xs tabular-nums transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
+                              onClick={() => setSelectedAccountId(acc.id)}
+                              className={`h-7 px-2.5 rounded-lg text-xs inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
                                 active
-                                  ? 'bg-[var(--bg-active)] text-[var(--text-primary)] font-medium'
-                                  : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+                                  ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)] border-[var(--text-primary)] font-medium'
+                                  : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                               }`}
                             >
-                              {lt(`${len}자리`, `${len}-digit`, `${len}桁`)}
+                              <User className="w-3 h-3 shrink-0" />
+                              <span className="truncate max-w-[120px]">{acc.username}</span>
                             </button>
                           );
                         })}
                       </div>
                     ) : (
-                      <span className="text-xs text-[var(--text-muted)] tabular-nums whitespace-nowrap shrink-0">
-                        {canUseBiometricOnGate
-                          ? lt(`${pinLength}자리 PIN · 생체 인증`, `${pinLength}-digit PIN · Biometrics`, `${pinLength}桁PIN・生体認証`)
-                          : lt(`${pinLength}자리 PIN`, `${pinLength}-digit PIN`, `${pinLength}桁PIN`)}
-                      </span>
+                      <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <User className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
+                          <span className="text-xs font-medium text-[var(--text-primary)] truncate">
+                            {selectedAccount.username}
+                          </span>
+                        </div>
+                        <span className="text-[11px] text-[var(--text-muted)] whitespace-nowrap">
+                          AES-256-GCM
+                        </span>
+                      </div>
                     )}
-                  </div>
 
-                  <div className="flex items-center justify-between gap-2 min-h-[20px]">
-                    <p className="text-xs text-[var(--text-secondary)] break-keep">
-                      {mode === 'locked' &&
-                        (canUseBiometricOnGate
-                          ? lt('생체 인증 또는 PIN 번호로 볼트를 잠금 해제해 주세요.', 'Unlock the vault with biometrics or your PIN.', '生体認証またはPIN番号でボールトのロックを解除してください。')
-                          : lt('키보드 숫자키 또는 패드로 PIN을 입력해 주세요.', 'Enter your PIN using the keyboard or keypad.', 'キーボードの数字キーまたはパッドでPINを入力してください。'))}
-                      {mode === 'onboarding' &&
-                        setupStep === 'enter' &&
-                        lt(
-                          `새 ${pinLength}자리 숫자 PIN으로 로컬 데이터를 암호화합니다.`,
-                          `Encrypt local data with a new ${pinLength}-digit numeric PIN.`,
-                          `新しい${pinLength}桁の数字PINでローカルデータを暗号化します。`
+                    {/* Auth method tabs */}
+                    {(selectedAccount.hasQuickPin || selectedAccount.hasRecoveryKey) && (
+                      <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[var(--bg-hover)] border border-[var(--border-subtle)]">
+                        {selectedAccount.hasQuickPin && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSignInMethod('quick_pin');
+                              setStatusMessage(null);
+                            }}
+                            className={`flex-1 h-7 rounded-md text-[11px] cursor-pointer whitespace-nowrap ${
+                              signInMethod === 'quick_pin'
+                                ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium border border-[var(--border-subtle)]'
+                                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                            }`}
+                          >
+                            {lt('빠른 PIN', 'Quick PIN', 'クイックPIN')}
+                          </button>
                         )}
-                      {mode === 'onboarding' &&
-                        setupStep === 'confirm' &&
-                        lt(
-                          `확인을 위해 동일한 ${pinLength}자리 PIN을 다시 입력해 주세요.`,
-                          `Re-enter the same ${pinLength}-digit PIN to confirm.`,
-                          `確認のため同じ${pinLength}桁のPINを再入力してください。`
-                        )}
-                      {mode === 'onboarding' &&
-                        setupStep === 'awaiting_consent' &&
-                        lt(
-                          'PIN 확인 완료 · 아래 면책 동의 체크 시 즉시 시작됩니다.',
-                          'PIN confirmed · Check the disclaimer consent below to start immediately.',
-                          'PIN確認完了 · 下の免責同意チェックで直ちに開始します。'
-                        )}
-                    </p>
-
-                    {mode === 'onboarding' && setupStep !== 'enter' && (
-                      <button
-                        type="button"
-                        onClick={() => resetSetupFlow()}
-                        className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] underline underline-offset-4 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
-                      >
-                        {lt('다시 입력', 'Re-enter', '再入力')}
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* PIN 슬롯 디스플레이 */}
-                <div
-                  className={`relative h-12 rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-strong)] shadow-[inset_0_1px_2px_rgba(0,0,0,0.25)] flex items-center justify-center gap-4 px-6 ${
-                    isErrorShake ? 'vault-shake' : ''
-                  }`}
-                  aria-live="polite"
-                >
-                  {Array.from({ length: pinLength }).map((_, idx) => {
-                    const filled = idx < activeDotCount;
-                    return (
-                      <span
-                        key={idx}
-                        className={`w-3 h-3 rounded-full transition-all duration-150 ${
-                          filled
-                            ? 'bg-[var(--text-primary)] scale-105'
-                            : 'bg-transparent border border-[var(--border-strong)] scale-100'
-                        }`}
-                      />
-                    );
-                  })}
-                </div>
-
-                {/* 상태 및 오류 피드백 라인 */}
-                <div className="min-h-[18px] text-center">
-                  {lockoutRemaining > 0 ? (
-                    <p className="text-xs text-amber-500 tabular-nums">
-                      {lt(
-                        `보안 대기 중 · ${lockoutRemaining}초 후 다시 시도할 수 있습니다.`,
-                        `Security cooldown · Try again in ${lockoutRemaining}s.`,
-                        `セキュリティ待機中 · ${lockoutRemaining}秒後に再試行できます。`
-                      )}
-                    </p>
-                  ) : statusMessage ? (
-                    <p className="text-xs text-amber-500 break-keep">{statusMessage}</p>
-                  ) : (
-                    <p className="text-[11px] text-[var(--text-muted)]">
-                      {canUseBiometricOnGate
-                        ? lt('숫자 키보드 직접 입력 또는 Enter로 생체 인증 실행', 'Type digits on keyboard or press Enter for biometric unlock', '数字キー直接入力またはEnterで生体認証を実行')
-                        : lt('숫자 키보드 직접 입력 지원 (0–9, Backspace)', 'Keyboard input supported (0–9, Backspace)', '数字キーボード直接入力対応 (0–9, Backspace)')}
-                    </p>
-                  )}
-                </div>
-
-                {/* 촉각 숫자 키패드 (모바일 최소 48px 터치 타겟, 데스크톱 44px) */}
-                <div
-                  className="grid grid-cols-3 gap-1.5"
-                  role="group"
-                  aria-label={lt('PIN 숫자 키패드', 'PIN numeric keypad', 'PIN数字キーパッド')}
-                >
-                  {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num) => (
-                    <button
-                      key={num}
-                      type="button"
-                      disabled={isBusy || isBioVerifying || lockoutRemaining > 0}
-                      onClick={() => handleAppendDigit(num)}
-                      className="h-12 lg:h-11 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] active:bg-[var(--bg-active)] text-[17px] font-medium text-[var(--text-primary)] disabled:opacity-35 transition-colors duration-150 tabular-nums cursor-pointer"
-                    >
-                      {num}
-                    </button>
-                  ))}
-
-                  {canUseBiometricOnGate && digits.length === 0 ? (
-                    <button
-                      type="button"
-                      disabled={isBusy || isBioVerifying || lockoutRemaining > 0}
-                      onClick={handleBiometricUnlock}
-                      aria-label={lt('생체 인증 실행', 'Run biometric unlock', '生体認証を実行')}
-                      title={lt('Face ID · Touch ID · 지문 인증', 'Face ID · Touch ID · Fingerprint', 'Face ID · Touch ID · 指紋認証')}
-                      className="h-12 lg:h-11 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] active:bg-[var(--bg-active)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-35 transition-colors duration-150 cursor-pointer"
-                    >
-                      {isBioVerifying ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Fingerprint className="w-4 h-4" strokeWidth={1.75} />
-                      )}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={
-                        isBusy || isBioVerifying || lockoutRemaining > 0 || digits.length === 0
-                      }
-                      onClick={() => {
-                        setDigits('');
-                        setStatusMessage(null);
-                      }}
-                      className="h-12 lg:h-11 rounded-xl border border-transparent hover:border-[var(--border-subtle)] text-xs font-normal text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-25 transition-colors duration-150 cursor-pointer whitespace-nowrap"
-                    >
-                      {lt('지우기', 'Clear', 'クリア')}
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    disabled={isBusy || isBioVerifying || lockoutRemaining > 0}
-                    onClick={() => handleAppendDigit('0')}
-                    className="h-12 lg:h-11 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] active:bg-[var(--bg-active)] text-[17px] font-medium text-[var(--text-primary)] disabled:opacity-35 transition-colors duration-150 tabular-nums cursor-pointer"
-                  >
-                    0
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={
-                      isBusy ||
-                      isBioVerifying ||
-                      lockoutRemaining > 0 ||
-                      (digits.length === 0 && setupStep !== 'awaiting_consent')
-                    }
-                    onClick={handleBackspace}
-                    aria-label={lt('한 자리 지우기', 'Delete one digit', '1桁削除')}
-                    className="h-12 lg:h-11 rounded-xl border border-transparent hover:border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] active:bg-[var(--bg-active)] disabled:opacity-25 transition-colors duration-150 cursor-pointer"
-                  >
-                    <Delete className="w-4 h-4" strokeWidth={1.7} />
-                  </button>
-                </div>
-
-                {/* 잠금 상태 생체 인증 원클릭 버튼 */}
-                {canUseBiometricOnGate && (
-                  <button
-                    type="button"
-                    disabled={isBusy || isBioVerifying || lockoutRemaining > 0}
-                    onClick={handleBiometricUnlock}
-                    className="w-full h-11 lg:h-10 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] disabled:opacity-40 flex items-center justify-center gap-2 text-sm font-medium text-[var(--text-primary)] transition-colors duration-150 cursor-pointer whitespace-nowrap"
-                  >
-                    {isBioVerifying ? (
-                      <Loader2 className="w-4 h-4 animate-spin text-[var(--text-secondary)] shrink-0" />
-                    ) : (
-                      <Fingerprint className="w-4 h-4 text-[var(--text-primary)] shrink-0" strokeWidth={1.75} />
-                    )}
-                    <span>{lt('생체 인증으로 빠른 잠금 해제', 'Quick Unlock with Biometrics', '生体認証でクイックロック解除')}</span>
-                  </button>
-                )}
-              </div>
-
-              {/* 컴팩트 면책 동의 (모바일·데스크톱 공용 1~2줄 압축 레이아웃) */}
-              {mode === 'onboarding' || !initialHasConsented ? (
-                <div
-                  className={`rounded-xl border px-3 py-2.5 transition-colors duration-150 ${
-                    consentHighlight
-                      ? 'border-amber-500/60 bg-amber-500/10'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
-                  }`}
-                >
-                  <label className="flex items-start gap-2.5 cursor-pointer">
-                    <span className="relative flex items-center justify-center mt-0.5 shrink-0">
-                      <input
-                        ref={consentCheckboxRef}
-                        type="checkbox"
-                        checked={hasConsented}
-                        onChange={(e) => handleToggleConsent(e.target.checked)}
-                        className="peer sr-only"
-                      />
-                      <span className="w-4 h-4 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] peer-checked:bg-[var(--text-primary)] peer-checked:border-[var(--text-primary)] peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 transition-colors duration-150 flex items-center justify-center">
-                        {hasConsented && (
-                          <Check className="w-3 h-3 text-[var(--bg-canvas)]" strokeWidth={2.6} />
-                        )}
-                      </span>
-                    </span>
-
-                    <span className="text-xs leading-snug text-[var(--text-secondary)] break-keep">
-                      <span className="font-semibold text-[var(--text-primary)] block">
-                        {lt(
-                          '[필수] AI API Key 보안 및 과금 책임 면책 동의',
-                          '[Required] AI API Key Security & Billing Liability Disclaimer',
-                          '[必須] AI APIキーのセキュリティ及び課金責任の免責同意'
-                        )}
-                      </span>
-                      <span className="block mt-1 text-[11px] text-[var(--text-muted)] leading-relaxed">
-                        {lt(
-                          `API Key 관리 및 과금 책임은 사용자 본인에게 있으며 제작자(${CREATOR_ENTITY.teamName}) 면책에 동의합니다.`,
-                          `You are solely responsible for API key management and billing, and agree to indemnify the creator (${CREATOR_ENTITY.teamName}).`,
-                          `APIキーの管理および課金責任はユーザー本人にあり、制作者(${CREATOR_ENTITY.teamName})の免責に同意します。`
-                        )}{' '}
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            openLegalDrawer('disclaimer');
+                          onClick={() => {
+                            setSignInMethod('passphrase');
+                            setStatusMessage(null);
                           }}
-                          className="text-[var(--text-primary)] hover:opacity-80 underline underline-offset-4 cursor-pointer whitespace-nowrap"
+                          className={`flex-1 h-7 rounded-md text-[11px] cursor-pointer whitespace-nowrap ${
+                            signInMethod === 'passphrase'
+                              ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium border border-[var(--border-subtle)]'
+                              : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                          }`}
                         >
-                          {lt('전문 보기', 'Read Full Text', '全文を見る')}
+                          {lt('암호', 'Passphrase', 'パスフレーズ')}
                         </button>
+                        {selectedAccount.hasRecoveryKey && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSignInMethod('recovery');
+                              setStatusMessage(null);
+                            }}
+                            className={`flex-1 h-7 rounded-md text-[11px] cursor-pointer whitespace-nowrap ${
+                              signInMethod === 'recovery'
+                                ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium border border-[var(--border-subtle)]'
+                                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                            }`}
+                          >
+                            {lt('복구 키', 'Recovery', '復旧キー')}
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Credential inputs */}
+                    {signInMethod === 'passphrase' && (
+                      <div className="space-y-1.5">
+                        <label className="block text-xs text-[var(--text-secondary)]">
+                          {lt('마스터 암호', 'Passphrase', 'パスフレーズ')}
+                        </label>
+                        <div className="relative">
+                          <input
+                            type={showSignInPassphrase ? 'text' : 'password'}
+                            value={signInPassphrase}
+                            onChange={(e) => {
+                              setSignInPassphrase(e.target.value);
+                              setStatusMessage(null);
+                            }}
+                            autoComplete="current-password"
+                            disabled={lockoutRemaining > 0 || isBusy}
+                            placeholder={lt('암호 입력', 'Enter passphrase', 'パスフレーズを入力')}
+                            className="w-full h-8 pl-3 pr-9 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-strong)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--text-primary)]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowSignInPassphrase((v) => !v)}
+                            className="absolute right-0 top-0 h-8 w-8 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                            aria-label={lt('암호 표시 전환', 'Toggle passphrase visibility', 'パスフレーズ表示切替')}
+                          >
+                            {showSignInPassphrase ? (
+                              <EyeOff className="w-3.5 h-3.5" />
+                            ) : (
+                              <Eye className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {signInMethod === 'quick_pin' && (
+                      <div className="space-y-1.5">
+                        <label className="block text-xs text-[var(--text-secondary)]">
+                          {lt(
+                            `빠른 PIN (${selectedAccount.quickPinLength ?? 4}자리)`,
+                            `Quick PIN (${selectedAccount.quickPinLength ?? 4} digits)`,
+                            `クイックPIN (${selectedAccount.quickPinLength ?? 4}桁)`
+                          )}
+                        </label>
+                        <input
+                          type="password"
+                          inputMode="numeric"
+                          maxLength={selectedAccount.quickPinLength ?? 4}
+                          value={signInQuickPin}
+                          onChange={(e) => {
+                            const maxLen = selectedAccount.quickPinLength ?? 4;
+                            setSignInQuickPin(e.target.value.replace(/\D/g, '').slice(0, maxLen));
+                            setStatusMessage(null);
+                          }}
+                          disabled={lockoutRemaining > 0 || isBusy}
+                          placeholder={'•'.repeat(selectedAccount.quickPinLength ?? 4)}
+                          className="w-full h-8 px-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-strong)] text-xs text-[var(--text-primary)] tracking-[0.35em] tabular-nums placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--text-primary)]"
+                        />
+                      </div>
+                    )}
+
+                    {signInMethod === 'recovery' && (
+                      <div className="space-y-2.5">
+                        <div className="space-y-1">
+                          <label className="block text-xs text-[var(--text-secondary)]">
+                            {lt('일회용 복구 키', 'Recovery Key', 'リカバリーキー')}
+                          </label>
+                          <input
+                            type="text"
+                            value={recoveryInput}
+                            onChange={(e) => {
+                              setRecoveryInput(e.target.value);
+                              setStatusMessage(null);
+                            }}
+                            disabled={lockoutRemaining > 0 || isBusy}
+                            placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+                            className="w-full h-8 px-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-strong)] font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--text-primary)]"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="block text-xs text-[var(--text-secondary)]">
+                            {lt('새 마스터 암호', 'New Passphrase', '新しいパスフレーズ')}
+                          </label>
+                          <div className="relative">
+                            <input
+                              type={showRecoveryPassphrase ? 'text' : 'password'}
+                              value={recoveryNewPassphrase}
+                              onChange={(e) => {
+                                setRecoveryNewPassphrase(e.target.value);
+                                setStatusMessage(null);
+                              }}
+                              autoComplete="new-password"
+                              disabled={lockoutRemaining > 0 || isBusy}
+                              placeholder={lt(
+                                `최소 ${MIN_PASSPHRASE_LENGTH}자 이상`,
+                                `Minimum ${MIN_PASSPHRASE_LENGTH} characters`,
+                                `${MIN_PASSPHRASE_LENGTH}文字以上`
+                              )}
+                              className="w-full h-8 pl-3 pr-9 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-strong)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--text-primary)]"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowRecoveryPassphrase((v) => !v)}
+                              className="absolute right-0 top-0 h-8 w-8 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                            >
+                              {showRecoveryPassphrase ? (
+                                <EyeOff className="w-3.5 h-3.5" />
+                              ) : (
+                                <Eye className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {lockoutRemaining > 0 && (
+                      <p className="text-[11px] text-amber-400">
+                        {lt(
+                          `연속 오류로 잠겼습니다. ${lockoutRemaining}초 후 다시 시도하세요.`,
+                          `Temporarily locked after failed attempts. Retry in ${lockoutRemaining}s.`,
+                          `連続失敗のためロックされています。${lockoutRemaining}秒後に再試行してください。`
+                        )}
+                      </p>
+                    )}
+
+                    {statusMessage && (
+                      <p className="text-[11px] text-amber-400 leading-snug">{statusMessage}</p>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={isBusy || isBioVerifying || lockoutRemaining > 0}
+                      className="w-full h-9 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 disabled:opacity-50 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      {isBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                      <span>
+                        {signInMethod === 'recovery'
+                          ? lt('암호 재설정 및 로그인', 'Reset Passphrase & Sign In', 'パスフレーズ再設定とサインイン')
+                          : lt('잠금 해제', 'Unlock Workspace', 'ロック解除')}
+                      </span>
+                    </button>
+
+                    {selectedAccount.hasBiometrics && (
+                      <button
+                        type="button"
+                        disabled={isBusy || isBioVerifying || lockoutRemaining > 0}
+                        onClick={handleBiometricClick}
+                        className="w-full h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-xs font-medium text-[var(--text-primary)] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                      >
+                        {isBioVerifying ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Fingerprint className="w-3.5 h-3.5" />
+                        )}
+                        <span>
+                          {lt('생체 인증으로 잠금 해제', 'Unlock with Biometrics', '生体認証でロック解除')}
+                        </span>
+                      </button>
+                    )}
+
+                    {/* Account deletion confirmation */}
+                    {confirmDeleteAccountId === selectedAccount.id ? (
+                      <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2.5 space-y-2">
+                        <p className="text-[11px] text-[var(--text-primary)] leading-snug">
+                          {lt(
+                            `'${selectedAccount.username}' 계정의 모든 로컬 암호화 데이터가 영구 삭제됩니다.`,
+                            `All encrypted local data for '${selectedAccount.username}' will be permanently deleted.`,
+                            `「${selectedAccount.username}」の暗号化ローカルデータが完全に削除されます。`
+                          )}
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteAccountId(null)}
+                            className="flex-1 h-7 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[11px] text-[var(--text-secondary)] cursor-pointer"
+                          >
+                            {lt('취소', 'Cancel', 'キャンセル')}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void handleConfirmDeleteAccount(selectedAccount.id)}
+                            className="flex-1 h-7 rounded-md bg-rose-600 hover:bg-rose-500 text-[11px] font-medium text-white cursor-pointer"
+                          >
+                            {lt('영구 삭제', 'Delete Forever', '完全削除')}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-end">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteAccountId(selectedAccount.id)}
+                          className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-rose-400 cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span>{lt('계정 삭제', 'Delete account', 'アカウント削除')}</span>
+                        </button>
+                      </div>
+                    )}
+                  </form>
+                ) : (
+                  <form onSubmit={handleSubmitCreate} className="space-y-3">
+                    <div className="space-y-1">
+                      <label className="block text-xs text-[var(--text-secondary)]">
+                        {lt('계정 이름', 'Username', 'アカウント名')}
+                      </label>
+                      <input
+                        type="text"
+                        value={username}
+                        onChange={(e) => {
+                          setUsername(e.target.value);
+                          setStatusMessage(null);
+                        }}
+                        autoComplete="username"
+                        maxLength={40}
+                        placeholder={lt('예: Personal, Studio', 'e.g., Personal, Studio', '例: Personal, Studio')}
+                        className="w-full h-8 px-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-strong)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--text-primary)]"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="block text-xs text-[var(--text-secondary)]">
+                          {lt('마스터 암호', 'Passphrase', 'パスフレーズ')}
+                        </label>
+                        {passphrase.length > 0 && (
+                          <span className="text-[11px] text-[var(--text-muted)]">
+                            {strengthLabel(strength.labelKey)}
+                          </span>
+                        )}
+                      </div>
+                      <div className="relative">
+                        <input
+                          type={showCreatePassphrase ? 'text' : 'password'}
+                          value={passphrase}
+                          onChange={(e) => {
+                            setPassphrase(e.target.value);
+                            setStatusMessage(null);
+                          }}
+                          autoComplete="new-password"
+                          placeholder={lt(
+                            `최소 ${MIN_PASSPHRASE_LENGTH}자 이상`,
+                            `Minimum ${MIN_PASSPHRASE_LENGTH} characters`,
+                            `${MIN_PASSPHRASE_LENGTH}文字以上`
+                          )}
+                          className="w-full h-8 pl-3 pr-9 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-strong)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--text-primary)]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowCreatePassphrase((v) => !v)}
+                          className="absolute right-0 top-0 h-8 w-8 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                          aria-label={lt('암호 표시 전환', 'Toggle passphrase visibility', 'パスフレーズ表示切替')}
+                        >
+                          {showCreatePassphrase ? (
+                            <EyeOff className="w-3.5 h-3.5" />
+                          ) : (
+                            <Eye className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      </div>
+                      {passphrase.length > 0 && (
+                        <div className="grid grid-cols-4 gap-1 pt-0.5">
+                          {[1, 2, 3, 4].map((bar) => (
+                            <span
+                              key={bar}
+                              className={`h-1 rounded-full transition-colors ${
+                                strength.score >= bar
+                                  ? strengthColor(strength.score)
+                                  : 'bg-[var(--border-subtle)]'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="block text-xs text-[var(--text-secondary)]">
+                        {lt('암호 확인', 'Confirm Passphrase', 'パスフレーズ確認')}
+                      </label>
+                      <input
+                        type={showCreatePassphrase ? 'text' : 'password'}
+                        value={confirmPassphrase}
+                        onChange={(e) => {
+                          setConfirmPassphrase(e.target.value);
+                          setStatusMessage(null);
+                        }}
+                        autoComplete="new-password"
+                        placeholder={lt('암호 다시 입력', 'Re-enter passphrase', 'もう一度入力')}
+                        className="w-full h-8 px-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-strong)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--text-primary)]"
+                      />
+                    </div>
+
+                    {/* Optional Quick PIN */}
+                    <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5 space-y-2">
+                      <label className="flex items-center justify-between gap-2 cursor-pointer">
+                        <span className="text-xs text-[var(--text-primary)] font-medium">
+                          {lt('빠른 잠금 해제 PIN 추가 (선택)', 'Add optional quick PIN', 'クイックPINを追加（任意）')}
+                        </span>
+                        <input
+                          type="checkbox"
+                          checked={enableQuickPin}
+                          onChange={(e) => {
+                            setEnableQuickPin(e.target.checked);
+                            setQuickPin('');
+                            setQuickPinConfirm('');
+                            setStatusMessage(null);
+                          }}
+                          className="accent-[var(--text-primary)] w-3.5 h-3.5 cursor-pointer"
+                        />
+                      </label>
+
+                      {enableQuickPin && (
+                        <div className="space-y-2 pt-1">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[11px] text-[var(--text-muted)]">
+                              {lt('PIN 자릿수', 'PIN length', 'PIN桁数')}
+                            </span>
+                            <div className="flex items-center gap-1">
+                              {([4, 6] as const).map((len) => (
+                                <button
+                                  key={len}
+                                  type="button"
+                                  onClick={() => {
+                                    setQuickPinLength(len);
+                                    setQuickPin('');
+                                    setQuickPinConfirm('');
+                                  }}
+                                  className={`h-6 px-2 rounded text-[11px] tabular-nums cursor-pointer ${
+                                    quickPinLength === len
+                                      ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)] font-medium'
+                                      : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
+                                  }`}
+                                >
+                                  {lt(`${len}자리`, `${len} digits`, `${len}桁`)}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <input
+                              type="password"
+                              inputMode="numeric"
+                              maxLength={quickPinLength}
+                              value={quickPin}
+                              onChange={(e) =>
+                                setQuickPin(e.target.value.replace(/\D/g, '').slice(0, quickPinLength))
+                              }
+                              placeholder={lt(`${quickPinLength}자리 PIN`, `${quickPinLength}-digit PIN`, `${quickPinLength}桁PIN`)}
+                              className="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] tracking-[0.25em] tabular-nums outline-none"
+                            />
+                            <input
+                              type="password"
+                              inputMode="numeric"
+                              maxLength={quickPinLength}
+                              value={quickPinConfirm}
+                              onChange={(e) =>
+                                setQuickPinConfirm(e.target.value.replace(/\D/g, '').slice(0, quickPinLength))
+                              }
+                              placeholder={lt('PIN 확인', 'Confirm PIN', 'PIN確認')}
+                              className="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] tracking-[0.25em] tabular-nums outline-none"
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Recovery key toggle */}
+                    <label className="flex items-center justify-between gap-2 px-1 cursor-pointer">
+                      <span className="text-[11px] text-[var(--text-secondary)]">
+                        {lt(
+                          '일회용 복구 키 생성 (암호 분실 대비)',
+                          'Generate one-time recovery key',
+                          '使い切りリカバリーキーを生成'
+                        )}
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={generateRecovery}
+                        onChange={(e) => setGenerateRecovery(e.target.checked)}
+                        className="accent-[var(--text-primary)] w-3.5 h-3.5 cursor-pointer"
+                      />
+                    </label>
+
+                    {/* Optional migration selector */}
+                    {hasAnyMigrationOption && (
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5 space-y-2">
+                        <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                          {lt('초기 워크스페이스 데이터', 'Initial workspace data', '初期ワークスペースデータ')}
+                        </span>
+                        <select
+                          value={migrationMode}
+                          onChange={(e) => {
+                            setMigrationMode(e.target.value as AccountMigrationMode);
+                            setLegacyPin('');
+                          }}
+                          className="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] outline-none"
+                        >
+                          <option value="none" className="bg-[var(--bg-surface)] text-[var(--text-primary)]">
+                            {lt('깨끗한 빈 상태로 시작 (권장)', 'Start completely empty (recommended)', '空の状態で開始（推奨）')}
+                          </option>
+                          {hasGuestMigrationData && (
+                            <option value="guest" className="bg-[var(--bg-surface)] text-[var(--text-primary)]">
+                              {lt('게스트 모드 편집 데이터 가져오기', 'Import guest session data', 'ゲストセッションのデータを引き継ぐ')}
+                            </option>
+                          )}
+                          {legacyStatus.hasLegacyPlaintextData && (
+                            <option value="legacy_plaintext" className="bg-[var(--bg-surface)] text-[var(--text-primary)]">
+                              {lt('기존 로컬 일정 데이터 가져오기', 'Import legacy local schedule', '既存のローカル予定を引き継ぐ')}
+                            </option>
+                          )}
+                          {legacyStatus.hasLegacyEncryptedVault && (
+                            <option value="legacy_vault" className="bg-[var(--bg-surface)] text-[var(--text-primary)]">
+                              {lt('기존 암호화 볼트 마이그레이션', 'Migrate legacy encrypted vault', '既存の暗号化ボールトを移行')}
+                            </option>
+                          )}
+                        </select>
+                        {migrationMode === 'legacy_vault' && (
+                          <input
+                            type="password"
+                            inputMode="numeric"
+                            maxLength={6}
+                            value={legacyPin}
+                            onChange={(e) => setLegacyPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                            placeholder={lt('기존 볼트 PIN 입력', 'Enter legacy vault PIN', '既存ボールトのPINを入力')}
+                            className="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] tabular-nums outline-none"
+                          />
+                        )}
+                      </div>
+                    )}
+
+                    <p className="text-[11px] text-[var(--text-muted)] leading-snug">
+                      {migrationMode === 'none'
+                        ? lt(
+                            '새 로컬 계정은 샘플 데이터 없이 완전히 빈 상태로 시작됩니다.',
+                            'New local accounts start completely empty with no hardcoded sample events.',
+                            '新規ローカルアカウントはサンプルデータなしの空の状態で開始されます。'
+                          )
+                        : lt(
+                            '선택한 데이터가 AES-256-GCM 암호화되어 새 계정으로 저장됩니다.',
+                            'Selected data will be encrypted with AES-256-GCM into this account.',
+                            '選択したデータはAES-256-GCMで暗号化されて新アカウントに保存されます。'
+                          )}
+                    </p>
+
+                    {statusMessage && (
+                      <p className="text-[11px] text-amber-400 leading-snug">{statusMessage}</p>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={isBusy}
+                      className="w-full h-9 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 disabled:opacity-50 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      {isBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                      <span>
+                        {lt('로컬 계정 생성 및 시작', 'Create Account & Start', 'アカウント作成して開始')}
+                      </span>
+                    </button>
+                  </form>
+                )}
+
+                {/* Legal consent */}
+                {!initialHasConsented ? (
+                  <div
+                    className={`rounded-xl border px-3 py-2.5 transition-colors duration-150 ${
+                      consentHighlight
+                        ? 'border-amber-500/60 bg-amber-500/10'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
+                    }`}
+                  >
+                    <label className="flex items-start gap-2.5 cursor-pointer">
+                      <span className="relative flex items-center justify-center mt-0.5 shrink-0">
+                        <input
+                          ref={consentCheckboxRef}
+                          type="checkbox"
+                          checked={hasConsented}
+                          onChange={(e) => {
+                            setHasConsented(e.target.checked);
+                            if (e.target.checked) {
+                              setConsentHighlight(false);
+                              setStatusMessage(null);
+                            }
+                          }}
+                          className="peer sr-only"
+                        />
+                        <span className="w-4 h-4 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] peer-checked:bg-[var(--text-primary)] peer-checked:border-[var(--text-primary)] flex items-center justify-center">
+                          {hasConsented && (
+                            <Check className="w-3 h-3 text-[var(--bg-canvas)]" strokeWidth={2.6} />
+                          )}
+                        </span>
+                      </span>
+                      <span className="text-xs leading-snug text-[var(--text-secondary)] break-keep">
+                        <span className="font-semibold text-[var(--text-primary)] block">
+                          {lt(
+                            '[필수] AI API Key 보안 및 과금 책임 면책 동의',
+                            '[Required] AI API Key Security & Billing Liability Disclaimer',
+                            '[必須] AI APIキーのセキュリティ及び課金責任の免責同意'
+                          )}
+                        </span>
+                        <span className="block mt-1 text-[11px] text-[var(--text-muted)] leading-relaxed">
+                          {lt(
+                            `API Key 관리 및 과금 책임은 사용자 본인에게 있으며 제작자(${CREATOR_ENTITY.teamName}) 면책에 동의합니다.`,
+                            `You are solely responsible for API key management and billing, and agree to indemnify the creator (${CREATOR_ENTITY.teamName}).`,
+                            `APIキーの管理および課金責任はユーザー本人にあり、制作者(${CREATOR_ENTITY.teamName})の免責に同意します。`
+                          )}{' '}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              openLegalDrawer('disclaimer');
+                            }}
+                            className="text-[var(--text-primary)] hover:opacity-80 underline underline-offset-4 cursor-pointer whitespace-nowrap"
+                          >
+                            {lt('전문 보기', 'Read Full Text', '全文を見る')}
+                          </button>
+                        </span>
+                      </span>
+                    </label>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between gap-2 px-1 text-[11px] text-[var(--text-muted)]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
+                      <span>
+                        {lt(
+                          '면책 동의 완료',
+                          'Disclaimer accepted',
+                          '免責事項に同意済み'
+                        )}
                       </span>
                     </span>
-                  </label>
-                </div>
-              ) : (
-                <div className="flex items-center justify-between gap-2 px-1 pt-0.5 text-xs text-[var(--text-muted)]">
-                  <span className="inline-flex items-center gap-1.5">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
-                    <span>{lt('AI API 보안·과금 면책 동의됨', 'AI API Security & Billing Disclaimer Accepted', 'AI APIセキュリティ・課金免責同意済み')}</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => openLegalDrawer('disclaimer')}
-                    className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-4 transition-colors duration-150 cursor-pointer whitespace-nowrap"
-                  >
-                    {lt('조항 보기', 'View Terms', '条項を見る')}
-                  </button>
-                </div>
-              )}
+                    <button
+                      type="button"
+                      onClick={() => openLegalDrawer('disclaimer')}
+                      className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-4 cursor-pointer whitespace-nowrap"
+                    >
+                      {lt('조항 보기', 'View Terms', '条項を見る')}
+                    </button>
+                  </div>
+                )}
 
-              {/* 데스크톱 & 모바일 키패드 확장 상태의 보조 액션: 잠금 없이 둘러 보기 / PIN 초기화 */}
-              {mode === 'onboarding' ? (
-                <div
-                  className={`${
-                    !mobilePinExpanded ? 'hidden lg:block' : 'block'
-                  } space-y-2.5 pt-0.5`}
-                >
+                {/* Guest Mode divider & CTA */}
+                <div className="space-y-2 pt-0.5">
                   <div className="relative flex items-center" aria-hidden="true">
                     <div className="flex-1 border-t border-[var(--border-subtle)]" />
                     <span className="px-3 text-[11px] font-medium text-[var(--text-muted)] whitespace-nowrap">
@@ -1139,32 +1472,42 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                   <button
                     type="button"
                     disabled={isBusy || isBioVerifying}
-                    onClick={handleBrowseWithoutLockClick}
-                    className="w-full h-10 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                    onClick={handleGuestClick}
+                    className="w-full h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    {lt('잠금 없이 둘러 보기', 'Browse Without Lock', 'ロックなしで閲覧')}
+                    {lt(
+                      '게스트 모드로 샘플 체험하기',
+                      'Try Guest Mode (with Sample Data)',
+                      'ゲストモードでサンプルを体験'
+                    )}
                   </button>
+                  <p className="text-[11px] text-[var(--text-muted)] text-center leading-snug">
+                    {lt(
+                      '게스트 데이터는 현재 탭에만 임시 보관되며 로컬 계정과 완전히 분리됩니다.',
+                      'Guest data stays isolated in this tab and is never mixed with local accounts.',
+                      'ゲストデータはこのタブのみに一時保存され、ローカルアカウントとは完全に分離されます。'
+                    )}
+                  </p>
                 </div>
-              ) : (
-                <div className="pt-0.5 text-center">
-                  <button
-                    type="button"
-                    onClick={() => setIsResetConfirmOpen(true)}
-                    className="text-xs text-[var(--text-muted)] hover:text-[var(--text-secondary)] underline-offset-4 hover:underline transition-colors duration-150 cursor-pointer whitespace-nowrap"
-                  >
-                    {lt('PIN을 잊으셨나요? 로컬 볼트 초기화', 'Forgot PIN? Reset Local Vault', 'PINをお忘れですか？ローカルボールトを初期化')}
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
+
+                {isBiometricHardwareAvailable && viewMode === 'create' && (
+                  <p className="text-[11px] text-[var(--text-muted)] text-center">
+                    {lt(
+                      '계정 생성 후 상단 보안 메뉴에서 생체 인증을 연결할 수 있습니다.',
+                      'You can enable biometrics in the security menu after signing in.',
+                      '作成後、上部セキュリティメニューから生体認証を連携できます。'
+                    )}
+                  </p>
+                )}
+              </>
+            )}
+          </div>
         </div>
       </section>
 
-      {/* 4. 하단 제작자 서명(Colophon) · 법적 고지 · 바로가기 리스트 박스 (모바일 최하단 5번 / 데스크톱 좌측 하단) */}
+      {/* 4. Footer colophon & directory */}
       <footer className="min-w-0 order-5 lg:order-none lg:col-start-1 lg:row-start-3 px-5 sm:px-10 lg:px-14 xl:px-20 pb-8 pt-2 lg:pb-8 lg:pt-2 text-xs text-[var(--text-muted)]">
         <div className="pt-5 sm:pt-4 border-t border-[var(--border-subtle)] space-y-4 sm:space-y-3">
-          {/* 제작자 서명 */}
           <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-y-1 sm:gap-x-2 text-xs leading-relaxed">
             <span className="text-[var(--text-secondary)] font-medium sm:font-normal">
               {CREATOR_ENTITY.fullTitle}
@@ -1193,7 +1536,6 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
             </div>
           </div>
 
-          {/* 법적 고지 및 바로가기 */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-3">
             <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:flex sm:flex-wrap sm:items-center sm:gap-x-2.5 sm:gap-y-1 text-xs">
               <button
@@ -1235,12 +1577,10 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
               </button>
             </div>
 
-            {/* 바로가기 리스트 박스 (고구마 유니버스 · 관련 사이트) */}
             <div
               ref={siteMenuRef}
               className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:items-center shrink-0"
             >
-              {/* 고구마 유니버스 */}
               <div className="relative">
                 <button
                   type="button"
@@ -1288,7 +1628,6 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                 )}
               </div>
 
-              {/* 관련 사이트 */}
               <div className="relative">
                 <button
                   type="button"
@@ -1340,7 +1679,6 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
         </div>
       </footer>
 
-      {/* 법적 고지 및 제작 노트 슬라이드오버 시트 */}
       <React.Suspense fallback={null}>
         <LegalAndColophonDrawer
           isOpen={drawerState.isOpen}
@@ -1350,7 +1688,6 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
         />
       </React.Suspense>
 
-      {/* 게이트 내부 토스트 알림 */}
       {inlineToast && (
         <div className="fixed bottom-6 right-6 z-[90] bg-[var(--bg-elevated)] text-[var(--text-primary)] text-xs px-4 py-2.5 rounded-xl border border-[var(--border-strong)] shadow-2xl">
           {inlineToast}

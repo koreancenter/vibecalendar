@@ -175,13 +175,13 @@ function normalizeDecodedBundle(parsed: Partial<VaultPlaintextBundle>): VaultPla
           isValidEventItem(item) && !LEGACY_REAL_NAME_EVENT_IDS.has(item.id)
         )
         .map(sanitizeStoredEvent)
-    : INITIAL_CALENDAR_EVENTS;
+    : [];
   const projects = Array.isArray(parsed.projects)
     ? parsed.projects.filter(
         (item): item is ProjectItem =>
           isValidProjectItem(item) && !LEGACY_REAL_NAME_PROJECT_IDS.has(item.id)
       )
-    : INITIAL_PROJECTS;
+    : [];
   const selectedProjectIds = Array.isArray(parsed.selectedProjectIds)
     ? parsed.selectedProjectIds.filter(
         (id): id is string =>

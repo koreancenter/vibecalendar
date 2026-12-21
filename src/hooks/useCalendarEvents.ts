@@ -167,7 +167,7 @@ export function useCalendarEvents({
 
   const [events, setEvents] = useState<CalendarEventItem[]>(() => {
     if (vaultEventsConfig?.isEncrypted) {
-      return normalizeStoredEventList(vaultEventsConfig.initialEvents) ?? INITIAL_CALENDAR_EVENTS;
+      return normalizeStoredEventList(vaultEventsConfig.initialEvents) ?? [];
     }
     try {
       const savedV4 = localStorage.getItem(STORAGE_KEY_EVENTS);

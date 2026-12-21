@@ -20,6 +20,8 @@ import type { ShareModalTarget } from './components/SharePassModal';
 import { OfflineStatusBanner } from './components/PWAInstallButton';
 import { VaultIntroGate } from './components/vault/VaultIntroGate';
 import { VaultControlMenu } from './components/vault/VaultControlMenu';
+import { GuestExitModal } from './components/vault/GuestExitModal';
+import type { VaultIntroGateCreateParams } from './components/vault/VaultIntroGate';
 import type { LegalDrawerTab } from './components/vault/LegalAndColophonDrawer';
 import { WorkspaceSettingsPopover } from './components/WorkspaceSettingsPopover';
 import { useMobileDrawerGesture } from './hooks/useMobileDrawerGesture';
@@ -129,40 +131,62 @@ import {
 import {
   AutoLockMinutesOption,
   computeBundleDigest,
-  createEncryptedVault,
-  disableEncryptedVault,
-  disableVaultBiometrics,
-  enableVaultBiometrics,
-  factoryResetLocalWorkspace,
-  isBiometricUnlockEnabled,
-  isBrowseSessionActive,
-  persistVaultDataWithActiveDek,
   PinLengthOption,
   readAutoLockMinutes,
   readLegalConsent,
-  readPlaintextWorkspaceBundle,
-  readStoredVaultEnvelope,
   saveAutoLockMinutes,
   saveLegalConsent,
-  setBrowseSessionActive,
-  unlockEncryptedVault,
-  unlockEncryptedVaultWithBiometrics,
   VaultPlaintextBundle,
   zeroOutBytes,
 } from './utils/vaultCrypto';
+import {
+  broadcastAccountSessionEvent,
+  changeAccountPassphrase,
+  clearGuestSession,
+  clearLegacyWorkspaceStorage,
+  createEmptyWorkspaceBundle,
+  createLocalAccount,
+  deleteLocalAccount,
+  detectLegacyDataStatus,
+  disableAccountBiometrics,
+  enableAccountBiometrics,
+  getLocalAccountMeta,
+  isGuestSessionActive,
+  listLocalAccounts,
+  LocalAccountMeta,
+  persistAccountVaultData,
+  persistGuestSessionBundle,
+  readLegacyPlaintextBundleForMigration,
+  recoverAccountWithKey,
+  removeAccountQuickPin,
+  setOrChangeAccountQuickPin,
+  signInWithPassphrase,
+  startOrReadGuestSessionBundle,
+  subscribeAccountSessionEvents,
+  unlockAccountWithBiometrics,
+  unlockAccountWithQuickPin,
+  unlockLegacyVaultBundle,
+} from './utils/localAccountStore';
 import { isPlatformBiometricHardwareAvailable } from './utils/webauthnBiometrics';
 
 interface ActiveVaultCryptoSession {
+  accountId: string;
+  username: string;
+  hasQuickPin: boolean;
+  quickPinLength?: PinLengthOption;
   dekKey: CryptoKey;
   rawDekBytes: Uint8Array;
-  pinLength: PinLengthOption;
 }
 
 type AppGateState =
-  | { mode: 'onboarding' }
-  | { mode: 'locked'; pinLength: PinLengthOption }
-  | { mode: 'unlocked_browse'; sessionId: number }
-  | { mode: 'unlocked_vault'; sessionId: number };
+  | {
+      mode: 'accounts';
+      initialMode: 'sign_in' | 'create';
+      accountId?: string;
+      guestMigrationOffer?: boolean;
+    }
+  | { mode: 'unlocked_account'; accountId: string; sessionId: number }
+  | { mode: 'guest'; sessionId: number };
 
 interface PendingSharedImport {
   payload: SharedPassPayload;
@@ -197,6 +221,10 @@ type PendingCollabAction =
 
 interface WorkspaceContentProps {
   isVaultEncrypted: boolean;
+  isGuestMode: boolean;
+  accountUsername?: string;
+  hasQuickPin?: boolean;
+  quickPinLength?: PinLengthOption;
   isBiometricEnabled: boolean;
   isBiometricHardwareAvailable: boolean;
   getInitialVaultBundle?: () => VaultPlaintextBundle | null;
@@ -212,18 +240,20 @@ interface WorkspaceContentProps {
   onToggleBiometrics: (enable: boolean) => Promise<void>;
   onPersistEncryptedBundle: (bundle: VaultPlaintextBundle) => void;
   onLockNow: () => void;
-  onReturnToIntroGate: () => void;
-  onSetupOrChangePin: (
-    newPin: string,
-    pinLength: PinLengthOption,
-    currentBundle: VaultPlaintextBundle,
-    enableBiometricsAfterSetup?: boolean
-  ) => Promise<void>;
-  onDisableVaultEncryption: (currentBundle: VaultPlaintextBundle) => void;
+  onSignOut: () => void;
+  onDeleteAccount: () => Promise<void>;
+  onRequestExitGuest: () => void;
+  onChangePassphrase: (newPassphrase: string) => Promise<void>;
+  onSetOrChangeQuickPin: (pin: string, pinLength: PinLengthOption) => Promise<void>;
+  onRemoveQuickPin: () => void;
 }
 
 const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
   isVaultEncrypted,
+  isGuestMode,
+  accountUsername,
+  hasQuickPin,
+  quickPinLength,
   isBiometricEnabled,
   isBiometricHardwareAvailable,
   getInitialVaultBundle,
@@ -239,9 +269,12 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
   onToggleBiometrics,
   onPersistEncryptedBundle,
   onLockNow,
-  onReturnToIntroGate,
-  onSetupOrChangePin,
-  onDisableVaultEncryption,
+  onSignOut,
+  onDeleteAccount,
+  onRequestExitGuest,
+  onChangePassphrase,
+  onSetOrChangeQuickPin,
+  onRemoveQuickPin,
 }) => {
   const { t, lang, lt } = useLocaleText();
   const { toastMessage, showToast, handleExecuteUndo, hasUndo } = useToast();
@@ -1747,9 +1780,9 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
     };
   }, [isVaultEncrypted, onConsumeInitialVaultBundle]);
 
-  // 자리 비움 자동 잠금 타이머 (AES-256-GCM 활성 시 + 백그라운드 복귀 경과 시간 검증)
+  // 자리 비움 자동 잠금 타이머 (로컬 계정 AES-256-GCM 활성 시에만 작동 — 게스트 모드 제외)
   useEffect(() => {
-    if (!isVaultEncrypted || autoLockMinutes <= 0) return;
+    if (isGuestMode || !isVaultEncrypted || autoLockMinutes <= 0) return;
 
     const timeoutMs = autoLockMinutes * 60 * 1000;
     let lastActivityAt = Date.now();
@@ -1786,7 +1819,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
       window.removeEventListener('touchstart', resetTimer);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [autoLockMinutes, isVaultEncrypted, onLockNow]);
+  }, [autoLockMinutes, isGuestMode, isVaultEncrypted, onLockNow]);
 
   const selectedEventHasConflict = useMemo(() => {
     if (!selectedEvent) return false;
@@ -2401,9 +2434,9 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
     deleteModalState.isOpen;
 
   useGlobalKeyboardShortcuts({
-    isVaultEncrypted,
+    isVaultEncrypted: !isGuestMode && isVaultEncrypted,
     onLockNow,
-    onReturnToIntroGate,
+    onReturnToIntroGate: isGuestMode ? onRequestExitGuest : onSignOut,
     onUndo: eventHistory.undoStep,
     onRedo: eventHistory.redoStep,
     hasBlockingOverlay,
@@ -2565,7 +2598,10 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
         }
         vaultSlot={
           <VaultControlMenu
-            isVaultEncrypted={isVaultEncrypted}
+            isGuestMode={isGuestMode}
+            accountUsername={accountUsername}
+            hasQuickPin={hasQuickPin}
+            quickPinLength={quickPinLength}
             isBiometricEnabled={isBiometricEnabled}
             isBiometricHardwareAvailable={isBiometricHardwareAvailable}
             autoLockMinutes={autoLockMinutes}
@@ -2598,44 +2634,38 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
               );
             }}
             onLockNow={onLockNow}
-            onReturnToIntroGate={onReturnToIntroGate}
-            onSetupOrChangePin={async (newPin, pinLen, enableBioAfter) => {
-              await onSetupOrChangePin(
-                newPin,
-                pinLen,
-                {
-                  events,
-                  projects,
-                  selectedProjectIds,
-                  syncState: externalSync.syncState,
-                  notificationPrefs: reminders.prefs,
-                  collabRooms: collab.savedRooms,
-                },
-                enableBioAfter
+            onSignOut={onSignOut}
+            onDeleteAccount={onDeleteAccount}
+            onRequestExitGuest={onRequestExitGuest}
+            onChangePassphrase={async (newPassphrase) => {
+              await onChangePassphrase(newPassphrase);
+              showToast(
+                lt(
+                  '마스터 암호가 안전하게 변경되었습니다.',
+                  'Passphrase updated securely.',
+                  'パスフレーズを安全に変更しました。'
+                )
               );
-              if (isVaultEncrypted) {
-                showToast(
-                  lt(
-                    '볼트 PIN 번호가 안전하게 변경되었습니다.',
-                    'Vault PIN updated securely.',
-                    'ボルトPINを安全に変更しました。'
-                  )
-                );
-              }
             }}
-            onDisableVaultEncryption={() => {
-              onDisableVaultEncryption({
-                events,
-                projects,
-                selectedProjectIds,
-                syncState: externalSync.syncState,
-                notificationPrefs: reminders.prefs,
-                collabRooms: collab.savedRooms,
-              });
+            onSetOrChangeQuickPin={async (pin, pinLen) => {
+              await onSetOrChangeQuickPin(pin, pinLen);
+              showToast(
+                lt(
+                  '빠른 PIN이 안전하게 설정되었습니다.',
+                  'Quick PIN updated securely.',
+                  'クイックPINを安全に設定しました。'
+                )
+              );
             }}
-            hasSampleData={hasSampleData}
-            onLoadSampleData={handleLoadSampleData}
-            onClearSampleData={handleClearSampleData}
+            onRemoveQuickPin={() => {
+              onRemoveQuickPin();
+              showToast(
+                lt('빠른 PIN이 해제되었습니다.', 'Quick PIN removed.', 'クイックPINを解除しました。')
+              );
+            }}
+            hasSampleData={isGuestMode ? hasSampleData : false}
+            onLoadSampleData={isGuestMode ? handleLoadSampleData : undefined}
+            onClearSampleData={isGuestMode ? handleClearSampleData : undefined}
           />
         }
       />
@@ -2849,7 +2879,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
                   comparedProjectIds={selectedProjectIds}
                   emptyGuideText={emptyGuideText}
                   isWorkspaceEmpty={isWorkspaceEmpty}
-                  onLoadSampleData={handleLoadSampleData}
+                  onLoadSampleData={isGuestMode ? handleLoadSampleData : undefined}
                   onSelectDate={(date) => {
                     setSelectedDate(date);
                     syncYearMonthFromDate(date);
@@ -2986,9 +3016,9 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
         selectedEventHasConflict={selectedEventHasConflict}
         isSidebarOpen={isSidebarOpen}
         setIsSidebarOpen={setIsSidebarOpen}
-        isVaultEncrypted={isVaultEncrypted}
+        isVaultEncrypted={!isGuestMode && isVaultEncrypted}
         onLockNow={onLockNow}
-        onReturnToIntroGate={onReturnToIntroGate}
+        onReturnToIntroGate={isGuestMode ? onRequestExitGuest : onSignOut}
         tzPrefs={tzPrefs}
         pwaInstall={pwaInstall}
         externalSync={externalSync}
@@ -3203,31 +3233,46 @@ export default function App() {
   );
 
   const activeVaultSessionRef = useRef<ActiveVaultCryptoSession | null>(null);
+  const pendingCreatedSessionRef = useRef<{
+    session: ActiveVaultCryptoSession;
+    bundle: VaultPlaintextBundle;
+    account: LocalAccountMeta;
+  } | null>(null);
+  const pendingGuestMigrationBundleRef = useRef<VaultPlaintextBundle | null>(null);
   const unlockedBootstrapBundleRef = useRef<VaultPlaintextBundle | null>(null);
   const pendingPersistBundleRef = useRef<VaultPlaintextBundle | null>(null);
   const lastEncryptedSignatureRef = useRef<string>('');
   const encryptionQueueRef = useRef<Promise<void>>(Promise.resolve());
   const activeSessionGenerationRef = useRef<number>(0);
 
+  const [accounts, setAccounts] = useState<LocalAccountMeta[]>(() => listLocalAccounts());
+  const [activeAccountMeta, setActiveAccountMeta] = useState<LocalAccountMeta | null>(null);
+  const [isGuestExitModalOpen, setIsGuestExitModalOpen] = useState(false);
+
   const [autoLockMinutes, setAutoLockMinutes] = useState<AutoLockMinutesOption>(() =>
     readAutoLockMinutes()
-  );
-  const [isBiometricEnabled, setIsBiometricEnabled] = useState<boolean>(() =>
-    isBiometricUnlockEnabled()
   );
   const [isBiometricHardwareAvailable, setIsBiometricHardwareAvailable] =
     useState<boolean>(false);
   const [transitionNotice, setTransitionNotice] = useState<string | null>(null);
 
   const [gateState, setGateState] = useState<AppGateState>(() => {
-    const existingEnvelope = readStoredVaultEnvelope();
-    if (existingEnvelope) {
-      return { mode: 'locked', pinLength: existingEnvelope.pinLength };
+    const storedAccounts = listLocalAccounts();
+    if (isGuestSessionActive() && Boolean(readLegalConsent())) {
+      unlockedBootstrapBundleRef.current = startOrReadGuestSessionBundle();
+      return { mode: 'guest', sessionId: 1 };
     }
-    if (isBrowseSessionActive() && Boolean(readLegalConsent())) {
-      return { mode: 'unlocked_browse', sessionId: 1 };
+    if (storedAccounts.length > 0) {
+      return {
+        mode: 'accounts',
+        initialMode: 'sign_in',
+        accountId: storedAccounts[0].id,
+      };
     }
-    return { mode: 'onboarding' };
+    return {
+      mode: 'accounts',
+      initialMode: 'create',
+    };
   });
 
   const gateStateRef = useRef<AppGateState>(gateState);
@@ -3245,10 +3290,12 @@ export default function App() {
     };
   }, []);
 
-  /**
-   * 볼트 잠금, 자동 잠금 타임아웃, 앱 언마운트, 세션 초기화 시
-   * 원시 DEK 바이트(Uint8Array)를 즉시 0으로 덮어쓰고 모든 세션·평문 번들 참조를 명시적으로 해제
-   */
+  const refreshAccounts = useCallback(() => {
+    const next = listLocalAccounts();
+    setAccounts(next);
+    return next;
+  }, []);
+
   const clearActiveSessionMemory = useCallback(() => {
     activeSessionGenerationRef.current += 1;
     const existingSession = activeVaultSessionRef.current;
@@ -3265,15 +3312,28 @@ export default function App() {
   }, []);
 
   const installActiveVaultSession = useCallback(
-    (nextSession: ActiveVaultCryptoSession, bootstrapBundle: VaultPlaintextBundle) => {
+    (
+      nextSession: ActiveVaultCryptoSession,
+      bootstrapBundle: VaultPlaintextBundle,
+      account: LocalAccountMeta
+    ) => {
       clearActiveSessionMemory();
       activeSessionGenerationRef.current += 1;
       activeVaultSessionRef.current = nextSession;
       unlockedBootstrapBundleRef.current = bootstrapBundle;
       lastEncryptedSignatureRef.current = computeBundleDigest(bootstrapBundle);
+      setActiveAccountMeta(account);
     },
     [clearActiveSessionMemory]
   );
+
+  const clearPendingCreatedSession = useCallback(() => {
+    const pending = pendingCreatedSessionRef.current;
+    if (pending) {
+      zeroOutBytes(pending.session.rawDekBytes);
+      pendingCreatedSessionRef.current = null;
+    }
+  }, []);
 
   const getInitialVaultBundle = useCallback(() => unlockedBootstrapBundleRef.current, []);
 
@@ -3281,21 +3341,41 @@ export default function App() {
     unlockedBootstrapBundleRef.current = null;
   }, []);
 
-  // 앱 언마운트 및 문서 완전 종료(pagehide non-persisted) 시 즉시 DEK 제로화 및 메모리 참조 해제
+  // Cross-tab sign-out / lock / account-deleted broadcast listener
+  useEffect(() => {
+    return subscribeAccountSessionEvents((payload) => {
+      const nextAccounts = refreshAccounts();
+      const current = gateStateRef.current;
+      if (current.mode !== 'unlocked_account') return;
+      if (payload.accountId && payload.accountId !== current.accountId) return;
+
+      clearActiveSessionMemory();
+      setActiveAccountMeta(null);
+      setGateState({
+        mode: 'accounts',
+        initialMode: nextAccounts.length > 0 ? 'sign_in' : 'create',
+        accountId: payload.action === 'account_deleted' ? nextAccounts[0]?.id : current.accountId,
+      });
+    });
+  }, [clearActiveSessionMemory, refreshAccounts]);
+
+  // Zero out DEK bytes on unmount or non-persisted pagehide
   useEffect(() => {
     const handlePageHide = (e: PageTransitionEvent) => {
       if (!e.persisted) {
         clearActiveSessionMemory();
+        clearPendingCreatedSession();
       }
     };
     window.addEventListener('pagehide', handlePageHide);
     return () => {
       window.removeEventListener('pagehide', handlePageHide);
       clearActiveSessionMemory();
+      clearPendingCreatedSession();
     };
-  }, [clearActiveSessionMemory]);
+  }, [clearActiveSessionMemory, clearPendingCreatedSession]);
 
-  // 외부 브리핑 패스 공유 링크(?pass= / #pass=) 우선 감지 (수신자 무잠금 열람 보장)
+  // External briefing pass share URL detection
   useEffect(() => {
     let active = true;
     const syncFromLocation = async () => {
@@ -3322,7 +3402,7 @@ export default function App() {
     };
   }, []);
 
-  // 실시간 E2EE 공동편집 SharePass(?spass=sp_...#sk=...) 및 협업 룸(?collab=rm_...#rk=...) 감지 — 볼트 잠금 해제 없이 즉시 협업 참여 보장
+  // Real-time E2EE SharePass & collab URL detection
   useEffect(() => {
     const syncCollabFromLocation = () => {
       setUrlE2eeSharePass(extractE2eeSharePassFromLocation());
@@ -3335,6 +3415,20 @@ export default function App() {
       window.removeEventListener('hashchange', syncCollabFromLocation);
     };
   }, []);
+
+  const enterGuestModeSession = useCallback(() => {
+    saveLegalConsent();
+    clearActiveSessionMemory();
+    setActiveAccountMeta(null);
+    pendingGuestMigrationBundleRef.current = null;
+    const guestBundle = startOrReadGuestSessionBundle();
+    unlockedBootstrapBundleRef.current = guestBundle;
+    lastEncryptedSignatureRef.current = computeBundleDigest(guestBundle);
+    setGateState({
+      mode: 'guest',
+      sessionId: Date.now(),
+    });
+  }, [clearActiveSessionMemory]);
 
   const clearE2eeSharePassUrlParams = useCallback(() => {
     if (typeof window !== 'undefined') {
@@ -3367,16 +3461,11 @@ export default function App() {
           view,
         });
       }
-      if (gateStateRef.current.mode === 'onboarding') {
-        saveLegalConsent();
-        setBrowseSessionActive(true);
-        setGateState({
-          mode: 'unlocked_browse',
-          sessionId: Date.now(),
-        });
+      if (gateStateRef.current.mode === 'accounts') {
+        enterGuestModeSession();
       }
     },
-    [clearE2eeSharePassUrlParams, urlE2eeSharePass]
+    [clearE2eeSharePassUrlParams, enterGuestModeSession, urlE2eeSharePass]
   );
 
   const clearCollabUrlParams = useCallback(() => {
@@ -3409,16 +3498,11 @@ export default function App() {
         room,
         chosenSlot,
       });
-      if (gateStateRef.current.mode === 'onboarding') {
-        saveLegalConsent();
-        setBrowseSessionActive(true);
-        setGateState({
-          mode: 'unlocked_browse',
-          sessionId: Date.now(),
-        });
+      if (gateStateRef.current.mode === 'accounts') {
+        enterGuestModeSession();
       }
     },
-    [clearCollabUrlParams, urlCollabInvite]
+    [clearCollabUrlParams, enterGuestModeSession, urlCollabInvite]
   );
 
   const handleImportRunsheetFromStandaloneCollab = useCallback(
@@ -3430,16 +3514,11 @@ export default function App() {
         invite: activeInvite,
         room,
       });
-      if (gateStateRef.current.mode === 'onboarding') {
-        saveLegalConsent();
-        setBrowseSessionActive(true);
-        setGateState({
-          mode: 'unlocked_browse',
-          sessionId: Date.now(),
-        });
+      if (gateStateRef.current.mode === 'accounts') {
+        enterGuestModeSession();
       }
     },
-    [clearCollabUrlParams, urlCollabInvite]
+    [clearCollabUrlParams, enterGuestModeSession, urlCollabInvite]
   );
 
   const handleExitUrlShareMode = useCallback(() => {
@@ -3493,19 +3572,19 @@ export default function App() {
     (payload: SharedPassPayload, selectedSlotIndex?: number) => {
       handleExitUrlShareMode();
       setPendingSharedImport({ payload, selectedSlotIndex });
-      if (gateStateRef.current.mode === 'onboarding') {
-        saveLegalConsent();
-        setBrowseSessionActive(true);
-        setGateState({
-          mode: 'unlocked_browse',
-          sessionId: Date.now(),
-        });
+      if (gateStateRef.current.mode === 'accounts') {
+        enterGuestModeSession();
       }
     },
-    [handleExitUrlShareMode]
+    [enterGuestModeSession, handleExitUrlShareMode]
   );
 
-  const handlePersistEncryptedBundle = useCallback((bundle: VaultPlaintextBundle) => {
+  const handlePersistWorkspaceBundle = useCallback((bundle: VaultPlaintextBundle) => {
+    if (gateStateRef.current.mode === 'guest') {
+      persistGuestSessionBundle(bundle);
+      return;
+    }
+
     if (!activeVaultSessionRef.current) return;
 
     const digest = computeBundleDigest(bundle);
@@ -3521,10 +3600,14 @@ export default function App() {
         if (activeSessionGenerationRef.current !== scheduledGeneration) return;
         const currentSession = activeVaultSessionRef.current;
         if (!currentSession || !queuedBundle) return;
-        await persistVaultDataWithActiveDek(currentSession.dekKey, queuedBundle);
+        await persistAccountVaultData(
+          currentSession.accountId,
+          currentSession.dekKey,
+          queuedBundle
+        );
       })
       .catch((err) => {
-        console.warn('AES-GCM 볼트 저장 실패:', err);
+        console.warn('Encrypted account save failed:', err);
       })
       .finally(() => {
         if (pendingPersistBundleRef.current === queuedBundle) {
@@ -3534,261 +3617,376 @@ export default function App() {
       });
   }, []);
 
-  const handleCreateVaultFromGate = useCallback(
-    async (pin: string, pinLength: PinLengthOption) => {
+  const handleCreateAccountFromGate = useCallback(
+    async (params: VaultIntroGateCreateParams): Promise<{ recoveryKey?: string }> => {
       saveLegalConsent();
-      const initialBundle = readPlaintextWorkspaceBundle();
-      const { dekKey, rawDekBytes, envelope } = await createEncryptedVault(
-        pin,
-        pinLength,
-        initialBundle
-      );
+      let initialBundle: VaultPlaintextBundle = createEmptyWorkspaceBundle();
 
-      let ownershipTransferred = false;
-      try {
-        installActiveVaultSession(
-          {
-            dekKey,
-            rawDekBytes,
-            pinLength: envelope.pinLength,
-          },
-          initialBundle
-        );
-        ownershipTransferred = true;
-        setIsBiometricEnabled(false);
-
-        setGateState({
-          mode: 'unlocked_vault',
-          sessionId: Date.now(),
-        });
-      } finally {
-        if (!ownershipTransferred) {
-          zeroOutBytes(rawDekBytes);
-        }
+      if (params.migrationMode === 'guest' && pendingGuestMigrationBundleRef.current) {
+        initialBundle = pendingGuestMigrationBundleRef.current;
+      } else if (params.migrationMode === 'legacy_plaintext') {
+        initialBundle = readLegacyPlaintextBundleForMigration();
+      } else if (params.migrationMode === 'legacy_vault' && params.legacyPin) {
+        initialBundle = await unlockLegacyVaultBundle(params.legacyPin);
       }
-    },
-    [installActiveVaultSession]
-  );
 
-  const handleUnlockVaultFromGate = useCallback(
-    async (pin: string) => {
-      saveLegalConsent();
-      const { dekKey, rawDekBytes, envelope, payload } = await unlockEncryptedVault(pin);
-
-      let ownershipTransferred = false;
-      try {
-        installActiveVaultSession(
-          {
-            dekKey,
-            rawDekBytes,
-            pinLength: envelope.pinLength,
-          },
-          payload
-        );
-        ownershipTransferred = true;
-        setIsBiometricEnabled(isBiometricUnlockEnabled());
-
-        setGateState({
-          mode: 'unlocked_vault',
-          sessionId: Date.now(),
-        });
-      } finally {
-        if (!ownershipTransferred) {
-          zeroOutBytes(rawDekBytes);
-        }
-      }
-    },
-    [installActiveVaultSession]
-  );
-
-  const handleUnlockVaultWithBiometricsFromGate = useCallback(async () => {
-    saveLegalConsent();
-    const { dekKey, rawDekBytes, envelope, payload } =
-      await unlockEncryptedVaultWithBiometrics();
-
-    let ownershipTransferred = false;
-    try {
-      installActiveVaultSession(
-        {
-          dekKey,
-          rawDekBytes,
-          pinLength: envelope.pinLength,
-        },
-        payload
-      );
-      ownershipTransferred = true;
-      setIsBiometricEnabled(isBiometricUnlockEnabled());
-
-      setGateState({
-        mode: 'unlocked_vault',
-        sessionId: Date.now(),
+      const created = await createLocalAccount({
+        username: params.username,
+        passphrase: params.passphrase,
+        quickPin: params.quickPin,
+        quickPinLength: params.quickPinLength,
+        generateRecovery: params.generateRecovery,
+        initialBundle,
       });
-    } finally {
-      if (!ownershipTransferred) {
-        zeroOutBytes(rawDekBytes);
+
+      if (params.migrationMode === 'legacy_plaintext' || params.migrationMode === 'legacy_vault') {
+        clearLegacyWorkspaceStorage();
       }
-    }
-  }, [installActiveVaultSession]);
+      pendingGuestMigrationBundleRef.current = null;
+      clearGuestSession();
+      refreshAccounts();
 
-  const handleToggleBiometrics = useCallback(async (enable: boolean) => {
-    if (!enable) {
-      await disableVaultBiometrics();
-      setIsBiometricEnabled(false);
-      return;
-    }
+      const nextSession: ActiveVaultCryptoSession = {
+        accountId: created.account.id,
+        username: created.account.username,
+        hasQuickPin: created.account.hasQuickPin,
+        quickPinLength: created.account.quickPinLength,
+        dekKey: created.dekKey,
+        rawDekBytes: created.rawDekBytes,
+      };
 
-    const session = activeVaultSessionRef.current;
-    if (!session || !session.rawDekBytes) {
-      throw new Error(
-        lt(
-          '볼트 암호화 세션이 활성화되어 있지 않습니다.',
-          'Vault encryption session is not active.',
-          'ボルト暗号化セッションが有効ではありません。'
-        )
-      );
-    }
-
-    const transientDek = new Uint8Array(session.rawDekBytes);
-    try {
-      await enableVaultBiometrics(transientDek);
-      setIsBiometricEnabled(true);
-    } finally {
-      zeroOutBytes(transientDek);
-    }
-  }, [lt]);
-
-  const handleEnterBrowseWithoutLock = useCallback(() => {
-    saveLegalConsent();
-    setBrowseSessionActive(true);
-    clearActiveSessionMemory();
-    setGateState({
-      mode: 'unlocked_browse',
-      sessionId: Date.now(),
-    });
-  }, [clearActiveSessionMemory]);
-
-  const handleFactoryResetVault = useCallback(() => {
-    clearActiveSessionMemory();
-    factoryResetLocalWorkspace();
-    void purgeAllNotificationIdbData();
-    setIsBiometricEnabled(false);
-    setGateState({ mode: 'onboarding' });
-  }, [clearActiveSessionMemory]);
-
-  const handleLockNow = useCallback(() => {
-    const envelope = readStoredVaultEnvelope();
-    clearActiveSessionMemory();
-    setIsBiometricEnabled(isBiometricUnlockEnabled());
-    if (envelope) {
-      setGateState({ mode: 'locked', pinLength: envelope.pinLength });
-    } else {
-      setBrowseSessionActive(false);
-      setGateState({ mode: 'onboarding' });
-    }
-  }, [clearActiveSessionMemory]);
-
-  const handleReturnToIntroGate = useCallback(() => {
-    setBrowseSessionActive(false);
-    clearActiveSessionMemory();
-    setGateState({ mode: 'onboarding' });
-  }, [clearActiveSessionMemory]);
-
-  const handleSetupOrChangePinInWorkspace = useCallback(
-    async (
-      newPin: string,
-      pinLength: PinLengthOption,
-      currentBundle: VaultPlaintextBundle,
-      enableBiometricsAfterSetup?: boolean
-    ) => {
-      saveLegalConsent();
-      const existingRawDek = activeVaultSessionRef.current?.rawDekBytes
-        ? new Uint8Array(activeVaultSessionRef.current.rawDekBytes)
-        : undefined;
-
-      let nextRawDek: Uint8Array | null = null;
-      let ownershipTransferred = false;
-
-      try {
-        const { dekKey, rawDekBytes, envelope } = await createEncryptedVault(
-          newPin,
-          pinLength,
-          currentBundle,
-          existingRawDek
-        );
-        nextRawDek = rawDekBytes;
-
-        let bioRegistered = false;
-        if (enableBiometricsAfterSetup && !existingRawDek) {
-          try {
-            await enableVaultBiometrics(rawDekBytes);
-            setIsBiometricEnabled(true);
-            bioRegistered = true;
-          } catch {
-            setIsBiometricEnabled(false);
-          }
-        } else {
-          setIsBiometricEnabled(isBiometricUnlockEnabled());
-        }
-
-        const wasAlreadyVaultMode = gateStateRef.current.mode === 'unlocked_vault';
-        clearActiveSessionMemory();
-        activeSessionGenerationRef.current += 1;
-        activeVaultSessionRef.current = {
-          dekKey,
-          rawDekBytes,
-          pinLength: envelope.pinLength,
+      if (created.recoveryKey) {
+        clearPendingCreatedSession();
+        pendingCreatedSessionRef.current = {
+          session: nextSession,
+          bundle: created.bundle,
+          account: created.account,
         };
-        ownershipTransferred = true;
-        lastEncryptedSignatureRef.current = computeBundleDigest(currentBundle);
-
-        if (!wasAlreadyVaultMode) {
-          unlockedBootstrapBundleRef.current = currentBundle;
-          setTransitionNotice(
-            bioRegistered
-              ? lt(
-                  'AES-256-GCM 볼트 및 생체 인증 잠금 해제가 활성화되었습니다.',
-                  'AES-256-GCM Vault and biometric unlock enabled.',
-                  'AES-256-GCMボルトと生体認証ロック解除を有効にしました。'
-                )
-              : lt(
-                  'AES-256-GCM 볼트 암호화가 활성화되었습니다.',
-                  'AES-256-GCM Vault encryption enabled.',
-                  'AES-256-GCMボルト暗号化を有効にしました。'
-                )
-          );
-          setGateState({
-            mode: 'unlocked_vault',
-            sessionId: Date.now(),
-          });
-        }
-      } finally {
-        zeroOutBytes(existingRawDek);
-        if (!ownershipTransferred) {
-          zeroOutBytes(nextRawDek);
-        }
+        return { recoveryKey: created.recoveryKey };
       }
-    },
-    [clearActiveSessionMemory, lt]
-  );
 
-  const handleDisableVaultEncryptionInWorkspace = useCallback(
-    (currentBundle: VaultPlaintextBundle) => {
-      clearActiveSessionMemory();
-      disableEncryptedVault(currentBundle);
-      setIsBiometricEnabled(false);
+      installActiveVaultSession(nextSession, created.bundle, created.account);
       setTransitionNotice(
         lt(
-          '볼트 암호화가 해제되어 일반 모드로 전환되었습니다.',
-          'Vault encryption disabled; switched to standard mode.',
-          'ボルト暗号化を解除し、通常モードに切り替えました。'
+          `'${created.account.username}' 계정이 생성되었습니다.`,
+          `Account '${created.account.username}' created.`,
+          `アカウント「${created.account.username}」を作成しました。`
         )
       );
       setGateState({
-        mode: 'unlocked_browse',
+        mode: 'unlocked_account',
+        accountId: created.account.id,
         sessionId: Date.now(),
       });
+      return {};
     },
-    [clearActiveSessionMemory, lt]
+    [clearPendingCreatedSession, installActiveVaultSession, lt, refreshAccounts]
+  );
+
+  const handleFinishRecoveryAck = useCallback(() => {
+    const pending = pendingCreatedSessionRef.current;
+    if (!pending) return;
+    pendingCreatedSessionRef.current = null;
+    installActiveVaultSession(pending.session, pending.bundle, pending.account);
+    setTransitionNotice(
+      lt(
+        `'${pending.account.username}' 계정이 생성되었습니다.`,
+        `Account '${pending.account.username}' created.`,
+        `アカウント「${pending.account.username}」を作成しました。`
+      )
+    );
+    setGateState({
+      mode: 'unlocked_account',
+      accountId: pending.account.id,
+      sessionId: Date.now(),
+    });
+  }, [installActiveVaultSession, lt]);
+
+  const handleSignInWithPassphraseFromGate = useCallback(
+    async (accountId: string, passphrase: string) => {
+      saveLegalConsent();
+      const unlocked = await signInWithPassphrase(accountId, passphrase);
+      let transferred = false;
+      try {
+        clearGuestSession();
+        refreshAccounts();
+        installActiveVaultSession(
+          {
+            accountId: unlocked.account.id,
+            username: unlocked.account.username,
+            hasQuickPin: unlocked.account.hasQuickPin,
+            quickPinLength: unlocked.account.quickPinLength,
+            dekKey: unlocked.dekKey,
+            rawDekBytes: unlocked.rawDekBytes,
+          },
+          unlocked.bundle,
+          unlocked.account
+        );
+        transferred = true;
+        setGateState({
+          mode: 'unlocked_account',
+          accountId: unlocked.account.id,
+          sessionId: Date.now(),
+        });
+      } finally {
+        if (!transferred) zeroOutBytes(unlocked.rawDekBytes);
+      }
+    },
+    [installActiveVaultSession, refreshAccounts]
+  );
+
+  const handleUnlockWithQuickPinFromGate = useCallback(
+    async (accountId: string, pin: string) => {
+      saveLegalConsent();
+      const unlocked = await unlockAccountWithQuickPin(accountId, pin);
+      let transferred = false;
+      try {
+        clearGuestSession();
+        refreshAccounts();
+        installActiveVaultSession(
+          {
+            accountId: unlocked.account.id,
+            username: unlocked.account.username,
+            hasQuickPin: unlocked.account.hasQuickPin,
+            quickPinLength: unlocked.account.quickPinLength,
+            dekKey: unlocked.dekKey,
+            rawDekBytes: unlocked.rawDekBytes,
+          },
+          unlocked.bundle,
+          unlocked.account
+        );
+        transferred = true;
+        setGateState({
+          mode: 'unlocked_account',
+          accountId: unlocked.account.id,
+          sessionId: Date.now(),
+        });
+      } finally {
+        if (!transferred) zeroOutBytes(unlocked.rawDekBytes);
+      }
+    },
+    [installActiveVaultSession, refreshAccounts]
+  );
+
+  const handleRecoverAccountFromGate = useCallback(
+    async (accountId: string, recoveryKey: string, newPassphrase: string) => {
+      saveLegalConsent();
+      const unlocked = await recoverAccountWithKey(accountId, recoveryKey, newPassphrase);
+      let transferred = false;
+      try {
+        clearGuestSession();
+        refreshAccounts();
+        installActiveVaultSession(
+          {
+            accountId: unlocked.account.id,
+            username: unlocked.account.username,
+            hasQuickPin: unlocked.account.hasQuickPin,
+            quickPinLength: unlocked.account.quickPinLength,
+            dekKey: unlocked.dekKey,
+            rawDekBytes: unlocked.rawDekBytes,
+          },
+          unlocked.bundle,
+          unlocked.account
+        );
+        transferred = true;
+        setTransitionNotice(
+          lt(
+            '마스터 암호가 복구 키로 재설정되었습니다.',
+            'Your passphrase has been reset using the recovery key.',
+            'リカバリーキーでパスフレーズを再設定しました。'
+          )
+        );
+        setGateState({
+          mode: 'unlocked_account',
+          accountId: unlocked.account.id,
+          sessionId: Date.now(),
+        });
+      } finally {
+        if (!transferred) zeroOutBytes(unlocked.rawDekBytes);
+      }
+    },
+    [installActiveVaultSession, lt, refreshAccounts]
+  );
+
+  const handleUnlockWithBiometricsFromGate = useCallback(
+    async (accountId: string) => {
+      saveLegalConsent();
+      const unlocked = await unlockAccountWithBiometrics(accountId);
+      let transferred = false;
+      try {
+        clearGuestSession();
+        refreshAccounts();
+        installActiveVaultSession(
+          {
+            accountId: unlocked.account.id,
+            username: unlocked.account.username,
+            hasQuickPin: unlocked.account.hasQuickPin,
+            quickPinLength: unlocked.account.quickPinLength,
+            dekKey: unlocked.dekKey,
+            rawDekBytes: unlocked.rawDekBytes,
+          },
+          unlocked.bundle,
+          unlocked.account
+        );
+        transferred = true;
+        setGateState({
+          mode: 'unlocked_account',
+          accountId: unlocked.account.id,
+          sessionId: Date.now(),
+        });
+      } finally {
+        if (!transferred) zeroOutBytes(unlocked.rawDekBytes);
+      }
+    },
+    [installActiveVaultSession, refreshAccounts]
+  );
+
+  const handleDeleteAccountById = useCallback(
+    async (accountId: string) => {
+      await deleteLocalAccount(accountId);
+      void purgeAllNotificationIdbData();
+      const remaining = refreshAccounts();
+      if (gateStateRef.current.mode === 'unlocked_account' && gateStateRef.current.accountId === accountId) {
+        clearActiveSessionMemory();
+        setActiveAccountMeta(null);
+        setGateState({
+          mode: 'accounts',
+          initialMode: remaining.length > 0 ? 'sign_in' : 'create',
+          accountId: remaining[0]?.id,
+        });
+      }
+    },
+    [clearActiveSessionMemory, refreshAccounts]
+  );
+
+  const handleToggleBiometrics = useCallback(
+    async (enable: boolean) => {
+      const session = activeVaultSessionRef.current;
+      if (!session) {
+        throw new Error(
+          lt(
+            '활성화된 로컬 계정 세션이 없습니다.',
+            'No active local account session.',
+            'アクティブなローカルアカウントセッションがありません。'
+          )
+        );
+      }
+      if (!enable) {
+        await disableAccountBiometrics(session.accountId);
+      } else {
+        await enableAccountBiometrics(session.accountId, session.rawDekBytes);
+      }
+      refreshAccounts();
+      setActiveAccountMeta(getLocalAccountMeta(session.accountId));
+    },
+    [lt, refreshAccounts]
+  );
+
+  const handleChangePassphraseInWorkspace = useCallback(
+    async (newPassphrase: string) => {
+      const session = activeVaultSessionRef.current;
+      if (!session) return;
+      await changeAccountPassphrase(session.accountId, session.rawDekBytes, newPassphrase);
+    },
+    []
+  );
+
+  const handleSetOrChangeQuickPinInWorkspace = useCallback(
+    async (pin: string, pinLength: PinLengthOption) => {
+      const session = activeVaultSessionRef.current;
+      if (!session) return;
+      const updated = await setOrChangeAccountQuickPin(
+        session.accountId,
+        session.rawDekBytes,
+        pin,
+        pinLength
+      );
+      if (updated) {
+        session.hasQuickPin = updated.hasQuickPin;
+        session.quickPinLength = updated.quickPinLength;
+        setActiveAccountMeta(updated);
+      }
+      refreshAccounts();
+    },
+    [refreshAccounts]
+  );
+
+  const handleRemoveQuickPinInWorkspace = useCallback(() => {
+    const session = activeVaultSessionRef.current;
+    if (!session) return;
+    const updated = removeAccountQuickPin(session.accountId);
+    if (updated) {
+      session.hasQuickPin = false;
+      session.quickPinLength = undefined;
+      setActiveAccountMeta(updated);
+    }
+    refreshAccounts();
+  }, [refreshAccounts]);
+
+  const handleLockNow = useCallback(() => {
+    const current = gateStateRef.current;
+    if (current.mode !== 'unlocked_account') return;
+    const accountId = current.accountId;
+    clearActiveSessionMemory();
+    setActiveAccountMeta(null);
+    broadcastAccountSessionEvent('lock', accountId);
+    refreshAccounts();
+    setGateState({ mode: 'accounts', initialMode: 'sign_in', accountId });
+  }, [clearActiveSessionMemory, refreshAccounts]);
+
+  const handleSignOut = useCallback(() => {
+    const current = gateStateRef.current;
+    const accountId = current.mode === 'unlocked_account' ? current.accountId : undefined;
+    clearActiveSessionMemory();
+    setActiveAccountMeta(null);
+    if (accountId) {
+      broadcastAccountSessionEvent('sign_out', accountId);
+    }
+    const nextAccounts = refreshAccounts();
+    setGateState({
+      mode: 'accounts',
+      initialMode: nextAccounts.length > 0 ? 'sign_in' : 'create',
+      accountId: nextAccounts[0]?.id,
+    });
+  }, [clearActiveSessionMemory, refreshAccounts]);
+
+  const handleDeleteActiveAccount = useCallback(async () => {
+    const current = gateStateRef.current;
+    if (current.mode !== 'unlocked_account') return;
+    await handleDeleteAccountById(current.accountId);
+  }, [handleDeleteAccountById]);
+
+  const handleDiscardGuestAndExit = useCallback(() => {
+    setIsGuestExitModalOpen(false);
+    pendingGuestMigrationBundleRef.current = null;
+    clearGuestSession();
+    clearActiveSessionMemory();
+    setActiveAccountMeta(null);
+    const nextAccounts = refreshAccounts();
+    setGateState({
+      mode: 'accounts',
+      initialMode: nextAccounts.length > 0 ? 'sign_in' : 'create',
+      accountId: nextAccounts[0]?.id,
+    });
+  }, [clearActiveSessionMemory, refreshAccounts]);
+
+  const handleCreateAccountFromGuest = useCallback(
+    (migrateGuestData: boolean) => {
+      setIsGuestExitModalOpen(false);
+      pendingGuestMigrationBundleRef.current = migrateGuestData
+        ? startOrReadGuestSessionBundle()
+        : null;
+      clearGuestSession();
+      clearActiveSessionMemory();
+      setActiveAccountMeta(null);
+      refreshAccounts();
+      setGateState({
+        mode: 'accounts',
+        initialMode: 'create',
+        guestMigrationOffer: migrateGuestData,
+      });
+    },
+    [clearActiveSessionMemory, refreshAccounts]
   );
 
   const handleChangeAutoLockMinutes = useCallback((mins: AutoLockMinutesOption) => {
@@ -3864,7 +4062,8 @@ export default function App() {
     );
   }
 
-  if (gateState.mode === 'onboarding' || gateState.mode === 'locked') {
+  if (gateState.mode === 'accounts') {
+    const legacyStatus = detectLegacyDataStatus();
     const hasPendingImportAction =
       Boolean(pendingSharedImport) ||
       Boolean(
@@ -3874,51 +4073,63 @@ export default function App() {
       );
     return (
       <>
-        {hasPendingImportAction && gateState.mode === 'locked' && (
+        {hasPendingImportAction && accounts.length > 0 && (
           <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[80] px-4 py-2 rounded-xl bg-[var(--bg-elevated)]/95 border border-[var(--border-strong)] text-xs text-[var(--text-primary)] shadow-2xl backdrop-blur-md whitespace-nowrap">
             {pendingCollabAction
               ? lt(
-                  '암호화 볼트 잠금을 해제하면 실시간 E2EE 공동편집 일정이 내 워크스페이스에 자동 반영됩니다.',
-                  'Unlock your encrypted vault to sync the real-time E2EE collaborative schedule.',
-                  '暗号化ボルトのロックを解除すると、E2EE共同編集の予定がワークスペースに自動反映されます。'
+                  '로컬 계정에 로그인하면 실시간 E2EE 공동편집 일정이 워크스페이스에 자동 반영됩니다.',
+                  'Sign in to your local account to sync the real-time E2EE collaborative schedule.',
+                  'ローカルアカウントにサインインすると、E2EE共同編集の予定が自動反映されます。'
                 )
               : lt(
-                  '암호화 볼트 잠금을 해제하면 공유 브리핑 패스가 내 워크스페이스에 자동 반영됩니다.',
-                  'Unlock your encrypted vault to import the shared briefing pass.',
-                  '暗号化ボルトのロックを解除すると、共有ブリーフィングパスが自動反映されます。'
+                  '로컬 계정에 로그인하면 공유 브리핑 패스가 워크스페이스에 자동 반영됩니다.',
+                  'Sign in to your local account to import the shared briefing pass.',
+                  'ローカルアカウントにサインインすると、共有ブリーフィングパスが自動反映されます。'
                 )}
           </div>
         )}
         <VaultIntroGate
-          mode={gateState.mode}
-          vaultPinLength={gateState.mode === 'locked' ? gateState.pinLength : 4}
-          isBiometricEnabled={gateState.mode === 'locked' ? isBiometricEnabled : false}
+          accounts={accounts}
+          initialMode={gateState.initialMode}
+          initialAccountId={gateState.accountId}
           initialHasConsented={Boolean(readLegalConsent())}
-          onCreateVault={handleCreateVaultFromGate}
-          onUnlockVault={handleUnlockVaultFromGate}
-          onUnlockVaultWithBiometrics={handleUnlockVaultWithBiometricsFromGate}
-          onEnterBrowseWithoutLock={handleEnterBrowseWithoutLock}
-          onFactoryResetVault={handleFactoryResetVault}
+          isBiometricHardwareAvailable={isBiometricHardwareAvailable}
+          hasGuestMigrationData={Boolean(
+            gateState.guestMigrationOffer && pendingGuestMigrationBundleRef.current
+          )}
+          legacyStatus={legacyStatus}
+          onCreateAccount={handleCreateAccountFromGate}
+          onFinishRecoveryAck={handleFinishRecoveryAck}
+          onSignInWithPassphrase={handleSignInWithPassphraseFromGate}
+          onUnlockWithQuickPin={handleUnlockWithQuickPinFromGate}
+          onUnlockWithBiometrics={handleUnlockWithBiometricsFromGate}
+          onRecoverAccount={handleRecoverAccountFromGate}
+          onDeleteAccount={handleDeleteAccountById}
+          onEnterGuestMode={enterGuestModeSession}
         />
         <OfflineStatusBanner />
       </>
     );
   }
 
+  const isGuestMode = gateState.mode === 'guest';
+
   return (
     <>
       <WorkspaceContent
         key={
-          gateState.mode === 'unlocked_vault'
-            ? `vault-${gateState.sessionId}`
-            : `browse-${gateState.sessionId}`
+          isGuestMode
+            ? `guest-${gateState.sessionId}`
+            : `account-${gateState.accountId}-${gateState.sessionId}`
         }
-        isVaultEncrypted={gateState.mode === 'unlocked_vault'}
-        isBiometricEnabled={isBiometricEnabled}
+        isVaultEncrypted={true}
+        isGuestMode={isGuestMode}
+        accountUsername={activeAccountMeta?.username}
+        hasQuickPin={activeAccountMeta?.hasQuickPin}
+        quickPinLength={activeAccountMeta?.quickPinLength}
+        isBiometricEnabled={Boolean(activeAccountMeta?.hasBiometrics)}
         isBiometricHardwareAvailable={isBiometricHardwareAvailable}
-        getInitialVaultBundle={
-          gateState.mode === 'unlocked_vault' ? getInitialVaultBundle : undefined
-        }
+        getInitialVaultBundle={getInitialVaultBundle}
         onConsumeInitialVaultBundle={handleConsumeInitialVaultBundle}
         initialToastNotice={transitionNotice}
         onConsumeToastNotice={() => setTransitionNotice(null)}
@@ -3929,11 +4140,20 @@ export default function App() {
         autoLockMinutes={autoLockMinutes}
         onChangeAutoLockMinutes={handleChangeAutoLockMinutes}
         onToggleBiometrics={handleToggleBiometrics}
-        onPersistEncryptedBundle={handlePersistEncryptedBundle}
+        onPersistEncryptedBundle={handlePersistWorkspaceBundle}
         onLockNow={handleLockNow}
-        onReturnToIntroGate={handleReturnToIntroGate}
-        onSetupOrChangePin={handleSetupOrChangePinInWorkspace}
-        onDisableVaultEncryption={handleDisableVaultEncryptionInWorkspace}
+        onSignOut={handleSignOut}
+        onDeleteAccount={handleDeleteActiveAccount}
+        onRequestExitGuest={() => setIsGuestExitModalOpen(true)}
+        onChangePassphrase={handleChangePassphraseInWorkspace}
+        onSetOrChangeQuickPin={handleSetOrChangeQuickPinInWorkspace}
+        onRemoveQuickPin={handleRemoveQuickPinInWorkspace}
+      />
+      <GuestExitModal
+        isOpen={isGuestExitModalOpen}
+        onClose={() => setIsGuestExitModalOpen(false)}
+        onDiscardAndExit={handleDiscardGuestAndExit}
+        onCreateAccountFromGuest={handleCreateAccountFromGuest}
       />
       <OfflineStatusBanner />
     </>
