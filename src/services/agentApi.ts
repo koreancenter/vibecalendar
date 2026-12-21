@@ -29,6 +29,17 @@ function isUnauthorizedCloudError(
   );
 }
 
+function formatStaticHostMethodError(status: number): string | null {
+  if (status === 405) {
+    return pickLocaleText(
+      '현재 호스팅 환경이 백엔드 POST API(/api/*)를 지원하지 않습니다 (405). 정적 배포 대신 Node 서버(npm start) 또는 개발 미리보기에서 실행해 주세요.',
+      'This hosting environment does not support backend POST API routes (/api/*) (405). Run with the Node server (npm start) or use the development preview.',
+      '現在の公開環境はバックエンドPOST API(/api/*)に対応していません (405)。静的ホスティングではなくNodeサーバー(npm start)または開発プレビューで実行してください。'
+    );
+  }
+  return null;
+}
+
 export const DEFAULT_AI_MODEL_SELECTION: AiModelSelection = {
   provider: 'cloud',
   modelId: '',
@@ -77,6 +88,7 @@ export async function verifyCloudApiKey(apiKey: string): Promise<VerifyCloudApiK
         models: [],
         error:
           data?.error ||
+          formatStaticHostMethodError(res.status) ||
           pickLocaleText(
             `검증 요청 오류 (${res.status})`,
             `Verification request failed (${res.status})`,
@@ -320,11 +332,12 @@ export async function sendAgentCommand(
       throw new Error(
         typeof errData.error === 'string'
           ? errData.error
-          : pickLocaleText(
-              `서버 오류 (${streamRes.status})`,
-              `Server error (${streamRes.status})`,
-              `サーバーエラー (${streamRes.status})`
-            )
+          : formatStaticHostMethodError(streamRes.status) ||
+              pickLocaleText(
+                `서버 오류 (${streamRes.status})`,
+                `Server error (${streamRes.status})`,
+                `サーバーエラー (${streamRes.status})`
+              )
       );
     }
   }
@@ -347,11 +360,12 @@ export async function sendAgentCommand(
     throw new Error(
       typeof errData.error === 'string'
         ? errData.error
-        : pickLocaleText(
-            `서버 오류 (${res.status})`,
-            `Server error (${res.status})`,
-            `サーバーエラー (${res.status})`
-          )
+        : formatStaticHostMethodError(res.status) ||
+            pickLocaleText(
+              `서버 오류 (${res.status})`,
+              `Server error (${res.status})`,
+              `サーバーエラー (${res.status})`
+            )
     );
   }
 
@@ -391,11 +405,12 @@ export async function requestGroundedDateSuggestions(
     throw new Error(
       typeof errData.error === 'string'
         ? errData.error
-        : pickLocaleText(
-            `일정 탐색 오류 (${res.status})`,
-            `Date discovery error (${res.status})`,
-            `日程探索エラー (${res.status})`
-          )
+        : formatStaticHostMethodError(res.status) ||
+            pickLocaleText(
+              `일정 탐색 오류 (${res.status})`,
+              `Date discovery error (${res.status})`,
+              `日程探索エラー (${res.status})`
+            )
     );
   }
 
@@ -434,11 +449,12 @@ export async function resolveLocationDetails(params: {
     throw new Error(
       typeof errData.error === 'string'
         ? errData.error
-        : pickLocaleText(
-            `위치 탐색 오류 (${res.status})`,
-            `Location lookup error (${res.status})`,
-            `位置検索エラー (${res.status})`
-          )
+        : formatStaticHostMethodError(res.status) ||
+            pickLocaleText(
+              `위치 탐색 오류 (${res.status})`,
+              `Location lookup error (${res.status})`,
+              `位置検索エラー (${res.status})`
+            )
     );
   }
 

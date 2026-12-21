@@ -54,6 +54,10 @@ app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(securityHeaders);
 app.use('/api', requireSameOrigin);
+app.options('/api/*', (_req, res) => {
+  res.setHeader('Allow', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+  res.sendStatus(204);
+});
 
 app.get('/api/health', (_req, res) => {
   res.json({

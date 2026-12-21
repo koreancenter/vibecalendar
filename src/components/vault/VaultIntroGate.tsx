@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowUpRight,
   Check,
+  ChevronDown,
   ChevronUp,
   Copy,
   Download,
@@ -209,6 +211,12 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
     hasGuestMigrationData ? 'guest' : 'none'
   );
   const [legacyPin, setLegacyPin] = useState('');
+  const [mobileCreateExpanded, setMobileCreateExpanded] = useState<boolean>(() =>
+    Boolean(hasGuestMigrationData)
+  );
+  const [showCreateOptions, setShowCreateOptions] = useState<boolean>(() =>
+    Boolean(hasGuestMigrationData)
+  );
 
   // One-time recovery key display
   const [generatedRecoveryKey, setGeneratedRecoveryKey] = useState<string>('');
@@ -657,10 +665,24 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
     }
   };
 
+  const optionsSummary = useMemo(() => {
+    const parts: string[] = [];
+    if (enableQuickPin)
+      parts.push(
+        lt(`${quickPinLength}자리 PIN`, `${quickPinLength}-digit PIN`, `${quickPinLength}桁PIN`)
+      );
+    if (generateRecovery) parts.push(lt('복구 키', 'Recovery', '復旧キー'));
+    if (migrationMode !== 'none') parts.push(lt('데이터 이전', 'Import', '移行'));
+    return parts.length > 0 ? parts.join(' · ') : lt('기본', 'Default', '既定');
+  }, [enableQuickPin, generateRecovery, lt, migrationMode, quickPinLength]);
+
+  const showCompactMobileEntry =
+    viewMode === 'create' && !mobileCreateExpanded && accounts.length === 0;
+
   return (
-    <div className="min-h-dvh lg:h-dvh w-full max-w-full overflow-x-clip lg:overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] font-sans antialiased grid grid-cols-1 lg:grid-cols-[1.32fr_1fr] lg:grid-rows-[auto_1fr_auto] pb-[env(safe-area-inset-bottom)]">
+    <div className="min-h-dvh lg:h-dvh w-full max-w-full overflow-x-clip lg:overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] font-sans antialiased flex flex-col justify-between lg:grid lg:grid-cols-[1.32fr_1fr] lg:grid-rows-[auto_1fr_auto] pb-[env(safe-area-inset-bottom)]">
       {/* 1. Brand header */}
-      <header className="min-w-0 order-1 lg:order-none lg:col-start-1 lg:row-start-1 px-5 sm:px-10 lg:px-14 xl:px-20 pt-5 pb-3 lg:pt-8 lg:pb-2 flex items-center justify-between gap-4">
+      <header className="min-w-0 lg:col-start-1 lg:row-start-1 px-5 sm:px-10 lg:px-14 xl:px-20 pt-4 pb-2 lg:pt-8 lg:pb-2 flex items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="text-sm font-semibold text-[var(--text-primary)] tracking-tight whitespace-nowrap">
             {lt('바이브 캘린더', 'Vibe Calendar', 'バイブカレンダー')}
@@ -674,69 +696,65 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
         </span>
       </header>
 
-      {/* 2. Editorial value proposition */}
-      <section className="min-w-0 order-2 lg:order-none lg:col-start-1 lg:row-start-2 px-5 sm:px-10 lg:px-14 xl:px-20 pt-2 pb-4 lg:py-6 flex flex-col justify-center">
-        <div className="max-w-xl space-y-5 lg:space-y-7">
-          <div className="space-y-3 lg:space-y-4">
-            <p className="text-xs font-medium text-[var(--text-secondary)] tracking-wide">
-              {lt('프라이빗 로컬 아키텍처', 'Private Local-First Architecture', 'プライベート ローカルアーキテクチャ')}
-            </p>
+      {/* Mobile & Desktop middle wrapper: keeps hero + card calm and centered on mobile */}
+      <div className="flex-1 flex flex-col justify-center lg:contents py-2 lg:py-0">
+        {/* 2. Editorial value proposition */}
+        <section
+          className={`min-w-0 lg:col-start-1 lg:row-start-2 px-5 sm:px-10 lg:px-14 xl:px-20 ${
+            mobileCreateExpanded && viewMode === 'create' ? 'hidden lg:flex' : 'flex'
+          } pt-1 pb-5 lg:py-6 flex-col justify-center`}
+        >
+          <div className="max-w-xl space-y-4 lg:space-y-7">
+            <div className="space-y-2.5 lg:space-y-4">
+              <p className="text-[11px] sm:text-xs font-medium text-[var(--text-muted)] sm:text-[var(--text-secondary)] tracking-wide">
+                {lt('프라이빗 로컬 아키텍처', 'Private Local-First Architecture', 'プライベート ローカルアーキテクチャ')}
+              </p>
 
-            <h1 className="text-[clamp(1.65rem,3vw,2.75rem)] font-semibold text-[var(--text-primary)] tracking-tight leading-[1.22] break-keep [text-wrap:balance]">
-              {lt(
-                '복잡한 일정과 프로젝트를 고요하게 통제하는 로컬 볼트.',
-                'A serene local vault for mastering complex events and timelines.',
-                '複雑な予定とプロジェクトを静かに統制するローカルボールト。'
-              )}
-            </h1>
+              <h1 className="text-[clamp(1.5rem,3vw,2.75rem)] font-semibold text-[var(--text-primary)] tracking-tight leading-[1.2] break-keep [text-wrap:balance]">
+                {lt(
+                  '복잡한 일정과 프로젝트를 고요하게 통제하는 로컬 볼트.',
+                  'A serene local vault for mastering complex events and timelines.',
+                  '複雑な予定とプロジェクトを静かに統制するローカルボールト。'
+                )}
+              </h1>
 
-            <p className="text-sm text-[var(--text-secondary)] leading-[1.68] max-w-[46ch] break-keep">
-              {lt(
-                '중앙 서버 가입 없이 이 기기 안에 나만의 암호화 로컬 계정을 만들어 깨끗하게 시작하세요. 샘플 데이터로 먼저 체험하려면 게스트 모드를 이용할 수 있습니다.',
-                'Create an encrypted local account right on this device to start with a completely clean workspace—no central server required. Or try Guest Mode to explore with sample schedules first.',
-                '中央サーバーへの登録なしで、この端末内に暗号化ローカルアカウントを作成して空のワークスペースから始められます。サンプル予定を試すにはゲストモードをご利用ください。'
-              )}
-            </p>
-          </div>
-
-          <div className="hidden lg:grid grid-cols-1 sm:grid-cols-3 gap-4 pt-5 border-t border-[var(--border-subtle)]">
-            {workspacePillars.map((pillar) => (
-              <div key={pillar.title} className="space-y-1">
-                <h2 className="text-xs font-semibold text-[var(--text-primary)] tracking-tight break-keep">
-                  {pillar.title}
-                </h2>
-                <p className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
-                  {pillar.description}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Mobile pillars */}
-      <section className="min-w-0 order-4 lg:hidden px-5 sm:px-10 pt-2 pb-6">
-        <div className="border-t border-[var(--border-subtle)] pt-5 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          {workspacePillars.map((pillar) => (
-            <div
-              key={`m-${pillar.title}`}
-              className="flex flex-col gap-0.5 pb-3 border-b border-[var(--border-subtle)] last:border-b-0 last:pb-0 sm:border-b-0 sm:pb-0"
-            >
-              <span className="text-xs font-semibold text-[var(--text-primary)] break-keep">
-                {pillar.title}
-              </span>
-              <span className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
-                {pillar.description}
-              </span>
+              <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-[1.6] sm:leading-[1.68] max-w-[44ch] break-keep">
+                <span className="sm:hidden">
+                  {lt(
+                    '기기 내부에 암호화된 빈 계정을 만들거나, 샘플이 담긴 게스트 모드로 체험하세요.',
+                    'Create a clean encrypted local account on this device, or explore Guest Mode with sample data.',
+                    '端末内に空の暗号化アカウントを作成するか、ゲストモードでサンプルを体験できます。'
+                  )}
+                </span>
+                <span className="hidden sm:inline">
+                  {lt(
+                    '중앙 서버 가입 없이 이 기기 안에 나만의 암호화 로컬 계정을 만들어 깨끗하게 시작하세요. 샘플 데이터로 먼저 체험하려면 게스트 모드를 이용할 수 있습니다.',
+                    'Create an encrypted local account right on this device to start with a completely clean workspace—no central server required. Or try Guest Mode to explore with sample schedules first.',
+                    '中央サーバーへの登録なしで、この端末内に暗号化ローカルアカウントを作成して空のワークスペースから始められます。サンプル予定を試すにはゲストモードをご利用ください。'
+                  )}
+                </span>
+              </p>
             </div>
-          ))}
-        </div>
-      </section>
 
-      {/* 3. Account & Auth Panel */}
-      <section className="min-w-0 order-3 lg:order-none lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:bg-[var(--bg-surface)] lg:border-l border-[var(--border-subtle)] flex flex-col items-center justify-center px-5 sm:px-10 py-3 sm:py-5 lg:py-6 overflow-y-auto">
-        <div className="w-full max-w-[408px]">
-          <div className="luxury-glass-border luxury-popover-surface border border-[var(--border-subtle)] relative rounded-2xl backdrop-blur-xl p-5 sm:p-6 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.45)] space-y-4 overflow-hidden">
+            <div className="hidden lg:grid grid-cols-1 sm:grid-cols-3 gap-4 pt-5 border-t border-[var(--border-subtle)]">
+              {workspacePillars.map((pillar) => (
+                <div key={pillar.title} className="space-y-1">
+                  <h2 className="text-xs font-semibold text-[var(--text-primary)] tracking-tight break-keep">
+                    {pillar.title}
+                  </h2>
+                  <p className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
+                    {pillar.description}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 3. Account & Auth Panel */}
+        <section className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:bg-[var(--bg-surface)] lg:border-l border-[var(--border-subtle)] flex flex-col items-center justify-center px-5 sm:px-10 py-1 sm:py-4 lg:py-6 lg:overflow-y-auto">
+          <div className="w-full max-w-[400px]">
+            <div className="luxury-glass-border luxury-popover-surface border border-[var(--border-subtle)] relative rounded-2xl backdrop-blur-xl p-5 sm:p-6 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.45)] space-y-3.5 overflow-hidden">
             {viewMode === 'recovery_ack' ? (
               <div className="space-y-4">
                 <div className="space-y-1.5">
@@ -792,9 +810,26 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
               </div>
             ) : (
               <>
-                {/* Mode switcher when accounts exist */}
-                <div className="flex items-center justify-between gap-2">
+                {/* Mode switcher when accounts exist, or subtle mobile back control */}
+                <div
+                  className={`${
+                    showCompactMobileEntry ? 'hidden lg:flex' : 'flex'
+                  } items-center justify-between gap-2`}
+                >
                   <div className="flex items-center gap-2 min-w-0">
+                    {viewMode === 'create' && accounts.length === 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStatusMessage(null);
+                          setMobileCreateExpanded(false);
+                        }}
+                        aria-label={lt('뒤로', 'Back', '戻る')}
+                        className="lg:hidden min-h-8 min-w-8 -ml-1.5 rounded-lg inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
+                      >
+                        <ArrowLeft className="w-4 h-4" />
+                      </button>
+                    )}
                     <Lock className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />
                     <h2 className="text-sm font-semibold text-[var(--text-primary)] tracking-tight truncate">
                       {viewMode === 'sign_in'
@@ -808,7 +843,11 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                       onClick={() => {
                         setStatusMessage(null);
                         setConfirmDeleteAccountId(null);
-                        setViewMode((prev) => (prev === 'sign_in' ? 'create' : 'sign_in'));
+                        setViewMode((prev) => {
+                          const next = prev === 'sign_in' ? 'create' : 'sign_in';
+                          if (next === 'create') setMobileCreateExpanded(true);
+                          return next;
+                        });
                       }}
                       className="h-7 px-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                     >
@@ -823,6 +862,32 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                     </button>
                   )}
                 </div>
+
+                {/* Minimalist mobile-only entry actions before opening the full create form */}
+                {showCompactMobileEntry && (
+                  <div className="lg:hidden space-y-2.5">
+                    <button
+                      type="button"
+                      disabled={isBusy || isBioVerifying}
+                      onClick={() => {
+                        setStatusMessage(null);
+                        setMobileCreateExpanded(true);
+                      }}
+                      className="w-full h-9 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 disabled:opacity-50 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>{lt('로컬 계정 만들기', 'Create Local Account', 'ローカルアカウント作成')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy || isBioVerifying}
+                      onClick={handleGuestClick}
+                      className="w-full h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                    >
+                      {lt('게스트 모드로 체험', 'Try Guest Mode', 'ゲストモードで体験')}
+                    </button>
+                  </div>
+                )}
 
                 {viewMode === 'sign_in' && selectedAccount ? (
                   <form onSubmit={handleSubmitSignIn} className="space-y-3.5">
@@ -1117,7 +1182,10 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                     )}
                   </form>
                 ) : (
-                  <form onSubmit={handleSubmitCreate} className="space-y-3">
+                  <form
+                    onSubmit={handleSubmitCreate}
+                    className={`${showCompactMobileEntry ? 'hidden lg:block' : 'block'} space-y-3`}
+                  >
                     <div className="space-y-1">
                       <label className="block text-xs text-[var(--text-secondary)]">
                         {lt('계정 이름', 'Username', 'アカウント名')}
@@ -1209,157 +1277,163 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                       />
                     </div>
 
-                    {/* Optional Quick PIN */}
-                    <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5 space-y-2">
-                      <label className="flex items-center justify-between gap-2 cursor-pointer">
-                        <span className="text-xs text-[var(--text-primary)] font-medium">
-                          {lt('빠른 잠금 해제 PIN 추가 (선택)', 'Add optional quick PIN', 'クイックPINを追加（任意）')}
+                    {/* Collapsible optional settings: Quick PIN, Recovery Key, Data Import */}
+                    <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] overflow-hidden">
+                      <button
+                        type="button"
+                        onClick={() => setShowCreateOptions((prev) => !prev)}
+                        aria-expanded={showCreateOptions}
+                        className="w-full h-8 px-3 flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                      >
+                        <span className="font-medium">{lt('추가 옵션', 'Options', 'オプション')}</span>
+                        <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+                          <span className="truncate max-w-[160px]">{optionsSummary}</span>
+                          <ChevronDown
+                            className={`w-3.5 h-3.5 shrink-0 transition-transform duration-150 ${
+                              showCreateOptions ? 'rotate-180' : ''
+                            }`}
+                          />
                         </span>
-                        <input
-                          type="checkbox"
-                          checked={enableQuickPin}
-                          onChange={(e) => {
-                            setEnableQuickPin(e.target.checked);
-                            setQuickPin('');
-                            setQuickPinConfirm('');
-                            setStatusMessage(null);
-                          }}
-                          className="accent-[var(--text-primary)] w-3.5 h-3.5 cursor-pointer"
-                        />
-                      </label>
+                      </button>
 
-                      {enableQuickPin && (
-                        <div className="space-y-2 pt-1">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[11px] text-[var(--text-muted)]">
-                              {lt('PIN 자릿수', 'PIN length', 'PIN桁数')}
+                      {showCreateOptions && (
+                        <div className="px-3 pb-3 pt-2 border-t border-[var(--border-subtle)] space-y-2.5">
+                          {/* Optional Quick PIN */}
+                          <div className="space-y-2">
+                            <label className="flex items-center justify-between gap-2 cursor-pointer">
+                              <span className="text-xs text-[var(--text-primary)]">
+                                {lt('빠른 PIN 추가', 'Quick PIN', 'クイックPIN')}
+                              </span>
+                              <input
+                                type="checkbox"
+                                checked={enableQuickPin}
+                                onChange={(e) => {
+                                  setEnableQuickPin(e.target.checked);
+                                  setQuickPin('');
+                                  setQuickPinConfirm('');
+                                  setStatusMessage(null);
+                                }}
+                                className="accent-[var(--text-primary)] w-3.5 h-3.5 cursor-pointer"
+                              />
+                            </label>
+
+                            {enableQuickPin && (
+                              <div className="space-y-2">
+                                <div className="flex items-center justify-between">
+                                  <span className="text-[11px] text-[var(--text-muted)]">
+                                    {lt('PIN 자릿수', 'Length', '桁数')}
+                                  </span>
+                                  <div className="flex items-center gap-1">
+                                    {([4, 6] as const).map((len) => (
+                                      <button
+                                        key={len}
+                                        type="button"
+                                        onClick={() => {
+                                          setQuickPinLength(len);
+                                          setQuickPin('');
+                                          setQuickPinConfirm('');
+                                        }}
+                                        className={`h-7 px-2 rounded text-[11px] tabular-nums cursor-pointer ${
+                                          quickPinLength === len
+                                            ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)] font-medium'
+                                            : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
+                                        }`}
+                                      >
+                                        {lt(`${len}자리`, `${len} digits`, `${len}桁`)}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+                                <div className="grid grid-cols-2 gap-2">
+                                  <input
+                                    type="password"
+                                    inputMode="numeric"
+                                    maxLength={quickPinLength}
+                                    value={quickPin}
+                                    onChange={(e) =>
+                                      setQuickPin(e.target.value.replace(/\D/g, '').slice(0, quickPinLength))
+                                    }
+                                    placeholder={lt(`${quickPinLength}자리 PIN`, `${quickPinLength}-digit PIN`, `${quickPinLength}桁PIN`)}
+                                    className="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] tracking-[0.25em] tabular-nums outline-none"
+                                  />
+                                  <input
+                                    type="password"
+                                    inputMode="numeric"
+                                    maxLength={quickPinLength}
+                                    value={quickPinConfirm}
+                                    onChange={(e) =>
+                                      setQuickPinConfirm(e.target.value.replace(/\D/g, '').slice(0, quickPinLength))
+                                    }
+                                    placeholder={lt('PIN 확인', 'Confirm PIN', 'PIN確認')}
+                                    className="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] tracking-[0.25em] tabular-nums outline-none"
+                                  />
+                                </div>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Recovery key toggle */}
+                          <label className="flex items-center justify-between gap-2 cursor-pointer">
+                            <span className="text-xs text-[var(--text-primary)]">
+                              {lt('일회용 복구 키 생성', 'One-time recovery key', 'リカバリーキーを生成')}
                             </span>
-                            <div className="flex items-center gap-1">
-                              {([4, 6] as const).map((len) => (
-                                <button
-                                  key={len}
-                                  type="button"
-                                  onClick={() => {
-                                    setQuickPinLength(len);
-                                    setQuickPin('');
-                                    setQuickPinConfirm('');
-                                  }}
-                                  className={`h-6 px-2 rounded text-[11px] tabular-nums cursor-pointer ${
-                                    quickPinLength === len
-                                      ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)] font-medium'
-                                      : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
-                                  }`}
-                                >
-                                  {lt(`${len}자리`, `${len} digits`, `${len}桁`)}
-                                </button>
-                              ))}
+                            <input
+                              type="checkbox"
+                              checked={generateRecovery}
+                              onChange={(e) => setGenerateRecovery(e.target.checked)}
+                              className="accent-[var(--text-primary)] w-3.5 h-3.5 cursor-pointer"
+                            />
+                          </label>
+
+                          {/* Optional migration selector */}
+                          {hasAnyMigrationOption && (
+                            <div className="space-y-2 pt-1 border-t border-[var(--border-subtle)]">
+                              <span className="block text-[11px] text-[var(--text-muted)]">
+                                {lt('초기 데이터', 'Initial data', '初期データ')}
+                              </span>
+                              <select
+                                value={migrationMode}
+                                onChange={(e) => {
+                                  setMigrationMode(e.target.value as AccountMigrationMode);
+                                  setLegacyPin('');
+                                }}
+                                className="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] outline-none"
+                              >
+                                <option value="none" className="bg-[var(--bg-surface)] text-[var(--text-primary)]">
+                                  {lt('빈 상태로 시작', 'Start empty', '空の状態で開始')}
+                                </option>
+                                {hasGuestMigrationData && (
+                                  <option value="guest" className="bg-[var(--bg-surface)] text-[var(--text-primary)]">
+                                    {lt('게스트 데이터 가져오기', 'Import guest data', 'ゲストデータを引き継ぐ')}
+                                  </option>
+                                )}
+                                {legacyStatus.hasLegacyPlaintextData && (
+                                  <option value="legacy_plaintext" className="bg-[var(--bg-surface)] text-[var(--text-primary)]">
+                                    {lt('기존 로컬 일정 가져오기', 'Import legacy schedule', '既存予定を引き継ぐ')}
+                                  </option>
+                                )}
+                                {legacyStatus.hasLegacyEncryptedVault && (
+                                  <option value="legacy_vault" className="bg-[var(--bg-surface)] text-[var(--text-primary)]">
+                                    {lt('기존 암호화 볼트 마이그레이션', 'Migrate legacy vault', '既存ボールトを移行')}
+                                  </option>
+                                )}
+                              </select>
+                              {migrationMode === 'legacy_vault' && (
+                                <input
+                                  type="password"
+                                  inputMode="numeric"
+                                  maxLength={6}
+                                  value={legacyPin}
+                                  onChange={(e) => setLegacyPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                                  placeholder={lt('기존 볼트 PIN', 'Legacy vault PIN', '既存ボールトPIN')}
+                                  className="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] tabular-nums outline-none"
+                                />
+                              )}
                             </div>
-                          </div>
-                          <div className="grid grid-cols-2 gap-2">
-                            <input
-                              type="password"
-                              inputMode="numeric"
-                              maxLength={quickPinLength}
-                              value={quickPin}
-                              onChange={(e) =>
-                                setQuickPin(e.target.value.replace(/\D/g, '').slice(0, quickPinLength))
-                              }
-                              placeholder={lt(`${quickPinLength}자리 PIN`, `${quickPinLength}-digit PIN`, `${quickPinLength}桁PIN`)}
-                              className="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] tracking-[0.25em] tabular-nums outline-none"
-                            />
-                            <input
-                              type="password"
-                              inputMode="numeric"
-                              maxLength={quickPinLength}
-                              value={quickPinConfirm}
-                              onChange={(e) =>
-                                setQuickPinConfirm(e.target.value.replace(/\D/g, '').slice(0, quickPinLength))
-                              }
-                              placeholder={lt('PIN 확인', 'Confirm PIN', 'PIN確認')}
-                              className="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] tracking-[0.25em] tabular-nums outline-none"
-                            />
-                          </div>
+                          )}
                         </div>
                       )}
                     </div>
-
-                    {/* Recovery key toggle */}
-                    <label className="flex items-center justify-between gap-2 px-1 cursor-pointer">
-                      <span className="text-[11px] text-[var(--text-secondary)]">
-                        {lt(
-                          '일회용 복구 키 생성 (암호 분실 대비)',
-                          'Generate one-time recovery key',
-                          '使い切りリカバリーキーを生成'
-                        )}
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={generateRecovery}
-                        onChange={(e) => setGenerateRecovery(e.target.checked)}
-                        className="accent-[var(--text-primary)] w-3.5 h-3.5 cursor-pointer"
-                      />
-                    </label>
-
-                    {/* Optional migration selector */}
-                    {hasAnyMigrationOption && (
-                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5 space-y-2">
-                        <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
-                          {lt('초기 워크스페이스 데이터', 'Initial workspace data', '初期ワークスペースデータ')}
-                        </span>
-                        <select
-                          value={migrationMode}
-                          onChange={(e) => {
-                            setMigrationMode(e.target.value as AccountMigrationMode);
-                            setLegacyPin('');
-                          }}
-                          className="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] outline-none"
-                        >
-                          <option value="none" className="bg-[var(--bg-surface)] text-[var(--text-primary)]">
-                            {lt('깨끗한 빈 상태로 시작 (권장)', 'Start completely empty (recommended)', '空の状態で開始（推奨）')}
-                          </option>
-                          {hasGuestMigrationData && (
-                            <option value="guest" className="bg-[var(--bg-surface)] text-[var(--text-primary)]">
-                              {lt('게스트 모드 편집 데이터 가져오기', 'Import guest session data', 'ゲストセッションのデータを引き継ぐ')}
-                            </option>
-                          )}
-                          {legacyStatus.hasLegacyPlaintextData && (
-                            <option value="legacy_plaintext" className="bg-[var(--bg-surface)] text-[var(--text-primary)]">
-                              {lt('기존 로컬 일정 데이터 가져오기', 'Import legacy local schedule', '既存のローカル予定を引き継ぐ')}
-                            </option>
-                          )}
-                          {legacyStatus.hasLegacyEncryptedVault && (
-                            <option value="legacy_vault" className="bg-[var(--bg-surface)] text-[var(--text-primary)]">
-                              {lt('기존 암호화 볼트 마이그레이션', 'Migrate legacy encrypted vault', '既存の暗号化ボールトを移行')}
-                            </option>
-                          )}
-                        </select>
-                        {migrationMode === 'legacy_vault' && (
-                          <input
-                            type="password"
-                            inputMode="numeric"
-                            maxLength={6}
-                            value={legacyPin}
-                            onChange={(e) => setLegacyPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                            placeholder={lt('기존 볼트 PIN 입력', 'Enter legacy vault PIN', '既存ボールトのPINを入力')}
-                            className="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] tabular-nums outline-none"
-                          />
-                        )}
-                      </div>
-                    )}
-
-                    <p className="text-[11px] text-[var(--text-muted)] leading-snug">
-                      {migrationMode === 'none'
-                        ? lt(
-                            '새 로컬 계정은 샘플 데이터 없이 완전히 빈 상태로 시작됩니다.',
-                            'New local accounts start completely empty with no hardcoded sample events.',
-                            '新規ローカルアカウントはサンプルデータなしの空の状態で開始されます。'
-                          )
-                        : lt(
-                            '선택한 데이터가 AES-256-GCM 암호화되어 새 계정으로 저장됩니다.',
-                            'Selected data will be encrypted with AES-256-GCM into this account.',
-                            '選択したデータはAES-256-GCMで暗号化されて新アカウントに保存されます。'
-                          )}
-                    </p>
 
                     {statusMessage && (
                       <p className="text-[11px] text-amber-400 leading-snug">{statusMessage}</p>
@@ -1459,8 +1533,8 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                   </div>
                 )}
 
-                {/* Guest Mode divider & CTA */}
-                <div className="space-y-2 pt-0.5">
+                {/* Guest Mode divider & CTA (shown when form or sign-in is open) */}
+                <div className={`${showCompactMobileEntry ? 'hidden lg:block' : 'block'} space-y-2 pt-0.5`}>
                   <div className="relative flex items-center" aria-hidden="true">
                     <div className="flex-1 border-t border-[var(--border-subtle)]" />
                     <span className="px-3 text-[11px] font-medium text-[var(--text-muted)] whitespace-nowrap">
@@ -1475,39 +1549,19 @@ export const VaultIntroGate: React.FC<VaultIntroGateProps> = ({
                     onClick={handleGuestClick}
                     className="w-full h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    {lt(
-                      '게스트 모드로 샘플 체험하기',
-                      'Try Guest Mode (with Sample Data)',
-                      'ゲストモードでサンプルを体験'
-                    )}
+                    {lt('게스트 모드로 체험', 'Try Guest Mode', 'ゲストモードで体験')}
                   </button>
-                  <p className="text-[11px] text-[var(--text-muted)] text-center leading-snug">
-                    {lt(
-                      '게스트 데이터는 현재 탭에만 임시 보관되며 로컬 계정과 완전히 분리됩니다.',
-                      'Guest data stays isolated in this tab and is never mixed with local accounts.',
-                      'ゲストデータはこのタブのみに一時保存され、ローカルアカウントとは完全に分離されます。'
-                    )}
-                  </p>
                 </div>
-
-                {isBiometricHardwareAvailable && viewMode === 'create' && (
-                  <p className="text-[11px] text-[var(--text-muted)] text-center">
-                    {lt(
-                      '계정 생성 후 상단 보안 메뉴에서 생체 인증을 연결할 수 있습니다.',
-                      'You can enable biometrics in the security menu after signing in.',
-                      '作成後、上部セキュリティメニューから生体認証を連携できます。'
-                    )}
-                  </p>
-                )}
               </>
             )}
           </div>
         </div>
-      </section>
+        </section>
+      </div>
 
       {/* 4. Footer colophon & directory */}
-      <footer className="min-w-0 order-5 lg:order-none lg:col-start-1 lg:row-start-3 px-5 sm:px-10 lg:px-14 xl:px-20 pb-8 pt-2 lg:pb-8 lg:pt-2 text-xs text-[var(--text-muted)]">
-        <div className="pt-5 sm:pt-4 border-t border-[var(--border-subtle)] space-y-4 sm:space-y-3">
+      <footer className="min-w-0 lg:col-start-1 lg:row-start-3 px-5 sm:px-10 lg:px-14 xl:px-20 pb-5 pt-2 lg:pb-8 lg:pt-2 text-xs text-[var(--text-muted)] shrink-0">
+        <div className="pt-3.5 sm:pt-4 border-t border-[var(--border-subtle)] space-y-2.5 sm:space-y-3">
           <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-y-1 sm:gap-x-2 text-xs leading-relaxed">
             <span className="text-[var(--text-secondary)] font-medium sm:font-normal">
               {CREATOR_ENTITY.fullTitle}
