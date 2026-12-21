@@ -99,7 +99,7 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
   const weekdays = useMemo(() => {
     const list = t('calendar.daysOfWeekShort', { returnObjects: true });
     return Array.isArray(list) ? (list as string[]) : WEEKDAYS;
-  }, [t]);
+  }, [t, lang]);
 
   const [hoveredTarget, setHoveredTarget] = useState<{
     event: CalendarEventItem;

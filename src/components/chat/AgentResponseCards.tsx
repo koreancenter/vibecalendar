@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
-  Sparkles,
+  CalendarDays,
+  CornerDownRight,
   Store,
   MapPin,
   Users,
@@ -90,7 +91,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
         <div className="bg-[var(--bg-elevated)] border border-indigo-500/25 rounded-xl p-3 space-y-2.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-indigo-300">
-              <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+              <CalendarDays className="w-3.5 h-3.5 text-indigo-400" />
               <span>{lt('스케줄 브리핑', 'Schedule Briefing', 'スケジュール概要')}</span>
             </div>
             <span className="text-[10px] text-neutral-400 font-mono tabular-nums">
@@ -624,7 +625,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
           {resp.conflictWarning.suggestedSlots && resp.conflictWarning.suggestedSlots.length > 0 && (
             <div className="space-y-1.5 pt-1.5 border-t border-amber-500/20">
               <span className="text-[10px] font-medium text-neutral-300 flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-amber-400" />
+                <Clock className="w-3 h-3 text-amber-400" />
                 <span>
                   {resp.conflictWarning.targetEventTitle &&
                   (resp.createdEvents?.length || 0) > 1
@@ -723,7 +724,7 @@ export const AgentResponseCards: React.FC<AgentResponseCardsProps> = ({
               onClick={() => onSendMessage(sug)}
               className="px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-indigo-500/40 text-[11px] text-neutral-300 hover:text-white transition-colors cursor-pointer flex items-center gap-1"
             >
-              <Sparkles className="w-2.5 h-2.5 text-indigo-400 shrink-0" />
+              <CornerDownRight className="w-2.5 h-2.5 text-indigo-400 shrink-0" />
               <span>{sug}</span>
             </button>
           ))}

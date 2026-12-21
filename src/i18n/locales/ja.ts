@@ -18,6 +18,7 @@ export const ja = {
     undo: '元に戻す',
     loading: '読み込み中...',
     all: 'すべて',
+    completed: '完了',
     unassigned: '未指定',
     externalSync: '外部同期',
     notifications: '通知設定',

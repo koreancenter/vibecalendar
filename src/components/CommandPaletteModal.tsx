@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   Calendar,
+  CalendarClock,
   CornerDownLeft,
   Database,
   Download,
@@ -16,7 +17,6 @@ import {
   Redo2,
   RefreshCw,
   Search,
-  Sparkles,
   Undo2,
   Upload,
   Users,
@@ -370,7 +370,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                 '開催日を基準に事前準備マイルストーンとチェックリストを一括生成'
               ),
               keywords: 'd-day 역산 공정 설계 마일스톤 체크리스트 ai reverse milestone マイルストーン',
-              icon: <Sparkles className="w-3.5 h-3.5 text-neutral-300 shrink-0" />,
+              icon: <CalendarClock className="w-3.5 h-3.5 text-neutral-300 shrink-0" />,
               onExecute: () => {
                 onClose();
                 onTriggerReverseMilestones();

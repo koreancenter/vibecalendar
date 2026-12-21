@@ -18,6 +18,7 @@ export const en = {
     undo: 'Undo',
     loading: 'Loading...',
     all: 'All',
+    completed: 'Completed',
     unassigned: 'Unassigned',
     externalSync: 'External Sync',
     notifications: 'Notifications',

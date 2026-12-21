@@ -18,6 +18,7 @@ export const ko = {
     undo: '실행 취소',
     loading: '불러오는 중...',
     all: '전체',
+    completed: '완료',
     unassigned: '미지정',
     externalSync: '외부 동기화',
     notifications: '알림 설정',

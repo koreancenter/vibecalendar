@@ -1,15 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  CalendarClock,
   CheckCircle,
   Circle,
   Columns3,
+  Database,
   ListChecks,
   MapPin,
   Plus,
   Repeat,
   Search,
-  Sparkles,
   Table2,
   X,
 } from 'lucide-react';
@@ -581,7 +582,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                   onClick={handleTriggerReverseMilestones}
                   className="h-9 px-4 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 text-xs font-semibold inline-flex items-center gap-1.5 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  <CalendarClock className="w-3.5 h-3.5 shrink-0" />
                   <span>{lt('D-Day 역산 공정 설계', 'Reverse-Plan D-Day', 'D-Day逆算工程設計')}</span>
                 </button>
                 {onOpenCreateEvent && (
@@ -600,7 +601,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
                     onClick={onLoadSampleData}
                     className="h-9 px-4 rounded-lg bg-white/[0.08] hover:bg-white/[0.13] border border-white/[0.09] text-xs font-medium text-neutral-200 hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-neutral-300 shrink-0" />
+                    <Database className="w-3.5 h-3.5 text-neutral-300 shrink-0" />
                     <span>{lt('샘플 데이터 불러오기', 'Load Sample Data', 'サンプルデータを読み込む')}</span>
                   </button>
                 )}

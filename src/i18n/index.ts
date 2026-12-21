@@ -170,7 +170,11 @@ const syncDocumentMetadata = (lng?: string) => {
 const initialLanguage = resolveEffectiveLanguage(currentLocaleMode);
 
 void i18n.use(initReactI18next).init({
-  resources,
+  resources: {
+    ko: { translation: ko },
+    en: { translation: en },
+    ja: { translation: ja },
+  },
   lng: initialLanguage,
   supportedLngs: ['ko', 'en', 'ja'],
   load: 'languageOnly',
@@ -179,8 +183,8 @@ void i18n.use(initReactI18next).init({
     ja: ['ja', 'en'],
     default: ['ko'],
   },
-  defaultNS: 'common',
-  ns: ['common', 'calendar', 'vault', 'agent'],
+  defaultNS: 'translation',
+  ns: ['translation'],
   interpolation: {
     escapeValue: false,
   },

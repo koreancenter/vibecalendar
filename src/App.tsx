@@ -24,53 +24,22 @@ import type { LegalDrawerTab } from './components/vault/LegalAndColophonDrawer';
 import { WorkspaceSettingsPopover } from './components/WorkspaceSettingsPopover';
 import { useMobileDrawerGesture } from './hooks/useMobileDrawerGesture';
 
+import {
+  AppModalHost,
+  type ActiveCollabRoomState,
+  type ActiveYjsWorkspaceState,
+  type ApiSettingsModalState,
+  type DeleteModalState,
+  type LegalDrawerState,
+} from './components/AppModalHost';
+import { useGlobalKeyboardShortcuts } from './hooks/useGlobalKeyboardShortcuts';
+
 // 온디맨드 비동기 청크 분할 (Code Splitting): 초기 진입 번들 경량화
 const OperationsRunsheetView = React.lazy(() =>
   import('./components/OperationsRunsheetView').then((m) => ({ default: m.OperationsRunsheetView }))
 );
-const EventDetailModal = React.lazy(() =>
-  import('./components/EventDetailModal').then((m) => ({ default: m.EventDetailModal }))
-);
-const EventComposerModal = React.lazy(() =>
-  import('./components/EventComposerModal').then((m) => ({ default: m.EventComposerModal }))
-);
-const CommandPaletteModal = React.lazy(() =>
-  import('./components/CommandPaletteModal').then((m) => ({ default: m.CommandPaletteModal }))
-);
-const DeleteConfirmationModal = React.lazy(() =>
-  import('./components/DeleteConfirmationModal').then((m) => ({ default: m.DeleteConfirmationModal }))
-);
-const ProjectModal = React.lazy(() =>
-  import('./components/ProjectModal').then((m) => ({ default: m.ProjectModal }))
-);
-const ProjectManagementModal = React.lazy(() =>
-  import('./components/ProjectManagementModal').then((m) => ({ default: m.ProjectManagementModal }))
-);
-const SharePassModal = React.lazy(() =>
-  import('./components/SharePassModal').then((m) => ({ default: m.SharePassModal }))
-);
 const SharedPassStandaloneView = React.lazy(() =>
   import('./components/SharedPassStandaloneView').then((m) => ({ default: m.SharedPassStandaloneView }))
-);
-const LegalAndColophonDrawer = React.lazy(() =>
-  import('./components/vault/LegalAndColophonDrawer').then((m) => ({ default: m.LegalAndColophonDrawer }))
-);
-const ApiSettingsModal = React.lazy(() =>
-  import('./components/ApiSettingsModal').then((m) => ({ default: m.ApiSettingsModal }))
-);
-const ExternalSyncHubModal = React.lazy(() =>
-  import('./components/sync/ExternalSyncHubModal').then((m) => ({ default: m.ExternalSyncHubModal }))
-);
-const OutboundSyncConfirmModal = React.lazy(() =>
-  import('./components/sync/OutboundSyncConfirmModal').then((m) => ({ default: m.OutboundSyncConfirmModal }))
-);
-const NotificationSettingsModal = React.lazy(() =>
-  import('./components/notifications/NotificationSettingsModal').then((m) => ({
-    default: m.NotificationSettingsModal,
-  }))
-);
-const CollabHubModal = React.lazy(() =>
-  import('./components/collab/CollabHubModal').then((m) => ({ default: m.CollabHubModal }))
 );
 const LiveCollabRoomView = React.lazy(() =>
   import('./components/collab/LiveCollabRoomView').then((m) => ({ default: m.LiveCollabRoomView }))
@@ -139,8 +108,6 @@ import {
   ParsedE2eeSharePassInvite,
 } from './utils/yjsE2eeCrypto';
 import {
-  buildProjectSharePayload,
-  buildSingleEventSharePayload,
   decodeSharePayload,
   extractShareTokenFromLocation,
   SharedPassPayload,
@@ -1684,19 +1651,8 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
   const [isExternalSyncHubOpen, setIsExternalSyncHubOpen] = useState(false);
   const [isNotificationSettingsOpen, setIsNotificationSettingsOpen] = useState(false);
   const [isCollabHubOpen, setIsCollabHubOpen] = useState(false);
-  const [activeCollabRoom, setActiveCollabRoom] = useState<{
-    roomId: string;
-    roomKeyBase64Url?: string;
-    hostSecret?: string;
-    linkedEventId?: string;
-    linkedProjectId?: string;
-  } | null>(null);
-  const [activeYjsWorkspace, setActiveYjsWorkspace] = useState<{
-    docId: string;
-    masterKeyB64u?: string;
-    linkedEventId?: string;
-    linkedProjectId?: string;
-  } | null>(null);
+  const [activeCollabRoom, setActiveCollabRoom] = useState<ActiveCollabRoomState | null>(null);
+  const [activeYjsWorkspace, setActiveYjsWorkspace] = useState<ActiveYjsWorkspaceState | null>(null);
   const [historyOpenTick, setHistoryOpenTick] = useState(0);
   const [externalPromptRequest, setExternalPromptRequest] = useState<{
     id: number;
@@ -1705,18 +1661,12 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
   } | null>(null);
   const paletteIcsInputRef = useRef<HTMLInputElement>(null);
 
-  const [legalDrawer, setLegalDrawer] = useState<{
-    isOpen: boolean;
-    tab: LegalDrawerTab;
-  }>({
+  const [legalDrawer, setLegalDrawer] = useState<LegalDrawerState>({
     isOpen: false,
     tab: 'disclaimer',
   });
 
-  const [apiSettingsModal, setApiSettingsModal] = useState<{
-    isOpen: boolean;
-    alertMessage: string | null;
-  }>({
+  const [apiSettingsModal, setApiSettingsModal] = useState<ApiSettingsModalState>({
     isOpen: false,
     alertMessage: null,
   });
@@ -2349,16 +2299,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
     [lt, projects, selectedDate, selectedProjectId, selectedProjectIds]
   );
 
-  const [deleteModalState, setDeleteModalState] = useState<{
-    isOpen: boolean;
-    title: string;
-    itemName: string;
-    itemType: '일정' | '프로젝트';
-    isRecurringSeries?: boolean;
-    occurrenceDateLabel?: string;
-    onConfirmSingleOccurrence?: () => void;
-    onConfirm: () => void;
-  }>({
+  const [deleteModalState, setDeleteModalState] = useState<DeleteModalState>({
     isOpen: false,
     title: '',
     itemName: '',
@@ -2441,144 +2382,40 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
     [lang, lt, showToast]
   );
 
-  // 글로벌 단축키: Cmd/Ctrl+K (통합 검색·명령 팔레트), Cmd/Ctrl+Z / Cmd/Ctrl+Shift+Z (수정 히스토리), Cmd/Ctrl+L (볼트 잠금), /, N, C, T, M, W, D, O, H
-  useEffect(() => {
-    const isEditableElement = (el: EventTarget | null): boolean => {
-      if (!(el instanceof HTMLElement)) return false;
-      const tag = el.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
-      if (el.isContentEditable || el.closest('[contenteditable="true"]')) return true;
-      return false;
-    };
+  const hasBlockingOverlay =
+    Boolean(composerSeed) ||
+    isCommandPaletteOpen ||
+    isExternalSyncHubOpen ||
+    isNotificationSettingsOpen ||
+    isCollabHubOpen ||
+    Boolean(activeCollabRoom) ||
+    Boolean(activeYjsWorkspace) ||
+    Boolean(externalSync.pendingOutboundPlan) ||
+    Boolean(selectedEvent && viewMode !== 'agenda' && viewMode !== 'ops') ||
+    isProjectModalOpen ||
+    isProjectManagementOpen ||
+    Boolean(shareTarget) ||
+    Boolean(previewSharedPayload) ||
+    legalDrawer.isOpen ||
+    apiSettingsModal.isOpen ||
+    deleteModalState.isOpen;
 
-    const handleShortcut = (e: KeyboardEvent) => {
-      const lowerKey = e.key.toLowerCase();
-
-      if ((e.metaKey || e.ctrlKey) && lowerKey === 'k') {
-        e.preventDefault();
-        setIsCommandPaletteOpen((prev) => !prev);
-        return;
-      }
-
-      if ((e.metaKey || e.ctrlKey) && lowerKey === 'l') {
-        e.preventDefault();
-        if (isVaultEncrypted) {
-          onLockNow();
-        } else {
-          onReturnToIntroGate();
-        }
-        return;
-      }
-
-      if (
-        (e.metaKey || e.ctrlKey) &&
-        !e.altKey &&
-        !e.isComposing &&
-        !isEditableElement(e.target) &&
-        !isEditableElement(document.activeElement)
-      ) {
-        if (lowerKey === 'z') {
-          e.preventDefault();
-          if (e.shiftKey) {
-            eventHistory.redoStep();
-          } else {
-            eventHistory.undoStep();
-          }
-          return;
-        }
-        if (!e.shiftKey && lowerKey === 'y') {
-          e.preventDefault();
-          eventHistory.redoStep();
-          return;
-        }
-      }
-
-      if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
-      if (isEditableElement(e.target) || isEditableElement(document.activeElement)) return;
-
-      const hasBlockingOverlay =
-        Boolean(composerSeed) ||
-        isCommandPaletteOpen ||
-        isExternalSyncHubOpen ||
-        isNotificationSettingsOpen ||
-        isCollabHubOpen ||
-        Boolean(activeCollabRoom) ||
-        Boolean(activeYjsWorkspace) ||
-        Boolean(externalSync.pendingOutboundPlan) ||
-        Boolean(selectedEvent && viewMode !== 'agenda' && viewMode !== 'ops') ||
-        isProjectModalOpen ||
-        isProjectManagementOpen ||
-        Boolean(shareTarget) ||
-        Boolean(previewSharedPayload) ||
-        legalDrawer.isOpen ||
-        apiSettingsModal.isOpen ||
-        deleteModalState.isOpen;
-
-      if (hasBlockingOverlay) return;
-
-      if (e.key === '/') {
-        e.preventDefault();
-        setIsCommandPaletteOpen(true);
-      } else if (lowerKey === 'n' || lowerKey === 'c') {
-        e.preventDefault();
-        handleOpenCreateEvent();
-      } else if (lowerKey === 't') {
-        e.preventDefault();
-        handleToday();
-      } else if (lowerKey === 'm') {
-        e.preventDefault();
-        setViewMode('month');
-      } else if (lowerKey === 'w') {
-        e.preventDefault();
-        setViewMode('week');
-      } else if (lowerKey === 'd') {
-        e.preventDefault();
-        setViewMode('agenda');
-      } else if (lowerKey === 'o') {
-        e.preventDefault();
-        setViewMode('ops');
-      } else if (lowerKey === 'h') {
-        e.preventDefault();
-        setHistoryOpenTick(Date.now());
-      } else if (lowerKey === 's') {
-        e.preventDefault();
-        setIsExternalSyncHubOpen(true);
-      } else if (lowerKey === 'b') {
-        e.preventDefault();
-        setIsNotificationSettingsOpen(true);
-      } else if (lowerKey === 'r') {
-        e.preventDefault();
-        setIsCollabHubOpen(true);
-      }
-    };
-
-    window.addEventListener('keydown', handleShortcut);
-    return () => window.removeEventListener('keydown', handleShortcut);
-  }, [
-    activeCollabRoom,
-    activeYjsWorkspace,
-    apiSettingsModal.isOpen,
-    composerSeed,
-    deleteModalState.isOpen,
-    eventHistory,
-    externalSync.pendingOutboundPlan,
-    handleOpenCreateEvent,
-    handleToday,
-    isCollabHubOpen,
-    isCommandPaletteOpen,
-    isExternalSyncHubOpen,
-    isNotificationSettingsOpen,
-    isProjectManagementOpen,
-    isProjectModalOpen,
+  useGlobalKeyboardShortcuts({
     isVaultEncrypted,
-    legalDrawer.isOpen,
     onLockNow,
     onReturnToIntroGate,
-    previewSharedPayload,
-    selectedEvent,
-    shareTarget,
-    viewMode,
-  ]);
+    onUndo: eventHistory.undoStep,
+    onRedo: eventHistory.redoStep,
+    hasBlockingOverlay,
+    setIsCommandPaletteOpen,
+    onOpenCreateEvent: handleOpenCreateEvent,
+    onToday: handleToday,
+    setViewMode,
+    setHistoryOpenTick,
+    setIsExternalSyncHubOpen,
+    setIsNotificationSettingsOpen,
+    setIsCollabHubOpen,
+  });
 
   return (
     <CalendarEventViewModelsProvider value={workspaceViewModels}>
@@ -3133,528 +2970,95 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
       </nav>
 
       {/* 온디맨드 로딩 모달 클러스터: 필요 시에만 비동기 로드 */}
-      <React.Suspense fallback={null}>
-        {/* 3. 삭제 확인 모달 (일정 & 프로젝트 공용) */}
-        <DeleteConfirmationModal
-        isOpen={deleteModalState.isOpen}
-        title={deleteModalState.title}
-        itemName={deleteModalState.itemName}
-        itemType={deleteModalState.itemType}
-        isRecurringSeries={deleteModalState.isRecurringSeries}
-        occurrenceDateLabel={deleteModalState.occurrenceDateLabel}
-        onConfirmSingleOccurrence={deleteModalState.onConfirmSingleOccurrence}
-        onConfirm={deleteModalState.onConfirm}
-        onClose={() => setDeleteModalState((prev) => ({ ...prev, isOpen: false }))}
-      />
-
-      {/* 4. 일정 상세 모달 (데스크톱은 월·주 뷰 / 모바일 < lg는 일간 뷰에서도 바텀 시트로 노출) */}
-      {(viewMode === 'month' || viewMode === 'week' || viewMode === 'agenda') && (
-        <div className={viewMode === 'agenda' ? 'lg:hidden' : undefined}>
-          <EventDetailModal
-            event={selectedEvent}
-            viewerTimeZone={tzPrefs.viewerTimeZone}
-            projects={projects}
-            onUpdateProject={handleUpdateEventProject}
-            onUpdateTimeZone={handleUpdateEventTimeZone}
-            onUpdateLocation={handleUpdateEventLocation}
-            onUpdateEventFields={handleUpdateEventFields}
-            onAddChecklistItem={handleAddChecklistItem}
-            onUpdateChecklistItemText={handleUpdateChecklistItemText}
-            onDeleteChecklistItem={handleDeleteChecklistItem}
-            hasConflict={selectedEventHasConflict}
-            onClose={() => setSelectedEvent(null)}
-            onDelete={(id) => {
-              setSelectedEvent(null);
-              requestDeleteEvent(id);
-            }}
-            onToggleComplete={handleToggleComplete}
-            onToggleChecklistItem={handleToggleChecklistItem}
-            onShare={(ev) => {
-              setSelectedEvent(null);
-              setShareTarget({ kind: 'event', event: ev });
-            }}
-          />
-        </div>
-      )}
-
-      {/* 4-2. 수동 새 일정 빠른 등록 모달 */}
-      {composerSeed && (
-        <EventComposerModal
-          isOpen={Boolean(composerSeed)}
-          seed={composerSeed}
-          viewerTimeZone={tzPrefs.viewerTimeZone}
-          existingEvents={events}
-          projects={projects}
-          onClose={() => setComposerSeed(null)}
-          onSubmit={(draft) => {
-            handleCreateManualEvent(draft);
-            setComposerSeed(null);
-          }}
-        />
-      )}
-
-      {/* 4-3. 통합 검색 및 빠른 명령 팔레트 (Cmd/Ctrl + K) */}
-      <CommandPaletteModal
-        isOpen={isCommandPaletteOpen}
-        events={events}
-        projects={projects}
-        selectedProjectId={selectedProjectId}
+      <AppModalHost
+        lt={lt}
+        showToast={showToast}
         viewMode={viewMode}
-        isSidebarOpen={isSidebarOpen}
-        isVaultEncrypted={isVaultEncrypted}
-        onClose={() => setIsCommandPaletteOpen(false)}
-        onSelectEvent={(ev) => {
-          jumpToDate(ev.date);
-          handleSelectCalendarEvent(ev);
-        }}
-        onSelectProject={handleSelectSingleProjectWithJump}
-        onOpenCreateEvent={(prefillTitle) => {
-          handleOpenCreateEvent(prefillTitle ? { title: prefillTitle } : undefined);
-        }}
-        onOpenCreateProject={() => {
-          setEditingProject(null);
-          setIsProjectModalOpen(true);
-        }}
-        onChangeViewMode={setViewMode}
-        onToday={handleToday}
-        onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
-        onLockVault={() => {
-          if (isVaultEncrypted) {
-            onLockNow();
-          } else {
-            onReturnToIntroGate();
-          }
-        }}
-        onTriggerReverseMilestones={() => handleRequestReverseMilestones()}
-        onTriggerImportIcs={() => paletteIcsInputRef.current?.click()}
-        onExportWorkspaceJson={handleExportWorkspaceJson}
-        onAutoRebalance={() => {
-          handleAutoRebalanceSchedule(viewMode === 'agenda' ? selectedDate : undefined);
-        }}
-        hasDualTimeZone={Boolean(tzPrefs.secondaryTimeZone)}
-        onToggleDualTimeZone={() => {
-          if (tzPrefs.secondaryTimeZone) {
-            tzPrefs.setSecondaryTimeZone(null);
-            showToast(
-              lt(
-                '보조 시간대 표시가 해제되었습니다.',
-                'Secondary time zone cleared.',
-                '補助時間帯表示を解除しました。'
-              )
-            );
-          } else {
-            const fallbackSecondary =
-              tzPrefs.viewerTimeZone === 'UTC' ? 'Asia/Seoul' : 'UTC';
-            tzPrefs.setSecondaryTimeZone(fallbackSecondary);
-            showToast(
-              lt(
-                `글로벌 보조 시간대(${fallbackSecondary === 'UTC' ? 'UTC' : 'KST'}) 듀얼 축이 활성화되었습니다.`,
-                `Dual time zone axis (${fallbackSecondary === 'UTC' ? 'UTC' : 'KST'}) enabled.`,
-                `デュアル時間帯軸（${fallbackSecondary === 'UTC' ? 'UTC' : 'KST'}）を有効にしました。`
-              )
-            );
-          }
-        }}
-        reminderLeadMinutes={reminderLeadMinutes}
-        onChangeReminderLeadMinutes={(lead) => {
-          void setReminderLeadMinutes(lead);
-          showToast(
-            lead === 0
-              ? lt(
-                  '임박 일정 로컬 알림이 해제되었습니다.',
-                  'Local event reminders turned off.',
-                  '予定ローカル通知をオフにしました。'
-                )
-              : lt(
-                  `일정 시작 ${lead}분 전 로컬 알림이 활성화되었습니다.`,
-                  `Local reminder set for ${lead}m before events.`,
-                  `予定開始 ${lead}分前のローカル通知を有効にしました。`
-                )
-          );
-        }}
-        notificationSummaryLabel={reminders.summaryLabel}
-        onOpenNotificationSettings={() => setIsNotificationSettingsOpen(true)}
-        canInstallPwa={!pwaInstall.isInstalled && pwaInstall.isInstallable}
-        onInstallPwa={() => {
-          void pwaInstall.install().then((accepted) => {
-            if (accepted) {
-              showToast(
-                lt(
-                  '오프라인 현장 앱 설치가 완료되었습니다.',
-                  'Offline field app installed.',
-                  'オフラインアプリのインストールが完了しました。'
-                )
-              );
-            }
-          });
-        }}
-        onOpenHistoryPopover={() => setHistoryOpenTick(Date.now())}
-        onOpenExternalSync={() => setIsExternalSyncHubOpen(true)}
-        onSyncAllExternal={() => {
-          void externalSync.syncAccounts();
-        }}
-        syncedAccountCount={externalSync.stats.accountCount}
-        onOpenCollabHub={() => setIsCollabHubOpen(true)}
-        collabRoomCount={collab.savedRooms.length}
-      />
-
-      {/* 5. 프로젝트 등록/수정 모달 */}
-      <ProjectModal
-        isOpen={isProjectModalOpen}
-        onClose={() => {
-          setIsProjectModalOpen(false);
-          setEditingProject(null);
-        }}
-        initialProject={editingProject}
-        onSubmit={(data) => {
-          if (editingProject) {
-            updateProject(editingProject.id, data);
-          } else {
-            const created = createProject(data);
-            setSelectedProjectId(created.id);
-            if (created.startDate) {
-              jumpToDate(created.startDate);
-            }
-          }
-        }}
-      />
-
-      {/* 6. 프로젝트 관리 모달 */}
-      <ProjectManagementModal
-        isOpen={isProjectManagementOpen}
-        onClose={() => setIsProjectManagementOpen(false)}
-        projects={projects}
-        events={events}
-        selectedProjectId={selectedProjectId}
-        selectedProjectIds={selectedProjectIds}
-        onSelectProject={handleSelectSingleProjectWithJump}
-        onToggleCompareProject={toggleProjectInComparison}
-        onOpenCreateModal={() => {
-          setEditingProject(null);
-          setIsProjectModalOpen(true);
-        }}
-        onEditProject={(proj) => {
-          setEditingProject(proj);
-          setIsProjectModalOpen(true);
-        }}
-        onRequestDeleteProject={requestDeleteProject}
-        onUpdateProject={updateProject}
-        onShareProject={(proj) => setShareTarget({ kind: 'project', project: proj })}
-      />
-
-      {/* 6-2. 일정·프로젝트 브리핑 패스 공유 모달 (정적 스냅샷 + 실시간 Yjs E2EE 공동편집) */}
-      <SharePassModal
-        target={shareTarget}
-        events={events}
-        projects={projects}
-        viewerTimeZone={tzPrefs.viewerTimeZone}
-        onClose={() => setShareTarget(null)}
-        onPreviewStandalone={(payload) => setPreviewSharedPayload(payload)}
-        onLaunchE2eeSharePass={handleLaunchE2eeSharePass}
-        onLaunchLiveCollab={handleLaunchLiveCollabFromShareModal}
-        showToast={showToast}
-      />
-
-      {/* 6-3. 발신자용 수신자 전용 화면 미리보기 오버레이 */}
-      {previewSharedPayload && (
-        <div className="fixed inset-0 z-[60] overflow-y-auto">
-          <SharedPassStandaloneView
-            payload={previewSharedPayload}
-            isPreviewMode={true}
-            onImportToWorkspace={(pl, slotIdx) => {
-              setPreviewSharedPayload(null);
-              handleImportSharedPassPayload(pl, slotIdx);
-            }}
-            onExit={() => setPreviewSharedPayload(null)}
-          />
-        </div>
-      )}
-
-      {/* 6-4. 법적 고지 · 개인정보처리방침 · 제작 노트 슬라이드오버 */}
-      <LegalAndColophonDrawer
-        isOpen={legalDrawer.isOpen}
-        initialTab={legalDrawer.tab}
-        onClose={() => setLegalDrawer((prev) => ({ ...prev, isOpen: false }))}
-        onCopySuccess={showToast}
-      />
-
-      {/* 6-5. Cloud API 설정 모달 (저장된 키 401 만료·권한 오류 시 자동 오픈) */}
-      <ApiSettingsModal
-        isOpen={apiSettingsModal.isOpen}
-        alertMessage={apiSettingsModal.alertMessage}
-        onClose={() => setApiSettingsModal({ isOpen: false, alertMessage: null })}
-        showToast={showToast}
-      />
-
-      {/* 6-6. 외부 캘린더 & CalDAV 통합 동기화 허브 모달 */}
-      <ExternalSyncHubModal
-        isOpen={isExternalSyncHubOpen}
-        onClose={() => setIsExternalSyncHubOpen(false)}
-        isVaultEncrypted={isVaultEncrypted}
-        projects={projects}
-        syncState={externalSync.syncState}
-        googleConfigured={externalSync.stats.googleConfigured}
-        hasGoogleSessionToken={externalSync.stats.hasGoogleSessionToken}
-        microsoftStatus={externalSync.microsoftStatus}
-        isSyncing={externalSync.isSyncing}
-        syncingAccountId={externalSync.syncingAccountId}
-        hasCalDavPasswordInMemory={externalSync.hasCalDavPasswordInMemory}
-        onConnectGoogle={externalSync.connectGoogleAccount}
-        onConnectMicrosoft={externalSync.connectMicrosoftAccount}
-        onConnectCalDav={externalSync.connectCalDavAccount}
-        onDisconnectAccount={externalSync.disconnectAccount}
-        onUpdateCalendar={externalSync.updateSubscribedCalendar}
-        onSetSessionCalDavPassword={externalSync.setSessionCalDavPassword}
-        onSyncAll={() => externalSync.syncAccounts()}
-        onSyncAccount={(accId) => externalSync.syncAccounts(accId)}
-        onResolveConflict={externalSync.resolveSyncConflict}
-      />
-
-      {/* 6-7. 외부 클라우드 캘린더 원격 반영(생성·수정·삭제) 사전 승인 확인 모달 */}
-      <OutboundSyncConfirmModal
-        plan={externalSync.pendingOutboundPlan}
-        isExecuting={externalSync.isExecutingOutbound}
-        onConfirm={() => {
-          void externalSync.confirmAndExecuteOutboundPlan();
-        }}
-        onCancel={externalSync.cancelOutboundPlan}
-      />
-
-      {/* 6-8. 고급 알림 엔진 · 커스텀 리드타임 · 백그라운드 푸시 설정 모달 */}
-      <NotificationSettingsModal
-        isOpen={isNotificationSettingsOpen}
-        onClose={() => setIsNotificationSettingsOpen(false)}
-        isVaultEncrypted={isVaultEncrypted}
-        prefs={reminders.prefs}
-        notificationPermission={reminders.notificationPermission}
-        capabilities={reminders.capabilities}
-        upcomingAlerts={reminders.upcomingAlerts}
-        isWebPushSubscribed={reminders.isWebPushSubscribed}
-        isPushBusy={reminders.isPushBusy}
-        pendingOfflineSyncCount={reminders.pendingOfflineSyncCount}
-        onUpdatePrefs={reminders.updateNotificationPrefs}
-        onToggleDefaultLeadMinute={reminders.toggleDefaultLeadMinute}
-        onAddCustomDefaultLeadMinute={reminders.addCustomDefaultLeadMinute}
-        onRequestPermission={reminders.requestBrowserNotificationPermission}
-        onEnableWebPush={reminders.enableWebPushSubscription}
-        onDisableWebPush={reminders.disableWebPushSubscription}
-        onSendTestAlert={reminders.sendTestBackgroundNotification}
-        onSnoozeAlert={reminders.snoozeScheduledAlert}
-        onDismissAlert={reminders.dismissScheduledAlert}
-        onSelectScheduledEvent={(evId, evDate) => {
-          handleFocusEventFromNotification(evId, evDate);
-        }}
-        showToast={showToast}
-      />
-
-      {/* 6-9. 실시간 다자간 협업 룸 허브 (E2EE SharePass CRDT · Proposals · 공동 런시트) */}
-      <CollabHubModal
-        isOpen={isCollabHubOpen}
-        onClose={() => setIsCollabHubOpen(false)}
-        events={events}
-        projects={projects}
+        setViewMode={setViewMode}
         selectedDate={selectedDate}
+        events={events}
+        projects={projects}
         selectedProjectId={selectedProjectId}
-        profile={collab.profile}
-        onUpdateDisplayName={collab.updateDisplayName}
-        savedRooms={collab.savedRooms}
-        isCreatingRoom={collab.isCreatingRoom}
-        onOpenRoom={(rm) => {
-          const existing = collab.savedRooms.find((s) => s.roomId === rm.roomId);
-          const resolvedKind = rm.kind || existing?.kind || 'proposal';
-          collab.upsertSavedRoom({
-            roomId: rm.roomId,
-            kind: resolvedKind,
-            shareKind: existing?.shareKind,
-            localTitle:
-              existing?.localTitle ||
-              lt(
-                `협업 룸 (${rm.roomId.slice(-6)})`,
-                `Collab Room (${rm.roomId.slice(-6)})`,
-                `コラボルーム (${rm.roomId.slice(-6)})`
-              ),
-            isE2ee: Boolean(rm.roomKeyBase64Url || existing?.isE2ee),
-            roomKeyBase64Url: rm.roomKeyBase64Url || existing?.roomKeyBase64Url,
-            hostSecret: rm.hostSecret || existing?.hostSecret,
-            linkedEventId: rm.linkedEventId || existing?.linkedEventId,
-            linkedProjectId: rm.linkedProjectId || existing?.linkedProjectId,
-            autoSyncToVault: existing?.autoSyncToVault,
-            createdAt: existing?.createdAt || new Date().toISOString(),
-            lastOpenedAt: new Date().toISOString(),
-          });
-          setIsCollabHubOpen(false);
-          if (resolvedKind === 'sharepass-crdt') {
-            setActiveYjsWorkspace({
-              docId: rm.roomId,
-              masterKeyB64u: rm.roomKeyBase64Url || existing?.roomKeyBase64Url,
-              linkedEventId: rm.linkedEventId || existing?.linkedEventId,
-              linkedProjectId: rm.linkedProjectId || existing?.linkedProjectId,
-            });
-          } else {
-            setActiveCollabRoom(rm);
-          }
-        }}
-        onJoinRoomByInvite={(roomId, roomKeyBase64Url) => {
-          const existing = collab.savedRooms.find((s) => s.roomId === roomId);
-          const nowIso = new Date().toISOString();
-          collab.upsertSavedRoom({
-            roomId,
-            kind: existing?.kind || 'proposal',
-            localTitle:
-              existing?.localTitle ||
-              lt(
-                `참여 협업 룸 (${roomId.slice(-6)})`,
-                `Joined Collab Room (${roomId.slice(-6)})`,
-                `参加コラボルーム (${roomId.slice(-6)})`
-              ),
-            isE2ee: Boolean(roomKeyBase64Url || existing?.isE2ee),
-            roomKeyBase64Url: roomKeyBase64Url || existing?.roomKeyBase64Url,
-            hostSecret: existing?.hostSecret,
-            linkedEventId: existing?.linkedEventId,
-            linkedProjectId: existing?.linkedProjectId,
-            createdAt: existing?.createdAt || nowIso,
-            lastOpenedAt: nowIso,
-          });
-          setIsCollabHubOpen(false);
-          setActiveCollabRoom({
-            roomId,
-            roomKeyBase64Url: roomKeyBase64Url || existing?.roomKeyBase64Url,
-            hostSecret: existing?.hostSecret,
-            linkedEventId: existing?.linkedEventId,
-            linkedProjectId: existing?.linkedProjectId,
-          });
-        }}
-        onJoinSharePassByInvite={(docId, masterKeyB64u) => {
-          const existing = collab.savedRooms.find((s) => s.roomId === docId);
-          const nowIso = new Date().toISOString();
-          collab.upsertSavedRoom({
-            roomId: docId,
-            kind: 'sharepass-crdt',
-            shareKind: existing?.shareKind || 'event',
-            localTitle:
-              existing?.localTitle ||
-              lt(
-                `E2EE 공동편집 (${docId.slice(-6)})`,
-                `E2EE Co-Edit (${docId.slice(-6)})`,
-                `E2EE共同編集 (${docId.slice(-6)})`
-              ),
-            isE2ee: true,
-            roomKeyBase64Url: masterKeyB64u,
-            linkedEventId: existing?.linkedEventId,
-            linkedProjectId: existing?.linkedProjectId,
-            autoSyncToVault: existing?.autoSyncToVault ?? false,
-            createdAt: existing?.createdAt || nowIso,
-            lastOpenedAt: nowIso,
-          });
-          setIsCollabHubOpen(false);
-          setActiveYjsWorkspace({
-            docId,
-            masterKeyB64u,
-            linkedEventId: existing?.linkedEventId,
-            linkedProjectId: existing?.linkedProjectId,
-          });
-        }}
-        onCreateSharePassWorkspace={async ({ scope, event, project }) => {
-          if (scope === 'event' && event) {
-            const projName = event.projectId
-              ? projects.find((p) => p.id === event.projectId)?.name
-              : undefined;
-            const payload = buildSingleEventSharePayload({
-              event,
-              viewerTimeZone: tzPrefs.viewerTimeZone,
-              projectName: projName,
-              theme: 'obsidian',
-              includeMemo: true,
-              includeChecklist: true,
-            });
-            await handleLaunchE2eeSharePass(payload, { kind: 'event', event });
-            return;
-          }
-          if (scope === 'project' && project) {
-            const payload = buildProjectSharePayload({
-              project,
-              events,
-              viewerTimeZone: tzPrefs.viewerTimeZone,
-              theme: 'obsidian',
-              includeMemo: true,
-              includeCompleted: true,
-            });
-            await handleLaunchE2eeSharePass(payload, { kind: 'project', project });
-          }
-        }}
-        onRemoveSavedRoom={collab.removeSavedRoom}
-        onCreateProposalRoom={(params) =>
-          collab.createProposalRoom({
-            ...params,
-            existingEvents: events,
-            linkedEventId: params.seedEvent?.id,
-          })
-        }
-        onCreateRunsheetRoom={(params) => collab.createRunsheetRoom(params)}
-        showToast={showToast}
+        setSelectedProjectId={setSelectedProjectId}
+        selectedProjectIds={selectedProjectIds}
+        selectedEvent={selectedEvent}
+        setSelectedEvent={setSelectedEvent}
+        selectedEventHasConflict={selectedEventHasConflict}
+        isSidebarOpen={isSidebarOpen}
+        setIsSidebarOpen={setIsSidebarOpen}
+        isVaultEncrypted={isVaultEncrypted}
+        onLockNow={onLockNow}
+        onReturnToIntroGate={onReturnToIntroGate}
+        tzPrefs={tzPrefs}
+        pwaInstall={pwaInstall}
+        externalSync={externalSync}
+        reminders={reminders}
+        collab={collab}
+        reminderLeadMinutes={reminderLeadMinutes}
+        setReminderLeadMinutes={setReminderLeadMinutes}
+        deleteModalState={deleteModalState}
+        setDeleteModalState={setDeleteModalState}
+        requestDeleteEvent={requestDeleteEvent}
+        requestDeleteProject={requestDeleteProject}
+        composerSeed={composerSeed}
+        setComposerSeed={setComposerSeed}
+        handleCreateManualEvent={handleCreateManualEvent}
+        isCommandPaletteOpen={isCommandPaletteOpen}
+        setIsCommandPaletteOpen={setIsCommandPaletteOpen}
+        setHistoryOpenTick={setHistoryOpenTick}
+        paletteIcsInputRef={paletteIcsInputRef}
+        isProjectModalOpen={isProjectModalOpen}
+        setIsProjectModalOpen={setIsProjectModalOpen}
+        editingProject={editingProject}
+        setEditingProject={setEditingProject}
+        isProjectManagementOpen={isProjectManagementOpen}
+        setIsProjectManagementOpen={setIsProjectManagementOpen}
+        createProject={createProject}
+        updateProject={updateProject}
+        toggleProjectInComparison={toggleProjectInComparison}
+        shareTarget={shareTarget}
+        setShareTarget={setShareTarget}
+        previewSharedPayload={previewSharedPayload}
+        setPreviewSharedPayload={setPreviewSharedPayload}
+        legalDrawer={legalDrawer}
+        setLegalDrawer={setLegalDrawer}
+        apiSettingsModal={apiSettingsModal}
+        setApiSettingsModal={setApiSettingsModal}
+        isExternalSyncHubOpen={isExternalSyncHubOpen}
+        setIsExternalSyncHubOpen={setIsExternalSyncHubOpen}
+        isNotificationSettingsOpen={isNotificationSettingsOpen}
+        setIsNotificationSettingsOpen={setIsNotificationSettingsOpen}
+        isCollabHubOpen={isCollabHubOpen}
+        setIsCollabHubOpen={setIsCollabHubOpen}
+        activeCollabRoom={activeCollabRoom}
+        setActiveCollabRoom={setActiveCollabRoom}
+        activeYjsWorkspace={activeYjsWorkspace}
+        setActiveYjsWorkspace={setActiveYjsWorkspace}
+        jumpToDate={jumpToDate}
+        handleToday={handleToday}
+        handleOpenCreateEvent={handleOpenCreateEvent}
+        handleSelectCalendarEvent={handleSelectCalendarEvent}
+        handleSelectSingleProjectWithJump={handleSelectSingleProjectWithJump}
+        handleUpdateEventProject={handleUpdateEventProject}
+        handleUpdateEventTimeZone={handleUpdateEventTimeZone}
+        handleUpdateEventLocation={handleUpdateEventLocation}
+        handleUpdateEventFields={handleUpdateEventFields}
+        handleAddChecklistItem={handleAddChecklistItem}
+        handleUpdateChecklistItemText={handleUpdateChecklistItemText}
+        handleDeleteChecklistItem={handleDeleteChecklistItem}
+        handleToggleComplete={handleToggleComplete}
+        handleToggleChecklistItem={handleToggleChecklistItem}
+        handleRequestReverseMilestones={handleRequestReverseMilestones}
+        handleExportWorkspaceJson={handleExportWorkspaceJson}
+        handleAutoRebalanceSchedule={handleAutoRebalanceSchedule}
+        handleImportSharedPassPayload={handleImportSharedPassPayload}
+        handleLaunchE2eeSharePass={handleLaunchE2eeSharePass}
+        handleLaunchLiveCollabFromShareModal={handleLaunchLiveCollabFromShareModal}
+        handleFocusEventFromNotification={handleFocusEventFromNotification}
+        handleApplyProposalToWorkspace={handleApplyProposalToWorkspace}
+        handlePullRunsheetToWorkspace={handlePullRunsheetToWorkspace}
+        handleSyncYjsWorkspaceToLocalVault={handleSyncYjsWorkspaceToLocalVault}
       />
-
-      {/* 6-10. 실시간 라이브 협업 스튜디오 모달 (WebSocket + E2EE Proposals / Runsheet) */}
-      {activeCollabRoom && (
-        <LiveCollabRoomView
-          mode="modal"
-          roomId={activeCollabRoom.roomId}
-          roomKeyBase64Url={activeCollabRoom.roomKeyBase64Url}
-          hostSecret={activeCollabRoom.hostSecret}
-          linkedEventId={activeCollabRoom.linkedEventId}
-          linkedProjectId={activeCollabRoom.linkedProjectId}
-          linkedProjectEvents={
-            activeCollabRoom.linkedProjectId
-              ? events.filter((e) => e.projectId === activeCollabRoom.linkedProjectId)
-              : undefined
-          }
-          participantId={collab.profile.participantId}
-          displayName={collab.profile.displayName}
-          colorHex={collab.profile.colorHex}
-          viewerTimeZone={tzPrefs.viewerTimeZone}
-          onUpdateDisplayName={collab.updateDisplayName}
-          onClose={() => setActiveCollabRoom(null)}
-          onApplyProposalToWorkspace={handleApplyProposalToWorkspace}
-          onPullRunsheetToWorkspace={handlePullRunsheetToWorkspace}
-          showToast={showToast}
-        />
-      )}
-
-      {/* 6-11. 실시간 E2EE 공동편집 SharePass 워크스페이스 모달 (Yjs CRDT + AES-256-GCM) */}
-      {activeYjsWorkspace && (
-        <SharePassCollaborativeWorkspace
-          mode="modal"
-          docId={activeYjsWorkspace.docId}
-          masterKeyB64u={activeYjsWorkspace.masterKeyB64u}
-          linkedEventId={activeYjsWorkspace.linkedEventId}
-          linkedProjectId={activeYjsWorkspace.linkedProjectId}
-          autoSyncToVault={
-            collab.savedRooms.find((r) => r.roomId === activeYjsWorkspace.docId)
-              ?.autoSyncToVault ?? false
-          }
-          onToggleAutoSyncToVault={(enabled) => {
-            const existing = collab.savedRooms.find(
-              (r) => r.roomId === activeYjsWorkspace.docId
-            );
-            if (existing) {
-              collab.upsertSavedRoom({
-                ...existing,
-                autoSyncToVault: enabled,
-                lastOpenedAt: new Date().toISOString(),
-              });
-            }
-          }}
-          participantId={collab.profile.participantId}
-          displayName={collab.profile.displayName}
-          colorHex={collab.profile.colorHex}
-          viewerTimeZone={tzPrefs.viewerTimeZone}
-          onUpdateDisplayName={collab.updateDisplayName}
-          onClose={() => setActiveYjsWorkspace(null)}
-          onSyncWorkspaceToLocalVault={handleSyncYjsWorkspaceToLocalVault}
-          showToast={showToast}
-        />
-      )}
-      </React.Suspense>
 
       {/* 7. 하단 알림 토스트 & 실행 취소 배너 */}
       {toastMessage && (

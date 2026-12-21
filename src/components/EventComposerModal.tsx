@@ -1,14 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  Bell,
   Calendar,
-  Check,
-  ChevronDown,
   ChevronUp,
   Clock,
   CornerDownLeft,
-  FileText,
   FolderKanban,
   Globe,
   ListTodo,
@@ -17,9 +13,8 @@ import {
   Phone,
   Plus,
   Repeat,
-  Search,
+  ScanText,
   Smartphone,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { useLocaleText } from '../i18n/useLocaleText';
@@ -35,7 +30,13 @@ import { HelpTooltip } from './common/HelpTooltip';
 import { CALENDAR_CATEGORIES, CATEGORY_COLORS, getLocalizedCategory } from '../constants/categories';
 import { getProjectThemeClasses } from '../constants/projects';
 import { ManualEventDraft } from '../hooks/useCalendarEvents';
-import { formatLeadMinutesLabel, MAX_CUSTOM_LEAD_MINUTES } from '../shared/notificationSchema';
+import {
+  ComposerChipPopover,
+  type ChipPopoverKey,
+  type OverrideFieldKey,
+} from './composer/ComposerChipPopover';
+import { ComposerDetailsDrawer } from './composer/ComposerDetailsDrawer';
+import { MAX_CUSTOM_LEAD_MINUTES } from '../shared/notificationSchema';
 import {
   formatRecurrenceShortLabel,
   getLocalizedRecurrenceOptions,
@@ -99,29 +100,6 @@ interface ResolvedGeoSnapshot {
   locationLat?: number;
   locationLng?: number;
 }
-
-type OverrideFieldKey =
-  | 'title'
-  | 'date'
-  | 'time'
-  | 'timeZone'
-  | 'category'
-  | 'project'
-  | 'location'
-  | 'phone'
-  | 'checklist'
-  | 'recurrence';
-
-type ChipPopoverKey =
-  | 'date'
-  | 'time'
-  | 'timeZone'
-  | 'category'
-  | 'project'
-  | 'location'
-  | 'phone'
-  | 'checklist'
-  | 'recurrence';
 
 async function resolveComposerAiSelection(): Promise<{
   configured: boolean;
@@ -1342,7 +1320,7 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
                 {isAiParsing ? (
                   <Loader2 className="w-3 h-3 animate-spin text-indigo-300 shrink-0" />
                 ) : (
-                  <Sparkles className="w-3 h-3 text-amber-300 shrink-0" />
+                  <ScanText className="w-3 h-3 text-amber-300 shrink-0" />
                 )}
                 <span>
                   {isAiParsing
@@ -1577,499 +1555,64 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
 
             {/* Absolute Floating Override Popover (No In-Flow Layout Jitter) */}
             {activePopover && (
-              <div
-                className="absolute top-full left-0 right-0 z-30 mt-1.5 p-3 rounded-xl bg-[var(--bg-elevated)] backdrop-blur-xl border border-[var(--border-strong)] shadow-[0_14px_36px_rgba(0,0,0,0.68)] space-y-2.5"
-                role="region"
-                aria-label={lt('선택 항목 빠른 편집', 'Quick edit field', '選択項目のクイック編集')}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium text-neutral-300">
-                    {activePopover === 'date' && lt('날짜 및 다일 기간', 'Date & Multi-day Range', '日付・複数日範囲')}
-                    {activePopover === 'time' && lt('시간 및 종일 설정', 'Time & All-day', '時間・終日設定')}
-                    {activePopover === 'timeZone' && lt('기준 시간대 선택', 'Select Time Zone', '基準タイムゾーンを選択')}
-                    {activePopover === 'category' && lt('카테고리 변경', 'Change Category', 'カテゴリーを変更')}
-                    {activePopover === 'project' && lt('소속 프로젝트 선택', 'Select Project', 'プロジェクトを選択')}
-                    {activePopover === 'location' && lt('장소 및 주소 검색', 'Search Venue & Address', '場所・住所を検索')}
-                    {activePopover === 'phone' && lt('유선 및 현장 연락처', 'Landline & On-site Contact', '代表・現場連絡先')}
-                    {activePopover === 'checklist' && lt('사전 준비 체크리스트', 'Checklist', '事前準備チェックリスト')}
-                    {activePopover === 'recurrence' && lt('반복 주기 설정', 'Repeat Settings', '繰り返し設定')}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setActivePopover(null)}
-                    className="h-7 px-2 rounded-md text-xs text-neutral-400 hover:text-white hover:bg-white/[0.07] transition-colors cursor-pointer"
-                  >
-                    {lt('완료', 'Done', '完了')}
-                  </button>
-                </div>
-
-                {activePopover === 'date' && (
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {[
-                        { label: lt('오늘', 'Today', '今日'), val: todayIso },
-                        { label: lt('내일', 'Tomorrow', '明日'), val: tomorrowIso },
-                        { label: lt('모레', 'In 2 days', '明後日'), val: dayAfterIso },
-                      ].map((preset) => (
-                        <button
-                          key={preset.val}
-                          type="button"
-                          onClick={() => {
-                            markManualOverride('date');
-                            setDate(preset.val);
-                            if (endDate && endDate < preset.val) setEndDate('');
-                            if (recurrenceUntil && recurrenceUntil < preset.val) {
-                              setRecurrenceUntil('');
-                            }
-                            triggerChipPulse('date');
-                          }}
-                          className={`h-7 px-2.5 rounded-md border text-xs cursor-pointer transition-colors ${
-                            date === preset.val
-                              ? 'bg-white/[0.14] border-white/[0.28] text-white'
-                              : 'bg-white/[0.02] border-white/[0.08] text-neutral-300 hover:border-white/[0.18]'
-                          }`}
-                        >
-                          {preset.label}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <input
-                        type="date"
-                        value={date}
-                        onChange={(e) => {
-                          markManualOverride('date');
-                          setDate(e.target.value);
-                          if (endDate && endDate < e.target.value) setEndDate('');
-                          if (recurrenceUntil && recurrenceUntil < e.target.value) {
-                            setRecurrenceUntil('');
-                          }
-                          triggerChipPulse('date');
-                        }}
-                        className="h-8 px-2.5 rounded-lg bg-white/[0.03] border border-[var(--border-subtle)] text-xs font-mono tabular-nums text-[var(--text-primary)] outline-none"
-                      />
-                      {showEndDateInput ? (
-                        <div className="inline-flex items-center gap-1.5">
-                          <span className="text-xs text-neutral-500">~</span>
-                          <input
-                            type="date"
-                            min={date}
-                            value={endDate}
-                            onChange={(e) => {
-                              markManualOverride('date');
-                              setEndDate(e.target.value);
-                              triggerChipPulse('date');
-                            }}
-                            className="h-8 px-2.5 rounded-lg bg-white/[0.03] border border-[var(--border-subtle)] text-xs font-mono tabular-nums text-[var(--text-primary)] outline-none"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              markManualOverride('date');
-                              setEndDate('');
-                              setShowEndDateInput(false);
-                            }}
-                            className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1 inline-flex items-center justify-center text-neutral-400 hover:text-white cursor-pointer"
-                            title={lt('종료일 해제', 'Remove end date', '終了日を解除')}
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            markManualOverride('date');
-                            setShowEndDateInput(true);
-                            if (!endDate) setEndDate(date);
-                          }}
-                          className="h-8 px-2.5 rounded-lg border border-white/[0.08] hover:border-white/[0.18] text-xs text-neutral-300 cursor-pointer"
-                        >
-                          {lt('+ 종료일 추가', '+ Add end date', '+ 終了日を追加')}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {activePopover === 'time' && (
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <label className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md bg-white/[0.03] border border-white/[0.08] text-xs text-neutral-200 cursor-pointer select-none">
-                        <input
-                          type="checkbox"
-                          checked={isAllDay}
-                          onChange={(e) => {
-                            markManualOverride('time');
-                            setIsAllDay(e.target.checked);
-                            triggerChipPulse('time');
-                          }}
-                          className="rounded border-[var(--border-strong)] bg-[var(--bg-canvas)] accent-[var(--text-primary)] cursor-pointer"
-                        />
-                        <span>{lt('종일', 'All Day', '終日')}</span>
-                      </label>
-
-                      {!isAllDay && (
-                        <>
-                          <input
-                            type="time"
-                            value={startTime}
-                            onChange={(e) => handleStartTimeChange(e.target.value)}
-                            className="h-8 px-2 rounded-lg bg-white/[0.03] border border-[var(--border-subtle)] text-xs font-mono tabular-nums text-[var(--text-primary)] outline-none"
-                          />
-                          <span className="text-xs text-neutral-500">–</span>
-                          <input
-                            type="time"
-                            value={endTime}
-                            onChange={(e) => {
-                              markManualOverride('time');
-                              setEndTime(e.target.value);
-                              triggerChipPulse('time');
-                            }}
-                            className="h-8 px-2 rounded-lg bg-white/[0.03] border border-[var(--border-subtle)] text-xs font-mono tabular-nums text-[var(--text-primary)] outline-none"
-                          />
-                          {[30, 60, 120].map((mins) => (
-                            <button
-                              key={mins}
-                              type="button"
-                              onClick={() => {
-                                markManualOverride('time');
-                                setEndTime(computeNextHourSlot(startTime, mins));
-                                triggerChipPulse('time');
-                              }}
-                              className={`h-7 px-2.5 rounded-md border text-xs font-mono tabular-nums cursor-pointer transition-colors ${
-                                durationMinutes === mins
-                                  ? 'bg-white/[0.13] border-white/[0.25] text-white'
-                                  : 'bg-white/[0.02] border-white/[0.08] text-neutral-300 hover:border-white/[0.18]'
-                              }`}
-                            >
-                              {mins >= 60 ? `${mins / 60}h` : `${mins}m`}
-                            </button>
-                          ))}
-                        </>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {activePopover === 'timeZone' && (
-                  <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto">
-                    {timeZoneOptions.map((tz) => {
-                      const active = timeZone === tz.iana;
-                      return (
-                        <button
-                          key={tz.iana}
-                          type="button"
-                          onClick={() => {
-                            markManualOverride('timeZone');
-                            setTimeZone(tz.iana);
-                            triggerChipPulse('timeZone');
-                            setActivePopover(null);
-                          }}
-                          className={`h-7 px-2.5 rounded-md border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                            active
-                              ? 'bg-white/[0.14] border-white/[0.28] text-white font-medium'
-                              : 'bg-white/[0.02] border-white/[0.07] text-neutral-300 hover:border-white/[0.18]'
-                          }`}
-                        >
-                          <span className="font-mono text-neutral-400">{tz.shortCode}</span>
-                          <span>{getLocalizedTimeZoneCity(tz, lang)}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {activePopover === 'category' && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {CALENDAR_CATEGORIES.map((cat) => {
-                      const active = category === cat;
-                      const style = CATEGORY_COLORS[cat];
-                      return (
-                        <button
-                          key={cat}
-                          type="button"
-                          onClick={() => {
-                            markManualOverride('category');
-                            setCategory(cat);
-                            triggerChipPulse('category');
-                            setActivePopover(null);
-                          }}
-                          className={`h-7 px-2.5 rounded-md border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                            active
-                              ? 'bg-white/[0.14] border-white/[0.28] text-white font-medium'
-                              : 'bg-white/[0.02] border-white/[0.07] text-neutral-300 hover:border-white/[0.18]'
-                          }`}
-                        >
-                          <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`} />
-                          <span>{getLocalizedCategory(cat, t)}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {activePopover === 'project' && (
-                  <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        markManualOverride('project');
-                        setProjectId('');
-                        triggerChipPulse('project');
-                        setActivePopover(null);
-                      }}
-                      className={`h-7 px-2.5 rounded-md border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                        !projectId
-                          ? 'bg-white/[0.14] border-white/[0.28] text-white font-medium'
-                          : 'bg-white/[0.02] border-white/[0.07] text-neutral-300 hover:border-white/[0.18]'
-                      }`}
-                    >
-                      <span>{lt('일반 일정 (미지정)', 'General Event (None)', '一般予定（指定なし）')}</span>
-                    </button>
-                    {projects.map((proj) => {
-                      const active = projectId === proj.id;
-                      const theme = getProjectThemeClasses(proj.color);
-                      return (
-                        <button
-                          key={proj.id}
-                          type="button"
-                          onClick={() => {
-                            markManualOverride('project');
-                            setProjectId(proj.id);
-                            triggerChipPulse('project');
-                            setActivePopover(null);
-                          }}
-                          className={`h-7 px-2.5 rounded-md border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                            active
-                              ? 'bg-white/[0.14] border-white/[0.28] text-white font-medium'
-                              : 'bg-white/[0.02] border-white/[0.07] text-neutral-300 hover:border-white/[0.18]'
-                          }`}
-                        >
-                          <span className={`w-1.5 h-1.5 rounded-full ${theme.dotClass}`} />
-                          <span className="truncate max-w-[180px]">{proj.name}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {activePopover === 'location' && (
-                  <div className="space-y-1.5">
-                    <div className="relative flex items-center">
-                      <MapPin className="pointer-events-none absolute left-2.5 w-3.5 h-3.5 text-neutral-400" />
-                      <input
-                        ref={locationInputRef}
-                        type="text"
-                        value={locationQuery}
-                        onChange={(e) => handleLocationQueryChange(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
-                            e.preventDefault();
-                            void handleAutoResolveLocation();
-                          }
-                        }}
-                        placeholder={lt(
-                          '장소명 또는 도로명 주소 검색 (Enter로 좌표 탐색)',
-                          'Search venue or street address (Enter to lookup coords)',
-                          '場所名または住所を検索（Enterで座標検索）'
-                        )}
-                        className="w-full h-8 pl-8 pr-16 rounded-lg bg-white/[0.03] border border-white/[0.10] text-xs text-neutral-100 placeholder:text-neutral-500 outline-none"
-                      />
-                      <div className="absolute right-1 flex items-center gap-0.5">
-                        {locationQuery && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              markManualOverride('location');
-                              setLocationQuery('');
-                              setResolvedGeo(null);
-                              setLocNotice(null);
-                            }}
-                            className="h-8 w-8 sm:h-6 sm:w-6 rounded inline-flex items-center justify-center text-neutral-400 hover:text-white cursor-pointer"
-                            title={lt('지우기', 'Clear', '消去')}
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => void handleAutoResolveLocation()}
-                          disabled={isResolvingLoc}
-                          className="h-8 w-8 sm:h-6 sm:w-6 rounded inline-flex items-center justify-center text-neutral-300 hover:text-white bg-white/[0.05] hover:bg-white/[0.12] cursor-pointer disabled:opacity-50"
-                          title={lt('주소·좌표 탐색', 'Lookup address & coords', '住所・座標を検索')}
-                        >
-                          {isResolvingLoc ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <Search className="w-3.5 h-3.5" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                    {locNotice && (
-                      <p className="text-[11px] text-neutral-400 font-mono tabular-nums">
-                        {locNotice}
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {activePopover === 'phone' && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-xs text-neutral-400 mb-1">
-                        {lt('유선 대표번호', 'Landline', '代表電話番号')}
-                      </label>
-                      <input
-                        ref={phoneInputRef}
-                        type="tel"
-                        value={locationPhone}
-                        onChange={(e) => {
-                          markManualOverride('phone');
-                          setLocationPhone(e.target.value);
-                        }}
-                        placeholder={lt('예: 02-588-4100', 'e.g., +82-2-588-4100', '例：03-1234-5678')}
-                        className="w-full h-8 px-2.5 rounded-lg bg-white/[0.03] border border-white/[0.10] text-xs font-mono tabular-nums text-neutral-100 placeholder:text-neutral-500 outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs text-neutral-400 mb-1">
-                        {lt('현장 담당자 모바일', 'On-site Mobile', '現場担当者携帯')}
-                      </label>
-                      <input
-                        type="tel"
-                        value={locationMobilePhone}
-                        onChange={(e) => {
-                          markManualOverride('phone');
-                          setLocationMobilePhone(e.target.value);
-                        }}
-                        placeholder={lt('예: 010-1234-5678', 'e.g., +82-10-1234-5678', '例：090-1234-5678')}
-                        className="w-full h-8 px-2.5 rounded-lg bg-white/[0.03] border border-white/[0.10] text-xs font-mono tabular-nums text-neutral-100 placeholder:text-neutral-500 outline-none"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {activePopover === 'checklist' && (
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        ref={checklistInputRef}
-                        type="text"
-                        value={newCheckText}
-                        onChange={(e) => setNewCheckText(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
-                            e.preventDefault();
-                            handleAddChecklistDraft();
-                          }
-                        }}
-                        placeholder={lt(
-                          '준비물 또는 체크 항목 입력 후 Enter',
-                          'Enter checklist item & press Enter',
-                          '持ち物や項目を入力してEnter'
-                        )}
-                        className="flex-1 h-8 px-2.5 rounded-lg bg-white/[0.03] border border-white/[0.10] text-xs text-neutral-100 placeholder:text-neutral-500 outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={handleAddChecklistDraft}
-                        className="h-8 px-2.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-xs text-neutral-200 cursor-pointer whitespace-nowrap"
-                      >
-                        {lt('추가', 'Add', '追加')}
-                      </button>
-                    </div>
-                    {checklist.length > 0 && (
-                      <ul className="max-h-28 overflow-y-auto divide-y divide-white/[0.05]">
-                        {checklist.map((item) => (
-                          <li
-                            key={item.id}
-                            className="flex items-center justify-between gap-2 py-1 text-xs text-neutral-200"
-                          >
-                            <span className="inline-flex items-center gap-1.5 truncate">
-                              <Check className="w-3 h-3 text-neutral-500 shrink-0" />
-                              <span className="truncate">{item.text}</span>
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                markManualOverride('checklist');
-                                setChecklist((prev) => prev.filter((c) => c.id !== item.id));
-                              }}
-                              className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-0.5 inline-flex items-center justify-center text-neutral-500 hover:text-rose-300 cursor-pointer shrink-0"
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )}
-
-                {activePopover === 'recurrence' && (
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {recurrenceOptions.map((opt) => (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          onClick={() => {
-                            markManualOverride('recurrence');
-                            setRecurrenceFreq(opt.value);
-                            if (opt.value === 'none') setRecurrenceUntil('');
-                            triggerChipPulse('recurrence');
-                          }}
-                          className={`h-7 px-2.5 rounded-md border text-xs cursor-pointer transition-colors ${
-                            recurrenceFreq === opt.value
-                              ? 'bg-white/[0.14] border-white/[0.28] text-white font-medium'
-                              : 'bg-white/[0.02] border-white/[0.07] text-neutral-300 hover:border-white/[0.18]'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-                    {recurrenceFreq !== 'none' && (
-                      <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-white/[0.06]">
-                        <span className="text-[11px] text-neutral-400">
-                          {lt('반복 종료일', 'Repeat until', '繰り返し終了日')}
-                        </span>
-                        <input
-                          type="date"
-                          min={date}
-                          value={recurrenceUntil}
-                          onChange={(e) => {
-                            markManualOverride('recurrence');
-                            setRecurrenceUntil(e.target.value);
-                          }}
-                          title={lt(
-                            '반복 종료일 (미지정 시 계속 반복)',
-                            'Repeat end date (repeats indefinitely if empty)',
-                            '繰り返し終了日（未指定時は無期限）'
-                          )}
-                          aria-label={lt('반복 종료일', 'Repeat until', '繰り返し終了日')}
-                          className="h-8 px-2.5 rounded-lg bg-white/[0.03] border border-[var(--border-subtle)] text-xs font-mono tabular-nums text-[var(--text-primary)] outline-none"
-                        />
-                        {recurrenceUntil && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              markManualOverride('recurrence');
-                              setRecurrenceUntil('');
-                            }}
-                            className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1 inline-flex items-center justify-center text-neutral-400 hover:text-white cursor-pointer"
-                            title={lt('종료일 해제', 'Clear repeat end date', '終了日を解除')}
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
+              <ComposerChipPopover
+                activePopover={activePopover}
+                lang={lang}
+                t={t}
+                lt={lt}
+                date={date}
+                endDate={endDate}
+                showEndDateInput={showEndDateInput}
+                todayIso={todayIso}
+                tomorrowIso={tomorrowIso}
+                dayAfterIso={dayAfterIso}
+                isAllDay={isAllDay}
+                startTime={startTime}
+                endTime={endTime}
+                durationMinutes={durationMinutes}
+                timeZone={timeZone}
+                timeZoneOptions={timeZoneOptions}
+                category={category}
+                projectId={projectId}
+                projects={projects}
+                locationQuery={locationQuery}
+                locationInputRef={locationInputRef}
+                locNotice={locNotice}
+                isResolvingLoc={isResolvingLoc}
+                phoneInputRef={phoneInputRef}
+                locationPhone={locationPhone}
+                locationMobilePhone={locationMobilePhone}
+                checklistInputRef={checklistInputRef}
+                newCheckText={newCheckText}
+                checklist={checklist}
+                recurrenceOptions={recurrenceOptions}
+                recurrenceFreq={recurrenceFreq}
+                recurrenceUntil={recurrenceUntil}
+                onClose={() => setActivePopover(null)}
+                markManualOverride={markManualOverride}
+                triggerChipPulse={triggerChipPulse}
+                setDate={setDate}
+                setEndDate={setEndDate}
+                setShowEndDateInput={setShowEndDateInput}
+                setIsAllDay={setIsAllDay}
+                handleStartTimeChange={handleStartTimeChange}
+                setEndTime={setEndTime}
+                setTimeZone={setTimeZone}
+                setCategory={setCategory}
+                setProjectId={setProjectId}
+                handleLocationQueryChange={handleLocationQueryChange}
+                setLocationQuery={setLocationQuery}
+                handleAutoResolveLocation={handleAutoResolveLocation}
+                onClearResolvedGeo={() => setResolvedGeo(null)}
+                setLocNotice={setLocNotice}
+                setLocationPhone={setLocationPhone}
+                setLocationMobilePhone={setLocationMobilePhone}
+                setNewCheckText={setNewCheckText}
+                handleAddChecklistDraft={handleAddChecklistDraft}
+                setChecklist={setChecklist}
+                setRecurrenceFreq={setRecurrenceFreq}
+                setRecurrenceUntil={setRecurrenceUntil}
+              />
             )}
           </div>
 
@@ -2104,195 +1647,28 @@ export const EventComposerModal: React.FC<EventComposerModalProps> = ({
 
           {/* 4. Compact Single-Column Additional Details Drawer */}
           {isDetailedFormOpen && (
-            <div className="pt-3.5 border-t border-white/[0.07] space-y-3 max-h-[38dvh] sm:max-h-[42dvh] overflow-y-auto pr-0.5">
-              {/* Reminder lead-time selector */}
-              <div className="space-y-1">
-                <label className="text-xs text-neutral-400 flex items-center gap-1.5">
-                  <Bell className="w-3 h-3 text-neutral-400 shrink-0" />
-                  <span>{lt('알림 시간', 'Reminder', '通知')}</span>
-                </label>
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="relative flex-1 min-w-[200px] inline-flex items-center">
-                    <Bell className="pointer-events-none absolute left-2.5 w-3.5 h-3.5 text-neutral-400" />
-                    <select
-                      value={reminderOption}
-                      onChange={(e) => {
-                        setReminderOption(e.target.value);
-                        if (formError) setFormError(null);
-                      }}
-                      aria-label={lt('일정 알림 리드타임', 'Event reminder', '予定の通知設定')}
-                      className="w-full h-8 pl-8 pr-7 rounded-lg bg-white/[0.03] border border-white/[0.10] hover:border-white/[0.18] text-xs text-neutral-200 outline-none cursor-pointer appearance-none transition-colors tabular-nums"
-                    >
-                      <option value="default" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
-                        {lt('기본 알림 따름', 'Use default alert', 'デフォルト通知に従う')}
-                      </option>
-                      <option value="off" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
-                        {lt('이 일정 알림 끔', 'No alert', '通知オフ')}
-                      </option>
-                      <option value="0" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
-                        {formatLeadMinutesLabel(0, false, lang)}
-                      </option>
-                      <option value="5" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
-                        {formatLeadMinutesLabel(5, false, lang)}
-                      </option>
-                      <option value="10" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
-                        {formatLeadMinutesLabel(10, false, lang)}
-                      </option>
-                      <option value="15" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
-                        {formatLeadMinutesLabel(15, false, lang)}
-                      </option>
-                      <option value="30" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
-                        {formatLeadMinutesLabel(30, false, lang)}
-                      </option>
-                      <option value="60" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
-                        {formatLeadMinutesLabel(60, false, lang)}
-                      </option>
-                      <option value="10,60" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
-                        {lt('1시간 + 10분 전', '1h + 10m before', '1時間 + 10分前')}
-                      </option>
-                      <option value="1440" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
-                        {formatLeadMinutesLabel(1440, false, lang)}
-                      </option>
-                      <option value="custom" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
-                        {lt('분 직접 입력...', 'Custom minutes...', '分数を直接入力...')}
-                      </option>
-                    </select>
-                    <ChevronDown className="pointer-events-none absolute right-2.5 w-3.5 h-3.5 text-neutral-500" />
-                  </div>
-
-                  {reminderOption === 'custom' && (
-                    <div className="inline-flex items-center gap-1.5 shrink-0">
-                      <input
-                        type="number"
-                        min={0}
-                        max={MAX_CUSTOM_LEAD_MINUTES}
-                        value={customReminderMins}
-                        onChange={(e) => {
-                          setCustomReminderMins(e.target.value);
-                          if (formError) setFormError(null);
-                        }}
-                        aria-label={lt('커스텀 알림 분 입력', 'Custom reminder minutes', 'カスタム通知分数')}
-                        className="h-8 w-20 px-2.5 rounded-lg bg-white/[0.03] border border-white/[0.10] text-xs font-mono tabular-nums text-neutral-100 outline-none"
-                      />
-                      <span className="text-[11px] text-neutral-400 whitespace-nowrap">
-                        {lt('분 전', 'm before', '分前')}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Landline & On-site mobile inputs (side-by-side) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div>
-                  <label className="text-xs text-neutral-400 mb-1 flex items-center gap-1.5">
-                    <Phone className="w-3 h-3 text-sky-400 shrink-0" />
-                    <span>{lt('장소 대표 유선 전화', 'Venue Landline', '代表電話番号')}</span>
-                  </label>
-                  <input
-                    type="tel"
-                    value={locationPhone}
-                    onChange={(e) => {
-                      markManualOverride('phone');
-                      setLocationPhone(e.target.value);
-                    }}
-                    placeholder={lt('예: 02-588-4100', 'e.g., +82-2-588-4100', '例：03-1234-5678')}
-                    className="w-full h-8 px-2.5 rounded-lg bg-white/[0.03] border border-white/[0.10] text-xs font-mono tabular-nums text-neutral-100 placeholder:text-neutral-500 outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs text-neutral-400 mb-1 flex items-center gap-1.5">
-                    <Smartphone className="w-3 h-3 text-emerald-400 shrink-0" />
-                    <span>{lt('현장 담당자 모바일', 'On-site Mobile', '現場担当者携帯')}</span>
-                  </label>
-                  <input
-                    type="tel"
-                    value={locationMobilePhone}
-                    onChange={(e) => {
-                      markManualOverride('phone');
-                      setLocationMobilePhone(e.target.value);
-                    }}
-                    placeholder={lt('예: 010-8492-3104', 'e.g., +82-10-8492-3104', '例：090-1234-5678')}
-                    className="w-full h-8 px-2.5 rounded-lg bg-white/[0.03] border border-white/[0.10] text-xs font-mono tabular-nums text-neutral-100 placeholder:text-neutral-500 outline-none"
-                  />
-                </div>
-              </div>
-
-              {/* Notes textarea (rows=2) */}
-              <div>
-                <label className="text-xs text-neutral-400 mb-1 flex items-center gap-1.5">
-                  <FileText className="w-3 h-3 text-neutral-400 shrink-0" />
-                  <span>{lt('메모', 'Notes', 'メモ')}</span>
-                </label>
-                <textarea
-                  rows={2}
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  placeholder={lt('담당자 안내, 반입 동선, 특이사항 기록...', 'Contact instructions, access notes, remarks...', '担当者案内、搬入動線、特記事項を記録...')}
-                  className="w-full px-3 py-2 rounded-lg bg-white/[0.03] border border-white/[0.10] text-xs text-neutral-100 placeholder:text-neutral-500 outline-none resize-none leading-relaxed"
-                />
-              </div>
-
-              {/* Checklist quick-add list */}
-              <div className="space-y-1.5">
-                <label className="text-xs text-neutral-400 flex items-center gap-1.5">
-                  <ListTodo className="w-3 h-3 text-neutral-400 shrink-0" />
-                  <span>{lt('체크리스트', 'Checklist', 'チェックリスト')}</span>
-                </label>
-                <div className="flex items-center gap-1.5">
-                  <div className="relative flex-1 min-w-0 flex items-center">
-                    <ListTodo className="pointer-events-none absolute left-2.5 w-3.5 h-3.5 text-neutral-500 shrink-0" />
-                    <input
-                      type="text"
-                      value={newCheckText}
-                      onChange={(e) => setNewCheckText(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
-                          e.preventDefault();
-                          handleAddChecklistDraft();
-                        }
-                      }}
-                      placeholder={lt('사전 준비 항목 입력 후 Enter', 'Enter preparation item & press Enter', '事前準備項目を入力してEnter')}
-                      className="w-full h-8 pl-8 pr-2.5 rounded-lg bg-white/[0.03] border border-white/[0.10] text-xs text-neutral-100 placeholder:text-neutral-500 outline-none"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleAddChecklistDraft}
-                    className="h-8 px-2.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.08] text-xs text-neutral-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                    title={lt('체크리스트 항목 추가', 'Add checklist item', 'チェックリスト項目を追加')}
-                  >
-                    <Plus className="w-3.5 h-3.5 shrink-0" />
-                    <span>{lt('추가', 'Add', '追加')}</span>
-                  </button>
-                </div>
-
-                {checklist.length > 0 && (
-                  <ul className="max-h-24 overflow-y-auto divide-y divide-white/5">
-                    {checklist.map((item) => (
-                      <li
-                        key={item.id}
-                        className="flex items-center justify-between gap-2 py-1 px-1 text-xs text-neutral-200"
-                      >
-                        <span className="truncate">{item.text}</span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            markManualOverride('checklist');
-                            setChecklist((prev) => prev.filter((c) => c.id !== item.id));
-                          }}
-                          className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-0.5 inline-flex items-center justify-center text-neutral-500 hover:text-rose-300 transition-colors cursor-pointer shrink-0"
-                          title={lt('항목 삭제', 'Remove item', '項目を削除')}
-                          aria-label={lt('항목 삭제', 'Remove item', '項目を削除')}
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </div>
+            <ComposerDetailsDrawer
+              lang={lang}
+              lt={lt}
+              reminderOption={reminderOption}
+              setReminderOption={setReminderOption}
+              customReminderMins={customReminderMins}
+              setCustomReminderMins={setCustomReminderMins}
+              formError={formError}
+              setFormError={setFormError}
+              locationPhone={locationPhone}
+              setLocationPhone={setLocationPhone}
+              locationMobilePhone={locationMobilePhone}
+              setLocationMobilePhone={setLocationMobilePhone}
+              content={content}
+              setContent={setContent}
+              newCheckText={newCheckText}
+              setNewCheckText={setNewCheckText}
+              handleAddChecklistDraft={handleAddChecklistDraft}
+              checklist={checklist}
+              setChecklist={setChecklist}
+              markManualOverride={markManualOverride}
+            />
           )}
         </div>
 
