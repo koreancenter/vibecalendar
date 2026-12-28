@@ -61,6 +61,16 @@ const SharePassCollaborativeWorkspace = React.lazy(() =>
     default: m.SharePassCollaborativeWorkspace,
   }))
 );
+const LandingPageView = React.lazy(() =>
+  import('./components/LandingPageView').then((m) => ({
+    default: m.LandingPageView,
+  }))
+);
+
+function isLandingPathname(pathname: string): boolean {
+  const clean = pathname.replace(/\/+$/, '') || '/';
+  return clean === '/about' || clean === '/welcome' || clean === '/landing';
+}
 import { purgeAllNotificationIdbData } from './services/notifications/notificationIdb';
 import {
   CLOUD_KEY_EXPIRED_MESSAGE,
@@ -256,6 +266,7 @@ interface WorkspaceContentProps {
   onChangePassphrase: (newPassphrase: string) => Promise<void>;
   onSetOrChangeQuickPin: (pin: string, pinLength: PinLengthOption) => Promise<void>;
   onRemoveQuickPin: () => void;
+  onOpenLandingPage?: () => void;
 }
 
 const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
@@ -285,6 +296,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
   onChangePassphrase,
   onSetOrChangeQuickPin,
   onRemoveQuickPin,
+  onOpenLandingPage,
 }) => {
   const { t, lang, lt } = useLocaleText();
   const { toastMessage, showToast, handleExecuteUndo, hasUndo } = useToast();
@@ -2612,6 +2624,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
             onExportWorkspaceJson={handleExportWorkspaceJson}
             onImportWorkspaceJsonFile={(file) => void handleImportWorkspaceJsonFile(file)}
             onOpenLegalDrawer={(tab) => setLegalDrawer({ isOpen: true, tab })}
+            onOpenLandingPage={onOpenLandingPage}
             holidayPrefs={holidayPrefs}
             onPwaInstalled={() =>
               showToast(
@@ -3285,6 +3298,9 @@ const StandaloneYjsSharePassScreen: React.FC<StandaloneYjsSharePassScreenProps> 
 
 export default function App() {
   const { lt } = useLocaleText();
+  const [isLandingRoute, setIsLandingRoute] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? isLandingPathname(window.location.pathname) : false
+  );
   const [urlE2eeSharePass, setUrlE2eeSharePass] =
     useState<ParsedE2eeSharePassInvite | null>(() => extractE2eeSharePassFromLocation());
   const [urlCollabInvite, setUrlCollabInvite] = useState<ParsedCollabUrlInvite | null>(() =>
@@ -3471,9 +3487,10 @@ export default function App() {
     };
   }, []);
 
-  // Real-time E2EE SharePass & collab URL detection
+  // Real-time E2EE SharePass, collab & landing URL detection
   useEffect(() => {
     const syncCollabFromLocation = () => {
+      setIsLandingRoute(isLandingPathname(window.location.pathname));
       setUrlE2eeSharePass(extractE2eeSharePassFromLocation());
       setUrlCollabInvite(extractCollabInviteFromLocation());
     };
@@ -3483,6 +3500,20 @@ export default function App() {
       window.removeEventListener('popstate', syncCollabFromLocation);
       window.removeEventListener('hashchange', syncCollabFromLocation);
     };
+  }, []);
+
+  const handleOpenLandingPage = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', '/about');
+    }
+    setIsLandingRoute(true);
+  }, []);
+
+  const handleLaunchFromLanding = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', '/');
+    }
+    setIsLandingRoute(false);
   }, []);
 
   const enterGuestModeSession = useCallback(() => {
@@ -4134,6 +4165,20 @@ export default function App() {
     );
   }
 
+  if (isLandingRoute && !urlCollabInvite && !urlSharedPayload && !urlE2eeSharePass) {
+    return (
+      <React.Suspense
+        fallback={
+          <div className="min-h-dvh w-full bg-[var(--bg-canvas)] text-[var(--text-secondary)] flex items-center justify-center text-xs font-sans">
+            {lt('소개 페이지를 불러오는 중...', 'Loading overview...', '紹介ページを読み込み中...')}
+          </div>
+        }
+      >
+        <LandingPageView onLaunchApp={handleLaunchFromLanding} />
+      </React.Suspense>
+    );
+  }
+
   if (gateState.mode === 'accounts') {
     const legacyStatus = detectLegacyDataStatus();
     const hasPendingImportAction =
@@ -4220,6 +4265,7 @@ export default function App() {
         onChangePassphrase={handleChangePassphraseInWorkspace}
         onSetOrChangeQuickPin={handleSetOrChangeQuickPinInWorkspace}
         onRemoveQuickPin={handleRemoveQuickPinInWorkspace}
+        onOpenLandingPage={handleOpenLandingPage}
       />
       {isGuestExitModalOpen && (
         <React.Suspense fallback={null}>

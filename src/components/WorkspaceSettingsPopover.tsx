@@ -86,6 +86,7 @@ export interface WorkspaceSettingsPopoverProps {
   onExportWorkspaceJson?: () => void;
   onImportWorkspaceJsonFile?: (file: File) => void;
   onOpenLegalDrawer: (tab: LegalDrawerTab) => void;
+  onOpenLandingPage?: () => void;
   onPwaInstalled?: () => void;
   holidayPrefs?: UsePublicHolidaysResult;
   showToast: (msg: string) => void;
@@ -118,6 +119,7 @@ export const WorkspaceSettingsPopover: React.FC<WorkspaceSettingsPopoverProps> =
   onExportWorkspaceJson,
   onImportWorkspaceJsonFile,
   onOpenLegalDrawer,
+  onOpenLandingPage,
   onPwaInstalled,
   holidayPrefs,
   showToast,
@@ -654,6 +656,20 @@ export const WorkspaceSettingsPopover: React.FC<WorkspaceSettingsPopoverProps> =
 
               {/* 4. Compact Legal Footer */}
               <div className="px-3.5 py-2.5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[11px] text-[var(--text-muted)]">
+                <a
+                  href="/about"
+                  onClick={(e) => {
+                    if (onOpenLandingPage) {
+                      e.preventDefault();
+                      setIsOpen(false);
+                      onOpenLandingPage();
+                    }
+                  }}
+                  className="hover:text-[var(--text-primary)] underline-offset-4 hover:underline transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  {lt('소개', 'About', '紹介')}
+                </a>
+                <span aria-hidden="true">·</span>
                 <button
                   type="button"
                   onClick={() => {
