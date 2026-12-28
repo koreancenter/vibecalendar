@@ -10,17 +10,12 @@ import {
 } from 'lucide-react';
 import { TitleBar } from './components/TitleBar';
 import { TimeZoneControl } from './components/TimeZoneControl';
-import { AiChatSidebar } from './components/AiChatSidebar';
-import { MonthGridView } from './components/MonthGridView';
-import { WeekGridView } from './components/WeekGridView';
-import { DayAgendaView } from './components/DayAgendaView';
 import { ProjectSelectorBar } from './components/ProjectSelectorBar';
 import type { EventComposerSeed } from './components/EventComposerModal';
 import type { ShareModalTarget } from './components/SharePassModal';
 import { OfflineStatusBanner } from './components/PWAInstallButton';
 import { VaultIntroGate } from './components/vault/VaultIntroGate';
 import { VaultControlMenu } from './components/vault/VaultControlMenu';
-import { GuestExitModal } from './components/vault/GuestExitModal';
 import type { VaultIntroGateCreateParams } from './components/vault/VaultIntroGate';
 import type { LegalDrawerTab } from './components/vault/LegalAndColophonDrawer';
 import { WorkspaceSettingsPopover } from './components/WorkspaceSettingsPopover';
@@ -37,6 +32,21 @@ import {
 import { useGlobalKeyboardShortcuts } from './hooks/useGlobalKeyboardShortcuts';
 
 // 온디맨드 비동기 청크 분할 (Code Splitting): 초기 진입 번들 경량화
+const AiChatSidebar = React.lazy(() =>
+  import('./components/AiChatSidebar').then((m) => ({ default: m.AiChatSidebar }))
+);
+const MonthGridView = React.lazy(() =>
+  import('./components/MonthGridView').then((m) => ({ default: m.MonthGridView }))
+);
+const WeekGridView = React.lazy(() =>
+  import('./components/WeekGridView').then((m) => ({ default: m.WeekGridView }))
+);
+const DayAgendaView = React.lazy(() =>
+  import('./components/DayAgendaView').then((m) => ({ default: m.DayAgendaView }))
+);
+const GuestExitModal = React.lazy(() =>
+  import('./components/vault/GuestExitModal').then((m) => ({ default: m.GuestExitModal }))
+);
 const OperationsRunsheetView = React.lazy(() =>
   import('./components/OperationsRunsheetView').then((m) => ({ default: m.OperationsRunsheetView }))
 );
@@ -2747,111 +2757,143 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
                 : 'md:-translate-x-5 md:opacity-0'
             }`}
           >
-            <AiChatSidebar
-              currentYear={currentYear}
-              selectedDate={selectedDate}
-              viewerTimeZone={tzPrefs.viewerTimeZone}
-              existingEvents={selectedProjectIds.length >= 2 ? filteredEvents : events}
-              selectedEvent={selectedEvent}
-              onApplyResponse={(res) => {
-                if (res.actionType === 'QUERY_EVENTS') {
-                  setViewMode('agenda');
+            <React.Suspense
+              fallback={
+                <div className="w-full h-full bg-[var(--bg-surface)] flex items-center justify-center text-xs text-[var(--text-muted)]">
+                  {lt('컨시어지 불러오는 중...', 'Loading concierge...', 'コンシェルジュを読み込み中...')}
+                </div>
+              }
+            >
+              <AiChatSidebar
+                currentYear={currentYear}
+                selectedDate={selectedDate}
+                viewerTimeZone={tzPrefs.viewerTimeZone}
+                existingEvents={selectedProjectIds.length >= 2 ? filteredEvents : events}
+                selectedEvent={selectedEvent}
+                onApplyResponse={(res) => {
+                  if (res.actionType === 'QUERY_EVENTS') {
+                    setViewMode('agenda');
+                    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+                      setIsSidebarOpen(false);
+                    }
+                  }
+                  handleApplyAgentResponse(res);
+                }}
+                onPatchEventsLocations={handlePatchEventsLocations}
+                onCreateEventFromVenue={handleCreateEventFromVenue}
+                onAddGroundedSuggestion={handleCreateEventFromGroundedSuggestion}
+                onJumpToDate={(date) => {
+                  jumpToDate(date);
                   if (typeof window !== 'undefined' && window.innerWidth < 768) {
                     setIsSidebarOpen(false);
                   }
-                }
-                handleApplyAgentResponse(res);
-              }}
-              onPatchEventsLocations={handlePatchEventsLocations}
-              onCreateEventFromVenue={handleCreateEventFromVenue}
-              onAddGroundedSuggestion={handleCreateEventFromGroundedSuggestion}
-              onJumpToDate={(date) => {
-                jumpToDate(date);
-                if (typeof window !== 'undefined' && window.innerWidth < 768) {
-                  setIsSidebarOpen(false);
-                }
-              }}
-              onUpdateTimeSlot={handleUpdateTimeSlot}
-              showToast={showToast}
-              projects={projects}
-              selectedProjectId={selectedProjectId}
-              selectedProjectIds={selectedProjectIds}
-              externalPromptRequest={externalPromptRequest}
-              onConsumeExternalPrompt={() => setExternalPromptRequest(null)}
-              onCloseMobile={() => setIsSidebarOpen(false)}
-            />
+                }}
+                onUpdateTimeSlot={handleUpdateTimeSlot}
+                showToast={showToast}
+                projects={projects}
+                selectedProjectId={selectedProjectId}
+                selectedProjectIds={selectedProjectIds}
+                externalPromptRequest={externalPromptRequest}
+                onConsumeExternalPrompt={() => setExternalPromptRequest(null)}
+                onCloseMobile={() => setIsSidebarOpen(false)}
+              />
+            </React.Suspense>
           </div>
         </div>
 
         <main className="flex-1 min-w-0 h-full flex flex-col overflow-hidden bg-[var(--bg-surface)] transition-colors duration-150">
           {viewMode === 'month' && (
             <div className="flex-1 h-full overflow-hidden flex flex-col">
-              <MonthGridView
-                currentYear={currentYear}
-                currentMonth={currentMonth}
-                selectedDate={selectedDate}
-                selectedEvent={selectedEvent}
-                events={filteredEvents}
-                viewerTimeZone={tzPrefs.viewerTimeZone}
-                projects={projects}
-                comparedProjectIds={selectedProjectIds}
-                onSelectDate={setSelectedDate}
-                onSelectEvent={handleSelectCalendarEvent}
-                onMoveEventDate={handleMoveEventDate}
-                onOpenCreateEvent={(date) => handleOpenCreateEvent({ date })}
-              />
+              <React.Suspense
+                fallback={
+                  <div className="flex-1 bg-[var(--bg-canvas)] flex items-center justify-center text-xs text-[var(--text-muted)]">
+                    {lt('월간 캘린더 불러오는 중...', 'Loading month view...', '月間ビューを読み込み中...')}
+                  </div>
+                }
+              >
+                <MonthGridView
+                  currentYear={currentYear}
+                  currentMonth={currentMonth}
+                  selectedDate={selectedDate}
+                  selectedEvent={selectedEvent}
+                  events={filteredEvents}
+                  viewerTimeZone={tzPrefs.viewerTimeZone}
+                  projects={projects}
+                  comparedProjectIds={selectedProjectIds}
+                  onSelectDate={setSelectedDate}
+                  onSelectEvent={handleSelectCalendarEvent}
+                  onMoveEventDate={handleMoveEventDate}
+                  onOpenCreateEvent={(date) => handleOpenCreateEvent({ date })}
+                />
+              </React.Suspense>
             </div>
           )}
 
           {viewMode === 'week' && (
             <div className="flex-1 h-full overflow-hidden flex flex-col">
-              <WeekGridView
-                selectedDate={selectedDate}
-                events={filteredEvents}
-                selectedEvent={selectedEvent}
-                viewerTimeZone={tzPrefs.viewerTimeZone}
-                viewerShortCode={tzPrefs.viewerMeta.shortCode}
-                secondaryTimeZone={tzPrefs.secondaryTimeZone}
-                secondaryShortCode={tzPrefs.secondaryMeta?.shortCode}
-                projects={projects}
-                comparedProjectIds={selectedProjectIds}
-                onSelectDate={setSelectedDate}
-                onSelectEvent={handleSelectCalendarEvent}
-                onMoveEventDate={handleMoveEventDate}
-                onOpenCreateEvent={handleOpenCreateEventFromSlot}
-              />
+              <React.Suspense
+                fallback={
+                  <div className="flex-1 bg-[var(--bg-canvas)] flex items-center justify-center text-xs text-[var(--text-muted)]">
+                    {lt('주간 캘린더 불러오는 중...', 'Loading week view...', '週間ビューを読み込み中...')}
+                  </div>
+                }
+              >
+                <WeekGridView
+                  selectedDate={selectedDate}
+                  events={filteredEvents}
+                  selectedEvent={selectedEvent}
+                  viewerTimeZone={tzPrefs.viewerTimeZone}
+                  viewerShortCode={tzPrefs.viewerMeta.shortCode}
+                  secondaryTimeZone={tzPrefs.secondaryTimeZone}
+                  secondaryShortCode={tzPrefs.secondaryMeta?.shortCode}
+                  projects={projects}
+                  comparedProjectIds={selectedProjectIds}
+                  onSelectDate={setSelectedDate}
+                  onSelectEvent={handleSelectCalendarEvent}
+                  onMoveEventDate={handleMoveEventDate}
+                  onOpenCreateEvent={handleOpenCreateEventFromSlot}
+                />
+              </React.Suspense>
             </div>
           )}
 
           {viewMode === 'agenda' && (
             <div className="flex-1 h-full overflow-hidden flex flex-col">
-              <DayAgendaView
-                selectedDate={selectedDate}
-                events={selectedDateEvents}
-                selectedEvent={selectedEvent}
-                viewerTimeZone={tzPrefs.viewerTimeZone}
-                secondaryTimeZone={tzPrefs.secondaryTimeZone}
-                projects={projects}
-                comparedProjectIds={selectedProjectIds}
-                onUpdateProject={handleUpdateEventProject}
-                onUpdateTimeZone={handleUpdateEventTimeZone}
-                onUpdateLocation={handleUpdateEventLocation}
-                onUpdateEventFields={handleUpdateEventFields}
-                onAddChecklistItem={handleAddChecklistItem}
-                onUpdateChecklistItemText={handleUpdateChecklistItemText}
-                onDeleteChecklistItem={handleDeleteChecklistItem}
-                onOpenCreateEvent={handleOpenCreateEventFromSlot}
-                onSelectEvent={setSelectedEvent}
-                onDeleteEvent={requestDeleteEvent}
-                onToggleComplete={handleToggleComplete}
-                onToggleChecklistItem={handleToggleChecklistItem}
-                onMoveEventDate={handleMoveEventDate}
-                onQuickAiPromptForDate={handleQuickAiPromptForDate}
-                onShareEvent={handleShareEvent}
-                onAutoRebalanceDate={(date) => {
-                  handleAutoRebalanceSchedule(date);
-                }}
-              />
+              <React.Suspense
+                fallback={
+                  <div className="flex-1 bg-[var(--bg-canvas)] flex items-center justify-center text-xs text-[var(--text-muted)]">
+                    {lt('일간 일정 불러오는 중...', 'Loading day agenda...', '日間ビューを読み込み中...')}
+                  </div>
+                }
+              >
+                <DayAgendaView
+                  selectedDate={selectedDate}
+                  events={selectedDateEvents}
+                  selectedEvent={selectedEvent}
+                  viewerTimeZone={tzPrefs.viewerTimeZone}
+                  secondaryTimeZone={tzPrefs.secondaryTimeZone}
+                  projects={projects}
+                  comparedProjectIds={selectedProjectIds}
+                  onUpdateProject={handleUpdateEventProject}
+                  onUpdateTimeZone={handleUpdateEventTimeZone}
+                  onUpdateLocation={handleUpdateEventLocation}
+                  onUpdateEventFields={handleUpdateEventFields}
+                  onAddChecklistItem={handleAddChecklistItem}
+                  onUpdateChecklistItemText={handleUpdateChecklistItemText}
+                  onDeleteChecklistItem={handleDeleteChecklistItem}
+                  onOpenCreateEvent={handleOpenCreateEventFromSlot}
+                  onSelectEvent={setSelectedEvent}
+                  onDeleteEvent={requestDeleteEvent}
+                  onToggleComplete={handleToggleComplete}
+                  onToggleChecklistItem={handleToggleChecklistItem}
+                  onMoveEventDate={handleMoveEventDate}
+                  onQuickAiPromptForDate={handleQuickAiPromptForDate}
+                  onShareEvent={handleShareEvent}
+                  onAutoRebalanceDate={(date) => {
+                    handleAutoRebalanceSchedule(date);
+                  }}
+                />
+              </React.Suspense>
             </div>
           )}
 
@@ -4149,12 +4191,16 @@ export default function App() {
         onSetOrChangeQuickPin={handleSetOrChangeQuickPinInWorkspace}
         onRemoveQuickPin={handleRemoveQuickPinInWorkspace}
       />
-      <GuestExitModal
-        isOpen={isGuestExitModalOpen}
-        onClose={() => setIsGuestExitModalOpen(false)}
-        onDiscardAndExit={handleDiscardGuestAndExit}
-        onCreateAccountFromGuest={handleCreateAccountFromGuest}
-      />
+      {isGuestExitModalOpen && (
+        <React.Suspense fallback={null}>
+          <GuestExitModal
+            isOpen={isGuestExitModalOpen}
+            onClose={() => setIsGuestExitModalOpen(false)}
+            onDiscardAndExit={handleDiscardGuestAndExit}
+            onCreateAccountFromGuest={handleCreateAccountFromGuest}
+          />
+        </React.Suspense>
+      )}
       <OfflineStatusBanner />
     </>
   );
