@@ -2,7 +2,7 @@ import type { MLCEngine } from '@mlc-ai/web-llm';
 import { AgentCommandResponse } from '../types';
 import { AgentAttachmentPayload, AgentContext } from './agentApi';
 import {
-  COMPACT_LOCAL_SYSTEM_PROMPT,
+  buildLocalSystemPrompt,
   normalizeLocalModelOutput,
   prepareLocalPromptPayload,
 } from './localAgentNormalizer';
@@ -394,7 +394,7 @@ export async function executeWebLlmAgentCommand(
   try {
     const completion = await engine.chat.completions.create({
       messages: [
-        { role: 'system', content: COMPACT_LOCAL_SYSTEM_PROMPT },
+        { role: 'system', content: buildLocalSystemPrompt(context.viewerLocale) },
         { role: 'user', content: userContent },
       ],
       temperature: 0.2,

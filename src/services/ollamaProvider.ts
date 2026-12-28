@@ -1,7 +1,7 @@
 import { AgentCommandResponse } from '../types';
 import { AgentAttachmentPayload, AgentContext } from './agentApi';
 import {
-  COMPACT_LOCAL_SYSTEM_PROMPT,
+  buildLocalSystemPrompt,
   normalizeLocalModelOutput,
   prepareLocalPromptPayload,
 } from './localAgentNormalizer';
@@ -577,7 +577,7 @@ export async function executeOllamaAgentCommand(
   const chatPayload: Record<string, unknown> = {
     model: modelId,
     messages: [
-      { role: 'system', content: COMPACT_LOCAL_SYSTEM_PROMPT },
+      { role: 'system', content: buildLocalSystemPrompt(context.viewerLocale) },
       userMessage,
     ],
     format: 'json',

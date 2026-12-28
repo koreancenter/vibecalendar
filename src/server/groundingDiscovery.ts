@@ -16,6 +16,7 @@ export interface GroundingDiscoveryInput {
   selectedDate: string;
   activeProjectName?: string;
   activeProjectClient?: string;
+  viewerLocale?: string;
   existingEvents: CalendarEventItem[];
 }
 
@@ -29,7 +30,7 @@ const GROUNDING_DATE_SYSTEM_INSTRUCTION = `당신은 Google 검색 그라운딩(
 
 [출력 JSON 형식]
 {
-  "replyText": "탐색 기간 내 주요 공휴일, 업계 행사 동향, 그리고 추천 개최 시점에 대한 간결하고 품격 있는 한국어 브리핑 (2~4문장)",
+  "replyText": "탐색 기간 내 주요 공휴일, 업계 행사 동향, 그리고 추천 개최 시점에 대한 간결하고 품격 있는 브리핑 (2~4문장, [Language Directive] 지정 언어 엄수)",
   "targetDate": "YYYY-MM-DD",
   "suggestions": [
     {
@@ -37,15 +38,15 @@ const GROUNDING_DATE_SYSTEM_INSTRUCTION = `당신은 Google 검색 그라운딩(
       "endDate": "YYYY-MM-DD (단일 일자면 생략 가능)",
       "title": "공휴일명 / 업계 행사명 / 추천 개최 후보일 제목",
       "kind": "holiday | industry_event | recommended_date",
-      "advisory": "회피 권장 | 연계 고려 | 최적 후보 | 참고",
-      "description": "행사 기획 관점에서의 핵심 참고 사유 (1줄 요약)",
+      "advisory": "지정 언어로 짧은 배지 문구 (예: ko='회피 권장|연계 고려|최적 후보|참고', en='Avoid|Consider|Best Option|Info', ja='回避推奨|連携検討|最適候補|参考')",
+      "description": "행사 기획 관점에서의 핵심 참고 사유 (1줄 요약, 지정 언어 엄수)",
       "location": "정확한 공식 행사장·전시장 명칭 (~인근 표현 금지, 해당 시 기재)",
       "locationAddress": "시/도 시/군/구 도로명 건물번호 전체 상세 주소 (해당 시 기재)"
     }
   ],
   "suggestedPrompts": [
-    "후속으로 바로 지시할 수 있는 일정 등록 프롬프트 1",
-    "후속 프롬프트 2"
+    "후속으로 바로 지시할 수 있는 일정 등록 프롬프트 1 (지정 언어 엄수)",
+    "후속 프롬프트 2 (지정 언어 엄수)"
   ]
 }`;
 
@@ -170,27 +171,51 @@ export async function executeGroundedDateDiscovery(
 ): Promise<AgentCommandResponse> {
   const endRangeDate = computeEndMonthLabel(input.selectedDate, input.rangeMonths);
 
+  const locale = (input.viewerLocale || 'ko').toLowerCase();
+  const isEn = locale.startsWith('en');
+  const isJa = locale.startsWith('ja');
+
+  const localeDirective = isEn
+    ? '[Language Directive (STRICT): Write ALL natural-language JSON fields — replyText, suggestions[].title, suggestions[].advisory (Avoid / Consider / Best Option / Info), suggestions[].description, and suggestedPrompts — strictly in fluent, professional English. Never respond in Korean except for official proper nouns or street addresses.]'
+    : isJa
+    ? '[Language Directive (STRICT): Write ALL natural-language JSON fields — replyText, suggestions[].title, suggestions[].advisory (回避推奨 / 連携検討 / 最適候補 / 参考), suggestions[].description, and suggestedPrompts — strictly in natural, polite Japanese. Never respond in Korean except for official proper nouns or street addresses.]'
+    : '[Language Directive (STRICT): 모든 자연어 JSON 필드(replyText, suggestions[].title, advisory, description, suggestedPrompts)를 간결하고 품격 있는 한국어로 작성하십시오.]';
+
   const effectiveTopic =
     input.topic.trim() ||
     (input.activeProjectName
-      ? `${input.activeProjectName}${input.activeProjectClient ? ` (${input.activeProjectClient})` : ''} 관련 주요 행사 및 공휴일`
+      ? isEn
+        ? `Major public holidays and relevant industry events for ${input.activeProjectName}${input.activeProjectClient ? ` (${input.activeProjectClient})` : ''}`
+        : isJa
+        ? `${input.activeProjectName}${input.activeProjectClient ? ` (${input.activeProjectClient})` : ''} に関連する主な祝日・業界イベント`
+        : `${input.activeProjectName}${input.activeProjectClient ? ` (${input.activeProjectClient})` : ''} 관련 주요 행사 및 공휴일`
+      : isEn
+      ? 'South Korean public holidays and major industry conferences/exhibitions relevant to corporate event planning'
+      : isJa
+      ? '法人イベント・セミナー企画向けの韓国の祝日および主要業界カンファレンス・展示会'
       : '기업 비즈니스 행사·세미나 기획 시 참고할 대한민국 공휴일 및 주요 산업 박람회·컨퍼런스');
 
+  const allDayLabel = isEn ? 'All day' : isJa ? '終日' : '종일';
   const existingSummary = input.existingEvents.slice(0, 25).map((e) => ({
     date: e.date,
-    time: e.isAllDay ? '종일' : `${e.startTime}-${e.endTime}`,
+    time: e.isAllDay ? allDayLabel : `${e.startTime}-${e.endTime}`,
     title: e.title,
   }));
 
   const userPrompt = [
-    `[탐색 기준 기간]: ${input.selectedDate} ~ ${endRangeDate} (기준 연도: ${input.currentYear}년)`,
+    localeDirective,
+    `[Search Range]: ${input.selectedDate} ~ ${endRangeDate} (Year: ${input.currentYear})`,
     input.activeProjectName
-      ? `[현재 활성 프로젝트]: ${input.activeProjectName}${input.activeProjectClient ? ` · 발주/파트너: ${input.activeProjectClient}` : ''}`
+      ? `[Active Project]: ${input.activeProjectName}${input.activeProjectClient ? ` · Client/Partner: ${input.activeProjectClient}` : ''}`
       : '',
-    `[보유 중인 기존 캘린더 일정]: ${JSON.stringify(existingSummary)}`,
-    `[기획 중인 행사 주제 / 사용자 요청]: ${effectiveTopic}`,
+    `[Existing Calendar Events]: ${JSON.stringify(existingSummary)}`,
+    `[Topic / User Request]: ${effectiveTopic}`,
     '',
-    '위 기간에 해당하는 대한민국 공휴일(대체공휴일 포함)과 주제 연관 업계 주요 행사(컨퍼런스·박람회·학술일정 등)를 Google 검색으로 확인하고, 기존 일정 및 공휴일과 겹치지 않는 추천 개최 후보일까지 포함하여 지정된 JSON 형식으로 응답해 주십시오.',
+    isEn
+      ? 'Use Google Search to verify public holidays and relevant industry events within the range, propose conflict-free recommended dates, and return ONLY the specified JSON object in English.'
+      : isJa
+      ? 'Google検索で期間内の祝日と関連する業界主要イベントを確認し、既存予定や祝日と重ならない推奨開催候補日を含めて指定のJSONオブジェクトのみを日本語で返してください。'
+      : '위 기간에 해당하는 대한민국 공휴일(대체공휴일 포함)과 주제 연관 업계 주요 행사(컨퍼런스·박람회·학술일정 등)를 Google 검색으로 확인하고, 기존 일정 및 공휴일과 겹치지 않는 추천 개최 후보일까지 포함하여 지정된 JSON 형식으로 응답해 주십시오.',
   ]
     .filter(Boolean)
     .join('\n');

@@ -17,6 +17,7 @@ import {
   sanitizeResolveLocationPayload,
   validateEnrichLocationsRequest,
   sanitizeEnrichLocationsPayload,
+  validateTtsRequest,
   validateAndSanitizeOllamaProxyRequest,
   sanitizeClientGeminiApiKey,
   validateVerifyCloudKeyRequest,
@@ -34,6 +35,7 @@ import {
   verifyAndListCloudModels,
   isGeminiConfigured,
 } from './src/server/geminiAgent';
+import { executeGeminiTtsCommand } from './src/server/ttsService';
 import { registerExternalSyncRoutes } from './src/server/externalSyncRoutes';
 import { registerPushRoutes } from './src/server/pushRoutes';
 import {
@@ -278,6 +280,32 @@ app.post(
     } catch (err: unknown) {
       logSafeServerError('Enrich Locations API', err);
       const safe = toSafeErrorResponse(err, 'location', false);
+      res
+        .status(safe.status)
+        .json({ error: safe.error, ...(safe.code ? { code: safe.code } : {}) });
+    }
+  }
+);
+
+// 자연스러운 신경망 TTS 음성 합성 엔드포인트 (gemini-3.8-flash-lite-tts)
+app.post(
+  '/api/agent/tts',
+  apiRateLimiter,
+  textCommandJsonParser,
+  async (req, res) => {
+    try {
+      const validation = validateTtsRequest(req.body);
+      if (!validation.ok) {
+        res.status(validation.status).json({ error: validation.error });
+        return;
+      }
+
+      const customApiKey = sanitizeClientGeminiApiKey(req.headers['x-gemini-api-key']);
+      const result = await executeGeminiTtsCommand(validation.value, customApiKey);
+      res.json(result);
+    } catch (err: unknown) {
+      logSafeServerError('Agent TTS API', err);
+      const safe = toSafeErrorResponse(err, 'command', false);
       res
         .status(safe.status)
         .json({ error: safe.error, ...(safe.code ? { code: safe.code } : {}) });

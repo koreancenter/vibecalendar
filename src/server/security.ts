@@ -830,11 +830,27 @@ export const GroundingDatesRequestSchema = z
       .optional(),
     activeProjectName: z.string().max(200).nullish(),
     activeProjectClient: z.string().max(200).nullish(),
+    viewerLocale: z.string().max(20).nullish(),
     existingEvents: z
       .array(CalendarEventInputSchema)
       .max(MAX_EXISTING_EVENTS_INPUT)
       .optional()
       .default([]),
+  })
+  .strict();
+
+export const MAX_TTS_TEXT_LENGTH = 1500;
+export const ALLOWED_TTS_VOICES = ['Kore', 'Puck', 'Charon', 'Fenrir', 'Zephyr'] as const;
+export type AllowedTtsVoice = (typeof ALLOWED_TTS_VOICES)[number];
+
+export const TtsRequestSchema = z
+  .object({
+    text: z
+      .string()
+      .min(1, { message: '음성으로 변환할 텍스트가 비어 있습니다.' })
+      .max(MAX_TTS_TEXT_LENGTH * 2, { message: '음성 변환 요청 텍스트가 너무 깁니다.' }),
+    locale: z.string().max(20).nullish(),
+    voice: z.enum(ALLOWED_TTS_VOICES).optional(),
   })
   .strict();
 
@@ -929,7 +945,14 @@ export interface ValidatedGroundingDiscoveryRequest {
   selectedDate: string;
   activeProjectName?: string;
   activeProjectClient?: string;
+  viewerLocale?: string;
   existingEvents: CalendarEventItem[];
+}
+
+export interface ValidatedTtsRequest {
+  text: string;
+  locale?: string;
+  voice: AllowedTtsVoice;
 }
 
 export interface ValidatedLocationResolveRequest {
@@ -1270,7 +1293,39 @@ export function sanitizeGroundingDatesPayload(
     selectedDate,
     activeProjectName: sanitizeSingleLineText(input.activeProjectName, 100) || undefined,
     activeProjectClient: sanitizeSingleLineText(input.activeProjectClient, 100) || undefined,
+    viewerLocale: input.viewerLocale
+      ? sanitizeSingleLineText(input.viewerLocale, 16).toLowerCase()
+      : undefined,
     existingEvents,
+  };
+}
+
+export function validateTtsRequest(body: unknown): ValidationResult<ValidatedTtsRequest> {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { ok: false, status: 400, error: '유효하지 않은 음성 변환 요청 형식입니다.' };
+  }
+  const parsed = TtsRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      status: 400,
+      error: formatSafeZodError(parsed.error, '유효하지 않은 음성 변환 요청 형식입니다.'),
+    };
+  }
+  const cleanedText = stripUnsafeChars(parsed.data.text).trim().slice(0, MAX_TTS_TEXT_LENGTH);
+  if (!cleanedText) {
+    return { ok: false, status: 400, error: '음성으로 변환할 텍스트가 비어 있습니다.' };
+  }
+  const locale = parsed.data.locale
+    ? sanitizeSingleLineText(parsed.data.locale, 16).toLowerCase()
+    : undefined;
+  return {
+    ok: true,
+    value: {
+      text: cleanedText,
+      locale,
+      voice: parsed.data.voice || 'Kore',
+    },
   };
 }
 

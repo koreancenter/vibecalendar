@@ -380,6 +380,7 @@ export interface GroundedDateRequestParams {
   selectedDate: string;
   activeProjectName?: string;
   activeProjectClient?: string;
+  viewerLocale?: string;
   existingEvents: CalendarEventItem[];
 }
 
@@ -505,4 +506,56 @@ export async function enrichLocationsBatch(params: {
 
   return res.json() as Promise<EnrichLocationsBatchResponse>;
 }
+
+export interface SynthesizeSpeechResponse {
+  audioBase64: string;
+  mimeType: string;
+  language: string;
+  voice: string;
+  model: string;
+}
+
+export async function synthesizeAgentSpeech(params: {
+  text: string;
+  locale?: string;
+  voice?: 'Kore' | 'Puck' | 'Charon' | 'Fenrir' | 'Zephyr';
+  signal?: AbortSignal;
+}): Promise<SynthesizeSpeechResponse | null> {
+  const { apiKey } = await ensureCloudKeyHydrated();
+  const res = await fetch('/api/agent/tts', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(apiKey ? { 'X-Gemini-Api-Key': apiKey } : {}),
+    },
+    body: JSON.stringify({
+      text: params.text,
+      locale: params.locale,
+      voice: params.voice || 'Kore',
+    }),
+    signal: params.signal,
+  });
+
+  if (!res.ok) {
+    const errData = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (apiKey && isUnauthorizedCloudError(res.status, errData)) {
+      handleSavedCloudKeyUnauthorized(CLOUD_KEY_EXPIRED_MESSAGE);
+    }
+    return null;
+  }
+
+  const data = (await res.json()) as Partial<SynthesizeSpeechResponse>;
+  if (!data?.audioBase64 || typeof data.audioBase64 !== 'string') {
+    return null;
+  }
+
+  return {
+    audioBase64: data.audioBase64,
+    mimeType: data.mimeType || 'audio/wav',
+    language: data.language || 'ko-KR',
+    voice: data.voice || 'Kore',
+    model: data.model || 'gemini-3.8-flash-lite-tts',
+  };
+}
+
 

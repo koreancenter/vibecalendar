@@ -42,16 +42,33 @@ const VALID_CATEGORIES = new Set<CalendarCategory>([
   '기타',
 ]);
 
-export const COMPACT_LOCAL_SYSTEM_PROMPT = `당신은 한국어 일정 관리 컨시어지입니다. 반드시 순수 JSON 객체 하나만 출력하세요. 마크다운 코드블록 없이 JSON만 반환하세요.
+export function buildLocalSystemPrompt(viewerLocale?: string): string {
+  const locale = (viewerLocale || 'ko').toLowerCase();
+  const isEn = locale.startsWith('en');
+  const isJa = locale.startsWith('ja');
 
-출력 JSON 스키마:
+  const roleLine = isEn
+    ? 'You are a multilingual private calendar concierge. Output ONLY one raw JSON object without markdown code fences. Write ALL natural-language fields (replyText, diffSummary, recommendedVenues reason/capacityInfo/priceRange/category) strictly in English.'
+    : isJa
+    ? 'あなたは多言語対応のプライベートカレンダーコンシェルジュです。マークダウンコードブロックなしで純粋なJSONオブジェクトのみを出力してください。すべての自然言語フィールド（replyText、diffSummary、recommendedVenues の各説明）は必ず自然な日本語で記述してください。'
+    : '당신은 한국어·영어·일본어를 지원하는 프라이빗 일정 관리 컨시어지입니다. 반드시 순수 JSON 객체 하나만 출력하세요. 마크다운 코드블록 없이 JSON만 반환하세요. replyText 등 모든 자연어 필드는 한국어로 작성하세요.';
+
+  const replyHint = isEn
+    ? 'English response message'
+    : isJa
+    ? '日本語の案内メッセージ'
+    : '한국어 안내 메시지';
+
+  return `${roleLine}
+
+JSON Schema:
 {
   "actionType": "QUERY_EVENTS" | "CREATE_EVENT" | "UPDATE_EVENT" | "DELETE_EVENT" | "RECOMMEND_VENUE" | "GENERAL_CHAT",
   "targetDate": "YYYY-MM-DD",
-  "replyText": "한국어 안내 메시지",
+  "replyText": "${replyHint}",
   "createdEvents": [
     {
-      "title": "일정 제목",
+      "title": "event title",
       "date": "YYYY-MM-DD",
       "endDate": "YYYY-MM-DD",
       "startTime": "HH:mm",
@@ -59,41 +76,45 @@ export const COMPACT_LOCAL_SYSTEM_PROMPT = `당신은 한국어 일정 관리 �
       "timeZone": "Asia/Seoul",
       "isAllDay": false,
       "category": "업무" | "방문·출장" | "식사·모임" | "개인" | "행사·세미나" | "기타",
-      "location": "정확한 공식 장소·건물·호실명 (~인근 표현 금지)",
-      "locationAddress": "시/도 시/군/구 도로명 건물번호 상세 주소",
-      "content": "상세 메모",
+      "location": "official venue/building/room name",
+      "locationAddress": "full street address",
+      "content": "detailed notes",
       "recurrence": { "frequency": "daily" | "weekly" | "biweekly" | "monthly" | "yearly", "until": "YYYY-MM-DD" }
     }
   ],
   "updatedEvent": {
-    "id": "대상 일정 id",
-    "targetTitle": "대상 일정 제목",
-    "diffSummary": "변경 요약",
-    "updates": { "date": "YYYY-MM-DD", "endDate": "YYYY-MM-DD", "startTime": "HH:mm", "endTime": "HH:mm", "timeZone": "Asia/Seoul", "title": "제목", "location": "정확한 공식 장소명", "locationAddress": "상세 도로명 주소" }
+    "id": "target event id",
+    "targetTitle": "target event title",
+    "diffSummary": "change summary in active language",
+    "updates": { "date": "YYYY-MM-DD", "endDate": "YYYY-MM-DD", "startTime": "HH:mm", "endTime": "HH:mm", "timeZone": "Asia/Seoul", "title": "title", "location": "official venue name", "locationAddress": "full street address" }
   },
   "updatedEvents": [],
   "deletedEventId": null,
   "deletedEventIds": [],
   "recommendedVenues": [
     {
-      "name": "정확한 공식 상호·장소명 (~인근 금지)",
-      "category": "업종",
-      "address": "시/도 시/군/구 도로명 건물번호 상세 주소",
-      "capacityInfo": "수용 인원",
-      "priceRange": "가격대",
-      "reason": "추천 사유",
+      "name": "official venue name",
+      "category": "venue category",
+      "address": "full street address",
+      "capacityInfo": "capacity info",
+      "priceRange": "price range",
+      "reason": "recommendation reason in active language",
       "targetDate": "YYYY-MM-DD"
     }
   ]
 }
 
-규칙:
-1. 일정 조회 질문이면 actionType="QUERY_EVENTS", createdEvents=[]로 설정하세요.
-2. 새 일정 등록·역산 마일스톤 생성·첨부 문서 추출이면 actionType="CREATE_EVENT"로 설정하고 createdEvents에 담으세요. 시간이 없으면 10:00~11:00(점심은 12:00~13:30)로 설정하세요. "매주/격주/매일/매월" 반복 표현이 있으면 recurrence를 설정하고, 특정 시간대·해외 도시 시각 언급 시 timeZone에 IANA 시간대를 기록하세요.
-3. 단일 또는 복수 일정 변경은 actionType="UPDATE_EVENT"와 updatedEvent 또는 updatedEvents 배열에 대상 id를 담으세요.
-4. 단일 또는 복수 일정 삭제는 actionType="DELETE_EVENT"와 deletedEventId 또는 deletedEventIds 배열에 대상 id를 담으세요.
-5. 식당/모임 장소 추천은 actionType="RECOMMEND_VENUE"와 recommendedVenues에 2~3곳을 담으세요.
-6. 모든 장소명(location, name)과 주소(locationAddress, address)에서 "~인근", "~근처", "~부근" 같은 모호한 수식어는 절대 사용하지 말고 정확한 공식 장소명과 상세 주소를 분리하여 기재하세요.`;
+Rules:
+1. For schedule lookup questions, set actionType="QUERY_EVENTS" and createdEvents=[].
+2. For creating events, milestones, or extracting from attachments, set actionType="CREATE_EVENT" and populate createdEvents. Default time is 10:00~11:00 (lunch: 12:00~13:30). Keep recurrence and IANA timeZone when specified.
+3. For updating 1 or more events, set actionType="UPDATE_EVENT" with updatedEvent/updatedEvents containing exact target IDs.
+4. For deleting 1 or more events, set actionType="DELETE_EVENT" with deletedEventId/deletedEventIds.
+5. For venue recommendations, set actionType="RECOMMEND_VENUE" with 2-3 recommendedVenues.
+6. Never use vague location modifiers like "near" / "인근" / "付近". Separate exact official venue name and full street address.
+7. Keep category enum values exactly one of: "업무", "방문·출장", "식사·모임", "개인", "행사·세미나", "기타".`;
+}
+
+export const COMPACT_LOCAL_SYSTEM_PROMPT = buildLocalSystemPrompt('ko');
 
 export function prepareLocalPromptPayload(
   prompt: string,
@@ -146,10 +167,15 @@ export function prepareLocalPromptPayload(
     locationAddress: e.locationAddress,
   }));
 
+  const viewerLocale = (context.viewerLocale || 'ko').toLowerCase();
+  const isEn = viewerLocale.startsWith('en');
+  const isJa = viewerLocale.startsWith('ja');
+
   const compactContext = {
     currentYear: context.currentYear,
     selectedDate: context.selectedDate,
     viewerTimeZone: context.viewerTimeZone || detectBrowserTimeZone(),
+    viewerLocale: context.viewerLocale || 'ko',
     lastReferencedEvent: context.lastReferencedEvent
       ? {
           id: context.lastReferencedEvent.id,
@@ -165,12 +191,23 @@ export function prepareLocalPromptPayload(
 
   const effectivePrompt =
     prompt.trim() ||
-    '첨부된 데이터에서 일정, 일시, 장소, 준비 사항을 추출하여 캘린더 일정으로 등록하고 요약해 주세요.';
+    (isEn
+      ? 'Extract schedules, dates/times, venues, and preparation notes from the attached data, register them as calendar events, and summarize.'
+      : isJa
+      ? '添付データから予定・日時・場所・準備事項を抽出し、カレンダー予定として登録して要約してください。'
+      : '첨부된 데이터에서 일정, 일시, 장소, 준비 사항을 추출하여 캘린더 일정으로 등록하고 요약해 주세요.');
+
+  const localeDirective = isEn
+    ? '[Language Directive: Output replyText, diffSummary, and all natural-language explanations strictly in English.]'
+    : isJa
+    ? '[Language Directive: Output replyText, diffSummary, and all natural-language explanations strictly in polite Japanese (日本語).]'
+    : '[Language Directive: replyText와 모든 자연어 설명을 한국어로 작성하세요.]';
 
   const userContent = [
-    `[기준 컨텍스트]\n${JSON.stringify(compactContext)}`,
+    `[Context]\n${JSON.stringify(compactContext)}`,
     ...textBlocks,
-    `[사용자 요청]\n${effectivePrompt}`,
+    localeDirective,
+    `[User Request]\n${effectivePrompt}`,
   ].join('\n\n');
 
   return { userContent, inlineImagesBase64 };
