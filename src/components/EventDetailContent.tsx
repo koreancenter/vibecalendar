@@ -6,13 +6,9 @@ import {
   Trash2,
   CheckCircle,
   Circle,
-  CheckSquare,
-  Square,
   Download,
   AlertTriangle,
   X,
-  FileText,
-  ListTodo,
   FolderKanban,
   Share2,
   Plus,
@@ -22,7 +18,6 @@ import {
   Check,
   Repeat,
   History,
-  RotateCcw,
   Lock,
   RefreshCw,
   Bell,
@@ -66,14 +61,13 @@ import {
   summarizeLeadMinutesList,
 } from '../shared/notificationSchema';
 import { useEventHistoryOptional } from '../hooks/useEventHistory';
-import {
-  describeEventFieldChanges,
-  formatHistoryTimestamp,
-} from '../utils/eventHistoryDiff';
 import { resolveEventLuxuryTheme } from '../utils/eventTheme';
 import { generateIcsContent, downloadIcsFile } from '../utils/icsExport';
 import { resolveLocationDetails } from '../services/agentApi';
 import { LocationPinPreviewCard } from './LocationPinPreviewCard';
+import { EventDetailHistoryPanel } from './detail/EventDetailHistoryPanel';
+import { EventDetailChecklistSection } from './detail/EventDetailChecklistSection';
+import { EventDetailNotesSection } from './detail/EventDetailNotesSection';
 
 interface EventDetailContentProps {
   event: CalendarEventItem;
@@ -185,12 +179,6 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
   const [recurrenceUntilDraft, setRecurrenceUntilDraft] = useState(event.recurrence?.until || '');
   const [coreError, setCoreError] = useState<string | null>(null);
 
-  const [isEditingContent, setIsEditingContent] = useState(false);
-  const [contentDraft, setContentDraft] = useState(event.content || '');
-
-  const [newCheckItemText, setNewCheckItemText] = useState('');
-  const [editingCheckId, setEditingCheckId] = useState<string | null>(null);
-  const [editingCheckText, setEditingCheckText] = useState('');
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
   const [isReminderEditorOpen, setIsReminderEditorOpen] = useState(false);
   const [customLeadInput, setCustomLeadInput] = useState('');
@@ -255,14 +243,6 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
   ]);
 
   useEffect(() => {
-    setIsEditingContent(false);
-    setContentDraft(event.content || '');
-  }, [event.id, event.content]);
-
-  useEffect(() => {
-    setNewCheckItemText('');
-    setEditingCheckId(null);
-    setEditingCheckText('');
     setIsHistoryExpanded(false);
     setIsReminderEditorOpen(false);
     setCustomLeadInput('');
@@ -544,44 +524,6 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
     setCoreError(null);
   };
 
-  const handleSaveContent = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!onUpdateEventFields) return;
-    onUpdateEventFields(
-      event.id,
-      { content: contentDraft.trim() || undefined },
-      contentDraft.trim()
-        ? lt(
-            '일정 상세 메모가 저장되었습니다.',
-            'Event notes saved.',
-            '予定の詳細メモを保存しました。'
-          )
-        : lt(
-            '일정 상세 메모가 비워졌습니다.',
-            'Event notes cleared.',
-            '予定の詳細メモを消去しました。'
-          )
-    );
-    setIsEditingContent(false);
-  };
-
-  const handleSubmitNewChecklistItem = () => {
-    if (!onAddChecklistItem) return;
-    const trimmed = newCheckItemText.trim();
-    if (!trimmed) return;
-    onAddChecklistItem(event.id, trimmed);
-    setNewCheckItemText('');
-  };
-
-  const handleCommitCheckEdit = (itemId: string) => {
-    const trimmed = editingCheckText.trim();
-    if (trimmed && onUpdateChecklistItemText) {
-      onUpdateChecklistItemText(event.id, itemId, trimmed);
-    }
-    setEditingCheckId(null);
-    setEditingCheckText('');
-  };
-
   const hasAnyLocationData = Boolean(
     event.location ||
       event.locationAddress ||
@@ -766,93 +708,12 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
       <div className="flex-1 px-4 py-4 sm:px-6 sm:py-5 overflow-y-auto select-text">
         {/* 선택된 일정 전용 단계별 수정 히스토리 패널 */}
         {isHistoryExpanded && historyApi && (
-          <div className="mb-5 pb-4 border-b border-white/[0.07] select-none">
-            <div className="pb-2 border-b border-white/[0.06] flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs">
-                <History className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
-                <span className="font-medium text-neutral-100">
-                  {lt('수정 히스토리', 'Edit History', '編集履歴')}
-                </span>
-                {eventHistoryEntries.length > 0 && (
-                  <>
-                    <span aria-hidden="true" className="text-neutral-600">
-                      ·
-                    </span>
-                    <span className="font-mono text-[11px] text-neutral-400 tabular-nums">
-                      {lt(
-                        `${eventHistoryEntries.length}건`,
-                        `${eventHistoryEntries.length}`,
-                        `${eventHistoryEntries.length}件`
-                      )}
-                    </span>
-                  </>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsHistoryExpanded(false)}
-                className="text-[11px] text-neutral-500 hover:text-neutral-200 transition-colors cursor-pointer"
-              >
-                {lt('접기', 'Collapse', '折りたたむ')}
-              </button>
-            </div>
-
-            {eventHistoryEntries.length === 0 ? (
-              <div className="px-3.5 py-4 text-center text-xs text-neutral-500">
-                {lt(
-                  '현재 세션에서 기록된 변경 내역이 없습니다',
-                  'No changes recorded in the current session',
-                  '現在のセッションで記録された変更はありません'
-                )}
-              </div>
-            ) : (
-              <div className="max-h-48 overflow-y-auto p-1.5 space-y-0.5">
-                {eventHistoryEntries.map((entry) => {
-                  const beforeEv = entry.beforeEvents.find((ev) => ev.id === masterEventId);
-                  const afterEv = entry.afterEvents.find((ev) => ev.id === masterEventId);
-                  const perEventDiff =
-                    beforeEv && afterEv
-                      ? describeEventFieldChanges(beforeEv, afterEv, lang)
-                      : entry.detail;
-
-                  return (
-                    <div
-                      key={entry.id}
-                      className="px-2.5 py-1.5 rounded-lg hover:bg-white/[0.04] flex items-center justify-between gap-2.5 transition-colors"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="text-xs text-neutral-200 truncate">
-                          {perEventDiff || entry.label}
-                        </div>
-                        <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-neutral-500 font-mono tabular-nums truncate">
-                          <span>{formatHistoryTimestamp(entry.timestamp, lang)}</span>
-                          <span aria-hidden="true" className="text-neutral-600">
-                            ·
-                          </span>
-                          <span className="font-sans truncate">{entry.label}</span>
-                        </div>
-                      </div>
-
-                      {beforeEv ? (
-                        <button
-                          type="button"
-                          onClick={() => historyApi.restoreEventSnapshot(entry.id, masterEventId)}
-                          className="h-6 px-2 rounded-md bg-white/[0.05] hover:bg-white/[0.12] border border-white/[0.08] text-[11px] text-neutral-200 hover:text-white inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                        >
-                          <RotateCcw className="w-2.5 h-2.5 shrink-0" />
-                          <span>{lt('이전 상태 복원', 'Restore', '以前の状態に戻す')}</span>
-                        </button>
-                      ) : (
-                        <span className="text-[11px] text-neutral-500 whitespace-nowrap shrink-0">
-                          {lt('최초 등록', 'Created', '初回登録')}
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          <EventDetailHistoryPanel
+            entries={eventHistoryEntries}
+            masterEventId={masterEventId}
+            onRestoreSnapshot={historyApi.restoreEventSnapshot}
+            onCollapse={() => setIsHistoryExpanded(false)}
+          />
         )}
         {/* 제목 & 완료 토글 + 인라인 일시·시간대 편집 */}
         {isEditingCore ? (
@@ -1434,215 +1295,21 @@ export const EventDetailContent: React.FC<EventDetailContentProps> = ({
         </div>
 
         {/* 1순위(실행 우선): 체크리스트 (무박스 에디토리얼 리스트 · 조회/토글/추가/수정/삭제) */}
-        {((event.checklist && event.checklist.length > 0) || Boolean(effectiveAddChecklistItem)) && (
-          <div className="border-t border-white/[0.06] pt-4 mt-1 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-neutral-300 flex items-center gap-1.5">
-                <ListTodo className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
-                <span>{lt('체크리스트', 'Checklist', 'チェックリスト')}</span>
-              </span>
-              {event.checklist && event.checklist.length > 0 && (
-                <span className="text-[11px] font-mono text-neutral-300 tabular-nums">
-                  {event.checklist.filter((c) => c.done).length} / {event.checklist.length}
-                </span>
-              )}
-            </div>
-
-            <div className="space-y-0.5">
-              {event.checklist?.map((item) => {
-                const isEditingItem = editingCheckId === item.id;
-                return (
-                  <div
-                    key={item.id}
-                    className="flex items-center gap-2.5 py-1.5 px-1.5 -mx-1.5 rounded-md hover:bg-white/[0.03] transition-colors group select-none"
-                  >
-                    {isEditingItem ? (
-                      <div className="flex-1 flex items-center gap-1.5">
-                        <input
-                          type="text"
-                          value={editingCheckText}
-                          onChange={(e) => setEditingCheckText(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              handleCommitCheckEdit(item.id);
-                            } else if (e.key === 'Escape') {
-                              e.preventDefault();
-                              setEditingCheckId(null);
-                              setEditingCheckText('');
-                            }
-                          }}
-                          autoFocus
-                          className="flex-1 h-7 px-2 rounded bg-[var(--bg-canvas)] border border-[var(--border-strong)] text-xs text-[var(--text-primary)] outline-hidden"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleCommitCheckEdit(item.id)}
-                          className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1 rounded inline-flex items-center justify-center text-emerald-400 hover:bg-white/[0.07] cursor-pointer shrink-0"
-                          title={lt('저장', 'Save', '保存')}
-                        >
-                          <Check className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => onToggleChecklistItem(event.id, item.id)}
-                          className="flex items-start gap-2.5 flex-1 min-w-0 text-left cursor-pointer"
-                        >
-                          {item.done ? (
-                            <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                          ) : (
-                            <Square className="w-4 h-4 text-neutral-400 group-hover:text-neutral-200 shrink-0 mt-0.5" />
-                          )}
-                          <span
-                            className={`text-sm leading-snug break-keep ${
-                              item.done ? 'line-through text-neutral-400' : 'text-[var(--text-primary)]'
-                            }`}
-                          >
-                            {item.text}
-                          </span>
-                        </button>
-
-                        {(effectiveUpdateChecklistItemText || effectiveDeleteChecklistItem) && (
-                          <div className="flex items-center gap-0.5 opacity-75 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0">
-                            {effectiveUpdateChecklistItemText && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setEditingCheckId(item.id);
-                                  setEditingCheckText(item.text);
-                                }}
-                                className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1 rounded inline-flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.06] cursor-pointer"
-                                title={lt('항목 수정', 'Edit item', '項目を編集')}
-                              >
-                                <Pencil className="w-3 h-3" />
-                              </button>
-                            )}
-                            {effectiveDeleteChecklistItem && (
-                              <button
-                                type="button"
-                                onClick={() => effectiveDeleteChecklistItem(event.id, item.id)}
-                                className="min-h-8 min-w-8 sm:min-h-0 sm:min-w-0 p-2 sm:p-1 rounded inline-flex items-center justify-center text-neutral-400 hover:text-rose-300 hover:bg-rose-500/10 cursor-pointer"
-                                title={lt('항목 삭제', 'Delete item', '項目を削除')}
-                              >
-                                <X className="w-3 h-3" />
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
-                );
-              })}
-
-              {effectiveAddChecklistItem && (
-                <div className="flex items-center gap-2 pt-2 mt-1 border-t border-white/[0.04]">
-                  <Plus className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
-                  <input
-                    type="text"
-                    value={newCheckItemText}
-                    onChange={(e) => setNewCheckItemText(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        handleSubmitNewChecklistItem();
-                      }
-                    }}
-                    placeholder={lt('새 준비 항목 입력 후 Enter...', 'Add checklist item & press Enter...', '新しい項目を入力してEnter...')}
-                    className="flex-1 h-7 bg-transparent text-xs text-neutral-100 placeholder:text-neutral-400 outline-hidden"
-                  />
-                  {newCheckItemText.trim() && (
-                    <button
-                      type="button"
-                      onClick={handleSubmitNewChecklistItem}
-                      className="h-6 px-2 rounded-md bg-white/[0.08] hover:bg-white/[0.14] text-[11px] font-medium text-neutral-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                      title={lt('체크리스트 항목 추가', 'Add checklist item', 'チェックリスト項目を追加')}
-                    >
-                      {lt('추가', 'Add', '追加')}
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
+        <EventDetailChecklistSection
+          eventId={event.id}
+          checklist={event.checklist}
+          onToggleChecklistItem={onToggleChecklistItem}
+          onAddChecklistItem={effectiveAddChecklistItem}
+          onUpdateChecklistItemText={effectiveUpdateChecklistItemText}
+          onDeleteChecklistItem={effectiveDeleteChecklistItem}
+        />
 
         {/* 2순위: 상세 메모 및 파트너 정보 (에디토리얼 본문 · 박스 제거) */}
-        {(isEditingContent || event.content || effectiveUpdateEventFields) && (
-          <div className="border-t border-white/[0.06] pt-4 mt-4">
-            {isEditingContent ? (
-              <form
-                onSubmit={handleSaveContent}
-                className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-2.5"
-              >
-                <span className="text-xs font-medium text-neutral-200 flex items-center gap-1.5">
-                  <FileText className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
-                  <span>{lt('상세 메모 및 파트너 정보 편집', 'Edit Notes & Partner Info', '詳細メモ・パートナー情報を編集')}</span>
-                </span>
-                <textarea
-                  rows={4}
-                  value={contentDraft}
-                  onChange={(e) => setContentDraft(e.target.value)}
-                  autoFocus
-                  placeholder={lt('담당자 연락처, 견적·세팅 지침, 반입 동선 기록...', 'Contact notes, setup instructions, logistics details...', '担当者連絡先、設営指示、搬入動線などを記録...')}
-                  className="w-full p-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-neutral-500 outline-none resize-y leading-relaxed"
-                />
-                <div className="flex items-center justify-end gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setContentDraft(event.content || '');
-                      setIsEditingContent(false);
-                    }}
-                    className="h-8 px-3 rounded-lg border border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.06] text-xs text-neutral-200 transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    {lt('취소', 'Cancel', 'キャンセル')}
-                  </button>
-                  <button
-                    type="submit"
-                    className="h-8 px-3.5 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] hover:opacity-90 text-xs font-semibold transition-opacity cursor-pointer whitespace-nowrap"
-                  >
-                    {lt('저장', 'Save', '保存')}
-                  </button>
-                </div>
-              </form>
-            ) : event.content ? (
-              <div className="space-y-2 group/memo">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-neutral-300 flex items-center gap-1.5">
-                    <FileText className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
-                    <span>{lt('상세 메모 및 파트너 정보', 'Notes & Partner Info', '詳細メモ・パートナー情報')}</span>
-                  </span>
-                  {effectiveUpdateEventFields && (
-                    <button
-                      type="button"
-                      onClick={() => setIsEditingContent(true)}
-                      className="h-6 px-2 rounded-md text-[11px] text-neutral-300 hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                    >
-                      <Pencil className="w-3 h-3 shrink-0" />
-                      <span>{lt('편집', 'Edit', '編集')}</span>
-                    </button>
-                  )}
-                </div>
-                <div className="text-sm text-[var(--text-primary)] whitespace-pre-wrap leading-[1.68]">
-                  {event.content}
-                </div>
-              </div>
-            ) : effectiveUpdateEventFields ? (
-              <button
-                type="button"
-                onClick={() => setIsEditingContent(true)}
-                className="w-full py-1.5 text-xs text-neutral-300 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer select-none"
-              >
-                <Plus className="w-3.5 h-3.5 shrink-0" />
-                <span>{lt('상세 메모 · 파트너 정보 추가', 'Add Notes & Partner Info', '詳細メモ・パートナー情報を追加')}</span>
-              </button>
-            ) : null}
-          </div>
-        )}
+        <EventDetailNotesSection
+          eventId={event.id}
+          content={event.content}
+          onUpdateEventFields={effectiveUpdateEventFields}
+        />
 
         {/* 3순위: 핀 위치 미리보기 & 상세 주소 · 연락처 명세 */}
         {(isEditingLocation || hasAnyLocationData || effectiveUpdateLocation) && (
