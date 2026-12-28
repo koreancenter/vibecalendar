@@ -61,7 +61,6 @@ const SharePassCollaborativeWorkspace = React.lazy(() =>
     default: m.SharePassCollaborativeWorkspace,
   }))
 );
-import { createE2eeSharePassWorkspace } from './services/sharePassWorkspaceClient';
 import { purgeAllNotificationIdbData } from './services/notifications/notificationIdb';
 import {
   CLOUD_KEY_EXPIRED_MESSAGE,
@@ -1675,6 +1674,14 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 768 : true
   );
+  const [hasOpenedSidebar, setHasOpenedSidebar] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  );
+  useEffect(() => {
+    if (isSidebarOpen) {
+      setHasOpenedSidebar(true);
+    }
+  }, [isSidebarOpen]);
   const mobileWorkspaceRef = useRef<HTMLDivElement>(null);
   const mobileDrawerRef = useRef<HTMLDivElement>(null);
   const mobileDrawerScrimRef = useRef<HTMLDivElement>(null);
@@ -1954,6 +1961,9 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
         const linkedEventId = target.kind === 'event' ? target.event.id : undefined;
         const linkedProjectId = target.kind === 'project' ? target.project.id : undefined;
 
+        const { createE2eeSharePassWorkspace } = await import(
+          './services/sharePassWorkspaceClient'
+        );
         const { docId, masterKeyB64u, inviteUrl, record } =
           await createE2eeSharePassWorkspace({
             payload,
@@ -2757,47 +2767,49 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
                 : 'md:-translate-x-5 md:opacity-0'
             }`}
           >
-            <React.Suspense
-              fallback={
-                <div className="w-full h-full bg-[var(--bg-surface)] flex items-center justify-center text-xs text-[var(--text-muted)]">
-                  {lt('컨시어지 불러오는 중...', 'Loading concierge...', 'コンシェルジュを読み込み中...')}
-                </div>
-              }
-            >
-              <AiChatSidebar
-                currentYear={currentYear}
-                selectedDate={selectedDate}
-                viewerTimeZone={tzPrefs.viewerTimeZone}
-                existingEvents={selectedProjectIds.length >= 2 ? filteredEvents : events}
-                selectedEvent={selectedEvent}
-                onApplyResponse={(res) => {
-                  if (res.actionType === 'QUERY_EVENTS') {
-                    setViewMode('agenda');
+            {hasOpenedSidebar && (
+              <React.Suspense
+                fallback={
+                  <div className="w-full h-full bg-[var(--bg-surface)] flex items-center justify-center text-xs text-[var(--text-muted)]">
+                    {lt('컨시어지 불러오는 중...', 'Loading concierge...', 'コンシェルジュを読み込み中...')}
+                  </div>
+                }
+              >
+                <AiChatSidebar
+                  currentYear={currentYear}
+                  selectedDate={selectedDate}
+                  viewerTimeZone={tzPrefs.viewerTimeZone}
+                  existingEvents={selectedProjectIds.length >= 2 ? filteredEvents : events}
+                  selectedEvent={selectedEvent}
+                  onApplyResponse={(res) => {
+                    if (res.actionType === 'QUERY_EVENTS') {
+                      setViewMode('agenda');
+                      if (typeof window !== 'undefined' && window.innerWidth < 768) {
+                        setIsSidebarOpen(false);
+                      }
+                    }
+                    handleApplyAgentResponse(res);
+                  }}
+                  onPatchEventsLocations={handlePatchEventsLocations}
+                  onCreateEventFromVenue={handleCreateEventFromVenue}
+                  onAddGroundedSuggestion={handleCreateEventFromGroundedSuggestion}
+                  onJumpToDate={(date) => {
+                    jumpToDate(date);
                     if (typeof window !== 'undefined' && window.innerWidth < 768) {
                       setIsSidebarOpen(false);
                     }
-                  }
-                  handleApplyAgentResponse(res);
-                }}
-                onPatchEventsLocations={handlePatchEventsLocations}
-                onCreateEventFromVenue={handleCreateEventFromVenue}
-                onAddGroundedSuggestion={handleCreateEventFromGroundedSuggestion}
-                onJumpToDate={(date) => {
-                  jumpToDate(date);
-                  if (typeof window !== 'undefined' && window.innerWidth < 768) {
-                    setIsSidebarOpen(false);
-                  }
-                }}
-                onUpdateTimeSlot={handleUpdateTimeSlot}
-                showToast={showToast}
-                projects={projects}
-                selectedProjectId={selectedProjectId}
-                selectedProjectIds={selectedProjectIds}
-                externalPromptRequest={externalPromptRequest}
-                onConsumeExternalPrompt={() => setExternalPromptRequest(null)}
-                onCloseMobile={() => setIsSidebarOpen(false)}
-              />
-            </React.Suspense>
+                  }}
+                  onUpdateTimeSlot={handleUpdateTimeSlot}
+                  showToast={showToast}
+                  projects={projects}
+                  selectedProjectId={selectedProjectId}
+                  selectedProjectIds={selectedProjectIds}
+                  externalPromptRequest={externalPromptRequest}
+                  onConsumeExternalPrompt={() => setExternalPromptRequest(null)}
+                  onCloseMobile={() => setIsSidebarOpen(false)}
+                />
+              </React.Suspense>
+            )}
           </div>
         </div>
 
@@ -3580,6 +3592,9 @@ export default function App() {
       const profile = readOrCreateCollabProfile();
       const viewerZone =
         Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Seoul';
+      const { createE2eeSharePassWorkspace } = await import(
+        './services/sharePassWorkspaceClient'
+      );
       const { docId, masterKeyB64u, inviteUrl } = await createE2eeSharePassWorkspace({
         payload,
         host: {
