@@ -9,6 +9,7 @@ import {
   Database,
   Download,
   FolderInput,
+  Globe,
   History,
   KeyRound,
   Layers,
@@ -21,6 +22,7 @@ import {
   Undo2,
   Upload,
   Users,
+  Check,
 } from 'lucide-react';
 import {
   SUPPORTED_LANGUAGES,
@@ -51,6 +53,11 @@ import {
 import { PWAInstallButton } from './PWAInstallButton';
 import { TopBarTooltip } from './common/TopBarTooltip';
 import type { LegalDrawerTab } from './vault/LegalAndColophonDrawer';
+import {
+  getLocalizedHolidayCountryName,
+  HOLIDAY_COUNTRIES,
+} from '../shared/holidayCatalog';
+import type { UsePublicHolidaysResult } from '../hooks/usePublicHolidays';
 
 const PDF_THEME_STORAGE_KEY = 'vibe_pdf_export_theme_v1';
 
@@ -80,10 +87,11 @@ export interface WorkspaceSettingsPopoverProps {
   onImportWorkspaceJsonFile?: (file: File) => void;
   onOpenLegalDrawer: (tab: LegalDrawerTab) => void;
   onPwaInstalled?: () => void;
+  holidayPrefs?: UsePublicHolidaysResult;
   showToast: (msg: string) => void;
 }
 
-type PopoverSubView = 'main' | 'history' | 'export';
+type PopoverSubView = 'main' | 'history' | 'export' | 'holidays';
 
 export const WorkspaceSettingsPopover: React.FC<WorkspaceSettingsPopoverProps> = ({
   reminderLeadMinutes,
@@ -111,6 +119,7 @@ export const WorkspaceSettingsPopover: React.FC<WorkspaceSettingsPopoverProps> =
   onImportWorkspaceJsonFile,
   onOpenLegalDrawer,
   onPwaInstalled,
+  holidayPrefs,
   showToast,
 }) => {
   const { lang, lt } = useLocaleText();
@@ -531,6 +540,34 @@ export const WorkspaceSettingsPopover: React.FC<WorkspaceSettingsPopoverProps> =
                         </span>
                       ) : null}
                       <span>S</span>
+                    </span>
+                  </button>
+                )}
+
+                {holidayPrefs && (
+                  <button
+                    type="button"
+                    onClick={() => setSubView('holidays')}
+                    className="w-full px-3.5 py-2 flex items-center justify-between hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                  >
+                    <span className="flex items-center gap-2 min-w-0">
+                      <Globe className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
+                      <span className="truncate">
+                        {lt('국가별 공휴일 표시', 'Public Holidays', '祝日自動表示')}
+                      </span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[var(--text-muted)] tabular-nums shrink-0">
+                      <span>
+                        {!holidayPrefs.enabled
+                          ? lt('꺼짐', 'Off', 'オフ')
+                          : holidayPrefs.mode === 'auto'
+                          ? `${lt('자동', 'Auto', '自動')} · ${holidayPrefs.autoCountry}`
+                          : holidayPrefs.activeCountries.slice(0, 2).join('·') +
+                            (holidayPrefs.activeCountries.length > 2
+                              ? `+${holidayPrefs.activeCountries.length - 2}`
+                              : '')}
+                      </span>
+                      <ChevronRight className="w-3.5 h-3.5" />
                     </span>
                   </button>
                 )}
@@ -964,6 +1001,158 @@ export const WorkspaceSettingsPopover: React.FC<WorkspaceSettingsPopoverProps> =
                     )}
                   </>
                 )}
+              </div>
+            </div>
+          )}
+          {subView === 'holidays' && holidayPrefs && (
+            <div>
+              <div className="px-3 py-2.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSubView('main')}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)] hover:opacity-80 transition-opacity cursor-pointer whitespace-nowrap"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>{lt('국가별 공휴일 표시', 'Public Holidays', '祝日自動表示')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={holidayPrefs.enabled}
+                  onClick={() => holidayPrefs.setEnabled(!holidayPrefs.enabled)}
+                  className={`h-5 px-2 rounded-md text-[10px] font-medium border transition-colors cursor-pointer whitespace-nowrap ${
+                    holidayPrefs.enabled
+                      ? 'bg-rose-400/15 border-rose-400/35 text-rose-200'
+                      : 'bg-[var(--bg-hover)] border-[var(--border-subtle)] text-[var(--text-muted)]'
+                  }`}
+                >
+                  {holidayPrefs.enabled
+                    ? lt('표시 중', 'On', '表示中')
+                    : lt('꺼짐', 'Off', 'オフ')}
+                </button>
+              </div>
+
+              <div className="p-3 space-y-3">
+                <div className="grid grid-cols-2 gap-1 p-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-hover)]">
+                  <button
+                    type="button"
+                    onClick={() => holidayPrefs.resetToAuto()}
+                    className={`py-1.5 rounded-md text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
+                      holidayPrefs.mode === 'auto' && holidayPrefs.enabled
+                        ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium border border-[var(--border-subtle)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {lt('자동 (시간대)', 'Auto (Time zone)', '自動（時間帯）')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      holidayPrefs.setEnabled(true);
+                      holidayPrefs.setMode('custom');
+                    }}
+                    className={`py-1.5 rounded-md text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
+                      holidayPrefs.mode === 'custom' && holidayPrefs.enabled
+                        ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium border border-[var(--border-subtle)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {lt('다중 국가 선택', 'Select countries', '複数国を選択')}
+                  </button>
+                </div>
+
+                {holidayPrefs.mode === 'auto' && (
+                  <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                    {lt(
+                      `현재 시간대 기준 자동 감지: ${getLocalizedHolidayCountryName(
+                        holidayPrefs.autoCountry,
+                        lang
+                      )} (${holidayPrefs.autoCountry})`,
+                      `Detected from time zone: ${getLocalizedHolidayCountryName(
+                        holidayPrefs.autoCountry,
+                        lang
+                      )} (${holidayPrefs.autoCountry})`,
+                      `現在の時間帯から自動検出：${getLocalizedHolidayCountryName(
+                        holidayPrefs.autoCountry,
+                        lang
+                      )}（${holidayPrefs.autoCountry}）`
+                    )}
+                  </p>
+                )}
+
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-[10px] text-[var(--text-muted)] px-0.5">
+                    <span>
+                      {lt(
+                        '국가 선택 (클릭 시 다중 표시)',
+                        'Countries (tap to overlay multiple)',
+                        '国を選択（複数重ねて表示可）'
+                      )}
+                    </span>
+                    {holidayPrefs.isLoading && (
+                      <Loader2 className="w-3 h-3 animate-spin text-[var(--text-muted)]" />
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 gap-1 max-h-56 overflow-y-auto pr-0.5">
+                    {HOLIDAY_COUNTRIES.map((country) => {
+                      const isActive = holidayPrefs.activeCountries.includes(country.code);
+                      const isAutoTarget = country.code === holidayPrefs.autoCountry;
+                      return (
+                        <button
+                          key={country.code}
+                          type="button"
+                          onClick={() => holidayPrefs.toggleCountry(country.code)}
+                          className={`px-2 py-1.5 rounded-lg border text-left flex items-center justify-between gap-1.5 transition-colors cursor-pointer min-w-0 ${
+                            isActive
+                              ? 'bg-rose-400/[0.10] border-rose-400/30 text-[var(--text-primary)]'
+                              : 'bg-transparent border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          <span className="flex items-center gap-1.5 min-w-0">
+                            <span
+                              className={`font-mono text-[10px] shrink-0 ${
+                                isActive ? 'text-rose-300' : 'text-[var(--text-muted)]'
+                              }`}
+                            >
+                              {country.code}
+                            </span>
+                            <span className="text-[11px] truncate">
+                              {getLocalizedHolidayCountryName(country.code, lang)}
+                            </span>
+                          </span>
+                          {isActive ? (
+                            <Check className="w-3 h-3 text-rose-300 shrink-0" />
+                          ) : isAutoTarget ? (
+                            <span className="text-[9px] text-[var(--text-muted)] shrink-0">
+                              {lt('자동', 'Auto', '自動')}
+                            </span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <label className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 cursor-pointer">
+                  <span className="text-[11px] text-[var(--text-secondary)]">
+                    {lt('기념일·절기 함께 표시', 'Include observances', '記念日・行事も表示')}
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={holidayPrefs.includeObservances}
+                    onChange={(e) => holidayPrefs.setIncludeObservances(e.target.checked)}
+                    className="accent-rose-400 w-3.5 h-3.5 cursor-pointer"
+                  />
+                </label>
+
+                <p className="text-[10px] leading-relaxed text-[var(--text-muted)]">
+                  {lt(
+                    'Google 공개 공휴일 피드를 연도별로 캐싱해 읽기 전용으로 표시하며, 내 일정 데이터는 변경되지 않습니다.',
+                    'Read-only overlay cached per year from public holiday feeds. Your events are never modified.',
+                    '公開祝日フィードを年ごとにキャッシュして読み取り専用で表示します。予定データは変更されません。'
+                  )}
+                </p>
               </div>
             </div>
           )}

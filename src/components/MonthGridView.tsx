@@ -13,6 +13,7 @@ import { useLocaleText } from '../i18n/useLocaleText';
 import { getLocalizedTimeZoneCity } from '../shared/timeZoneUtils';
 import { getEventChecklistStats, LuxuryEventChip } from './common/LuxuryEventChip';
 import { formatLocalizedEventFields } from '../utils/eventLocalization';
+import type { HolidayItem } from '../shared/holidayCatalog';
 
 interface MonthGridViewProps {
   currentYear: number;
@@ -21,6 +22,8 @@ interface MonthGridViewProps {
   selectedEvent?: CalendarEventItem | null;
   events: CalendarEventItem[];
   viewerTimeZone: string;
+  holidaysByDate?: Map<string, HolidayItem[]>;
+  showHolidayCountryCode?: boolean;
   onSelectDate: (date: string) => void;
   onSelectEvent: (event: CalendarEventItem) => void;
   onMoveEventDate: (eventId: string, targetDate: string) => void;
@@ -81,6 +84,8 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
   selectedEvent = null,
   events,
   viewerTimeZone,
+  holidaysByDate,
+  showHolidayCountryCode = false,
   onSelectDate,
   onSelectEvent,
   onMoveEventDate,
@@ -276,6 +281,11 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
     [eventsByDate, selectedDate]
   );
 
+  const selectedDayHolidays = useMemo(
+    () => holidaysByDate?.get(selectedDate) || [],
+    [holidaysByDate, selectedDate]
+  );
+
   return (
     <div className="flex-1 flex flex-col h-full bg-[var(--bg-canvas)] select-none min-h-0">
       {/* 1. 요일 헤더 */}
@@ -304,6 +314,8 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
         >
           {grid.map((cell, cellIdx) => {
             const dayEvents = eventsByDate.get(cell.date) || [];
+            const dayHolidays = holidaysByDate?.get(cell.date) || [];
+            const hasOfficialHoliday = dayHolidays.some((h) => !h.isObservance);
             const isSelected = cell.date === selectedDate;
             const isDragOver = dragOverDate === cell.date;
             const isExpanded = expandedDate === cell.date && dayEvents.length > 3;
@@ -384,20 +396,46 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
                 )}
 
                 {/* 날짜 번호 및 우측 상단 카운트 · 빠른 추가 버튼 */}
-                <div className="flex items-center justify-between mb-1 md:mb-2 shrink-0">
-                  <span
-                    className={`h-[20px] md:h-[22px] px-1 md:px-0.5 inline-flex items-center rounded-md text-[11px] md:text-xs tabular-nums tracking-[0.02em] transition-colors ${
-                      cell.isToday
-                        ? 'max-md:bg-[var(--text-primary)] max-md:text-[var(--bg-canvas)] max-md:font-semibold text-[var(--text-primary)] font-semibold'
-                        : isSelected
-                        ? 'text-[var(--text-primary)] font-medium'
-                        : cell.isCurrentMonth
-                        ? 'text-[var(--text-primary)] font-normal'
-                        : 'text-[var(--text-muted)] font-normal'
-                    }`}
-                  >
-                    {cell.dayNumber}
-                  </span>
+                <div className="flex items-center justify-between gap-1 mb-1 md:mb-2 shrink-0 min-w-0">
+                  <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                    <span
+                      className={`h-[20px] md:h-[22px] px-1 md:px-0.5 inline-flex items-center rounded-md text-[11px] md:text-xs tabular-nums tracking-[0.02em] transition-colors shrink-0 ${
+                        cell.isToday
+                          ? 'max-md:bg-[var(--text-primary)] max-md:text-[var(--bg-canvas)] max-md:font-semibold text-[var(--text-primary)] font-semibold'
+                          : hasOfficialHoliday
+                          ? cell.isCurrentMonth
+                            ? 'text-rose-300 font-medium'
+                            : 'text-rose-300/65 font-normal'
+                          : isSelected
+                          ? 'text-[var(--text-primary)] font-medium'
+                          : cell.isCurrentMonth
+                          ? 'text-[var(--text-primary)] font-normal'
+                          : 'text-[var(--text-muted)] font-normal'
+                      }`}
+                    >
+                      {cell.dayNumber}
+                    </span>
+
+                    {dayHolidays.length > 0 && (
+                      <span
+                        title={dayHolidays
+                          .map((h) => `[${h.country}] ${h.name}`)
+                          .join('\n')}
+                        className={`hidden md:inline-block truncate text-[10px] leading-none tracking-tight ${
+                          hasOfficialHoliday
+                            ? cell.isCurrentMonth
+                              ? 'text-rose-300/90 font-medium'
+                              : 'text-rose-300/55 font-normal'
+                            : 'text-[var(--text-muted)] font-normal'
+                        }`}
+                      >
+                        {showHolidayCountryCode
+                          ? `${dayHolidays[0].country} ${dayHolidays[0].name}`
+                          : dayHolidays[0].name}
+                        {dayHolidays.length > 1 ? ` +${dayHolidays.length - 1}` : ''}
+                      </span>
+                    )}
+                  </div>
 
                   {!isDragOver && (
                     <div className="flex items-center gap-1 pr-0.5">
@@ -894,6 +932,19 @@ const MonthGridViewComponent: React.FC<MonthGridViewProps> = ({
         </div>
 
         <div className="flex-1 overflow-y-auto px-3 py-2.5 space-y-2">
+          {selectedDayHolidays.length > 0 && (
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-1.5 rounded-lg border border-rose-400/20 bg-rose-400/[0.06] text-[11px] text-rose-200">
+              {selectedDayHolidays.map((holiday) => (
+                <span key={holiday.id} className="inline-flex items-center gap-1 min-w-0">
+                  <span className="font-mono text-[10px] text-rose-300/80 shrink-0">
+                    {holiday.country}
+                  </span>
+                  <span className="truncate">{holiday.name}</span>
+                </span>
+              ))}
+            </div>
+          )}
+
           {selectedDayEvents.length === 0 ? (
             <div className="h-full min-h-[110px] flex flex-col items-center justify-center text-center px-4">
               <p className="text-xs text-neutral-500">
@@ -984,6 +1035,8 @@ function areMonthGridViewPropsEqual(
     prev.selectedDate === next.selectedDate &&
     prev.selectedEvent === next.selectedEvent &&
     prev.viewerTimeZone === next.viewerTimeZone &&
+    prev.holidaysByDate === next.holidaysByDate &&
+    prev.showHolidayCountryCode === next.showHolidayCountryCode &&
     prev.onSelectDate === next.onSelectDate &&
     prev.onSelectEvent === next.onSelectEvent &&
     prev.onMoveEventDate === next.onMoveEventDate &&

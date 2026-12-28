@@ -79,6 +79,7 @@ import {
   useCalendarEventViewModels,
 } from './hooks/useCalendarEventViewModels';
 import { useTimeZonePreferences } from './hooks/useTimeZonePreferences';
+import { usePublicHolidays } from './hooks/usePublicHolidays';
 import {
   useEventReminders,
   VaultNotificationPrefsConfig,
@@ -530,6 +531,13 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
     vaultEventsConfig,
     onBeforeDeleteEvent: handleBeforeDeleteEvent,
   });
+
+  const holidayPrefs = usePublicHolidays(
+    tzPrefs.viewerTimeZone,
+    currentYear,
+    currentMonth,
+    lang
+  );
 
   const externalSync = useExternalCalendarSync({
     events,
@@ -2604,6 +2612,7 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
             onExportWorkspaceJson={handleExportWorkspaceJson}
             onImportWorkspaceJsonFile={(file) => void handleImportWorkspaceJsonFile(file)}
             onOpenLegalDrawer={(tab) => setLegalDrawer({ isOpen: true, tab })}
+            holidayPrefs={holidayPrefs}
             onPwaInstalled={() =>
               showToast(
                 lt(
@@ -2830,6 +2839,8 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
                   selectedEvent={selectedEvent}
                   events={filteredEvents}
                   viewerTimeZone={tzPrefs.viewerTimeZone}
+                  holidaysByDate={holidayPrefs.holidaysByDate}
+                  showHolidayCountryCode={holidayPrefs.activeCountries.length > 1}
                   projects={projects}
                   comparedProjectIds={selectedProjectIds}
                   onSelectDate={setSelectedDate}
@@ -2858,6 +2869,8 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
                   viewerShortCode={tzPrefs.viewerMeta.shortCode}
                   secondaryTimeZone={tzPrefs.secondaryTimeZone}
                   secondaryShortCode={tzPrefs.secondaryMeta?.shortCode}
+                  holidaysByDate={holidayPrefs.holidaysByDate}
+                  showHolidayCountryCode={holidayPrefs.activeCountries.length > 1}
                   projects={projects}
                   comparedProjectIds={selectedProjectIds}
                   onSelectDate={setSelectedDate}
@@ -2884,6 +2897,8 @@ const WorkspaceContent: React.FC<WorkspaceContentProps> = ({
                   selectedEvent={selectedEvent}
                   viewerTimeZone={tzPrefs.viewerTimeZone}
                   secondaryTimeZone={tzPrefs.secondaryTimeZone}
+                  holidaysByDate={holidayPrefs.holidaysByDate}
+                  showHolidayCountryCode={holidayPrefs.activeCountries.length > 1}
                   projects={projects}
                   comparedProjectIds={selectedProjectIds}
                   onUpdateProject={handleUpdateEventProject}

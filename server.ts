@@ -38,6 +38,7 @@ import {
 import { executeGeminiTtsCommand } from './src/server/ttsService';
 import { registerExternalSyncRoutes } from './src/server/externalSyncRoutes';
 import { registerPushRoutes } from './src/server/pushRoutes';
+import { registerHolidayRoutes } from './src/server/holidayService';
 import {
   attachCollabWebSocketServer,
   registerCollabRoutes,
@@ -400,6 +401,9 @@ registerCollabRoutes(app);
 
 // Phase 4: Zero-Knowledge E2EE Yjs CRDT 공동편집 SharePass 워크스페이스 라우트 등록
 registerYjsSharePassRoutes(app);
+
+// 국가별 Google 공개 공휴일(.ics) 캐싱 프록시 라우트 등록
+registerHolidayRoutes(app);
 
 // 정의되지 않은 /api 경로 요청 시 내부 스택 노출 없이 정갈한 JSON 404 반환
 app.use('/api', (_req, res) => {

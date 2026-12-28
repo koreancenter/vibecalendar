@@ -16,6 +16,7 @@ import {
 import { LuxuryEventChip } from './common/LuxuryEventChip';
 import { DayInspectorPanel } from './DayInspectorPanel';
 import { TimeGridCanvas, TimeGridColumn } from './TimeGridCanvas';
+import type { HolidayItem } from '../shared/holidayCatalog';
 
 interface DayAgendaViewProps {
   selectedDate: string;
@@ -23,6 +24,8 @@ interface DayAgendaViewProps {
   selectedEvent: CalendarEventItem | null;
   viewerTimeZone: string;
   secondaryTimeZone?: string | null;
+  holidaysByDate?: Map<string, HolidayItem[]>;
+  showHolidayCountryCode?: boolean;
   onAutoRebalanceDate?: (date: string) => void;
   onSelectEvent: (event: CalendarEventItem | null) => void;
   onDeleteEvent: (id: string) => void;
@@ -66,6 +69,8 @@ const DayAgendaViewComponent: React.FC<DayAgendaViewProps> = ({
   selectedEvent,
   viewerTimeZone,
   secondaryTimeZone = null,
+  holidaysByDate,
+  showHolidayCountryCode = false,
   onAutoRebalanceDate,
   onSelectEvent,
   onDeleteEvent,
@@ -92,6 +97,10 @@ const DayAgendaViewComponent: React.FC<DayAgendaViewProps> = ({
     [selectedDate, lang]
   );
   const isToday = selectedDate === getTodayDateString();
+  const dayHolidays = useMemo(
+    () => holidaysByDate?.get(selectedDate) || [],
+    [holidaysByDate, selectedDate]
+  );
 
   const { byEventId, getViewModel } = useCalendarEventViewModels({
     events,
@@ -217,6 +226,28 @@ const DayAgendaViewComponent: React.FC<DayAgendaViewProps> = ({
           </div>
         </div>
 
+        {/* 공휴일 읽기 전용 안내 바 */}
+        {dayHolidays.length > 0 && (
+          <div className="bg-rose-400/[0.05] border-b border-[var(--border-subtle)] px-3 sm:px-4 py-1.5 flex items-center gap-2 shrink-0 flex-wrap text-xs">
+            <span className="text-[11px] font-medium text-rose-300 shrink-0">
+              {lt('공휴일', 'Holiday', '祝日')}
+            </span>
+            {dayHolidays.map((holiday) => (
+              <span
+                key={holiday.id}
+                className="inline-flex items-center gap-1.5 text-[11px] text-rose-200 min-w-0"
+              >
+                {showHolidayCountryCode && (
+                  <span className="font-mono text-[10px] text-rose-300/80 shrink-0">
+                    {holiday.country}
+                  </span>
+                )}
+                <span className="truncate">{holiday.name}</span>
+              </span>
+            ))}
+          </div>
+        )}
+
         {/* 종일 일정 고정 바 */}
         {allDayEvents.length > 0 && (
           <div className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] px-4 py-2.5 flex items-center gap-3 shrink-0 flex-wrap">
@@ -299,6 +330,8 @@ function areDayAgendaViewPropsEqual(
     prev.selectedEvent === next.selectedEvent &&
     prev.viewerTimeZone === next.viewerTimeZone &&
     prev.secondaryTimeZone === next.secondaryTimeZone &&
+    prev.holidaysByDate === next.holidaysByDate &&
+    prev.showHolidayCountryCode === next.showHolidayCountryCode &&
     prev.onAutoRebalanceDate === next.onAutoRebalanceDate &&
     prev.onSelectEvent === next.onSelectEvent &&
     prev.onDeleteEvent === next.onDeleteEvent &&

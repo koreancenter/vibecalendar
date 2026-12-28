@@ -11,6 +11,7 @@ import { useCalendarDragAndDrop } from '../hooks/useCalendarDragAndDrop';
 import { LuxuryEventChip } from './common/LuxuryEventChip';
 import { TimeGridCanvas, TimeGridColumn } from './TimeGridCanvas';
 import { formatLocalizedEventTitle } from '../utils/eventLocalization';
+import type { HolidayItem } from '../shared/holidayCatalog';
 
 interface WeekGridViewProps {
   selectedDate: string;
@@ -20,6 +21,8 @@ interface WeekGridViewProps {
   viewerShortCode?: string;
   secondaryTimeZone?: string | null;
   secondaryShortCode?: string | null;
+  holidaysByDate?: Map<string, HolidayItem[]>;
+  showHolidayCountryCode?: boolean;
   onSelectDate: (date: string) => void;
   onSelectEvent: (event: CalendarEventItem) => void;
   onMoveEventDate: (
@@ -41,6 +44,8 @@ const WeekGridViewComponent: React.FC<WeekGridViewProps> = ({
   viewerShortCode,
   secondaryTimeZone = null,
   secondaryShortCode = null,
+  holidaysByDate,
+  showHolidayCountryCode = false,
   onSelectDate,
   onSelectEvent,
   onMoveEventDate,
@@ -141,6 +146,11 @@ const WeekGridViewComponent: React.FC<WeekGridViewProps> = ({
     return count > 0;
   }, [allDayEventsByDate]);
 
+  const hasVisibleHoliday = useMemo(
+    () => visibleWeekDays.some((d) => (holidaysByDate?.get(d.date)?.length ?? 0) > 0),
+    [visibleWeekDays, holidaysByDate]
+  );
+
   const columns: TimeGridColumn[] = useMemo(
     () =>
       visibleWeekDays.map((day) => ({
@@ -161,6 +171,8 @@ const WeekGridViewComponent: React.FC<WeekGridViewProps> = ({
             const isSelected = day.date === selectedDate;
             const isWeekend = idx === 0 || idx === 6;
             const dayCount = (eventsByDate.get(day.date) || []).length;
+            const dayHolidays = holidaysByDate?.get(day.date) || [];
+            const hasOfficialHoliday = dayHolidays.some((h) => !h.isObservance);
             return (
               <button
                 key={`strip-${day.date}`}
@@ -171,6 +183,8 @@ const WeekGridViewComponent: React.FC<WeekGridViewProps> = ({
                     ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)] font-semibold shadow-xs'
                     : day.isToday
                     ? 'bg-[var(--bg-active)] text-[var(--text-primary)] font-medium'
+                    : hasOfficialHoliday
+                    ? 'text-rose-300 hover:bg-[var(--bg-hover)]'
                     : isWeekend
                     ? 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)]'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
@@ -181,7 +195,11 @@ const WeekGridViewComponent: React.FC<WeekGridViewProps> = ({
                 <span
                   aria-hidden="true"
                   className={`w-1 h-1 rounded-full ${
-                    dayCount > 0
+                    hasOfficialHoliday
+                      ? isSelected
+                        ? 'bg-rose-500'
+                        : 'bg-rose-400'
+                      : dayCount > 0
                       ? isSelected
                         ? 'bg-[var(--bg-canvas)]'
                         : 'bg-sky-400'
@@ -228,6 +246,8 @@ const WeekGridViewComponent: React.FC<WeekGridViewProps> = ({
             const isSelected = day.date === selectedDate;
             const dayOfWeekIdx = weekDays.findIndex((w) => w.date === day.date);
             const isWeekend = dayOfWeekIdx === 0 || dayOfWeekIdx === 6;
+            const dayHolidays = holidaysByDate?.get(day.date) || [];
+            const hasOfficialHoliday = dayHolidays.some((h) => !h.isObservance);
             const isDropTarget =
               timelineHoverDate === day.date || allDayDropDate === day.date;
 
@@ -242,13 +262,18 @@ const WeekGridViewComponent: React.FC<WeekGridViewProps> = ({
                 onDragLeave={(e) => handleCellDragLeave(e, day.date)}
                 onDrop={(e) => handleCellDrop(e, day.date)}
                 title={
-                  onOpenCreateEvent
-                    ? lt(
-                        `${day.date} 새 일정 등록`,
-                        `Create event on ${day.date}`,
-                        `${day.date} に予定を登録`
-                      )
-                    : undefined
+                  [
+                    ...dayHolidays.map((h) => `[${h.country}] ${h.name}`),
+                    onOpenCreateEvent
+                      ? lt(
+                          `${day.date} 새 일정 등록`,
+                          `Create event on ${day.date}`,
+                          `${day.date} に予定を登録`
+                        )
+                      : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || undefined
                 }
                 className={`flex items-center justify-center px-1 text-center transition-colors duration-150 cursor-pointer ${
                   isDropTarget
@@ -263,6 +288,8 @@ const WeekGridViewComponent: React.FC<WeekGridViewProps> = ({
                     className={`text-[11px] tracking-[0.02em] ${
                       isDropTarget
                         ? 'text-white font-semibold'
+                        : hasOfficialHoliday
+                        ? 'text-rose-300 font-medium'
                         : isWeekend
                         ? 'text-white/68 font-medium'
                         : 'text-white/82 font-medium'
@@ -274,6 +301,8 @@ const WeekGridViewComponent: React.FC<WeekGridViewProps> = ({
                     className={`text-xs tabular-nums tracking-[0.02em] transition-colors ${
                       day.isToday
                         ? 'text-[var(--text-primary)] font-semibold'
+                        : hasOfficialHoliday
+                        ? 'text-rose-300 font-semibold'
                         : isDropTarget
                         ? 'text-[var(--text-primary)] font-semibold'
                         : isSelected
@@ -289,6 +318,48 @@ const WeekGridViewComponent: React.FC<WeekGridViewProps> = ({
           })}
         </div>
       </div>
+
+      {/* 1-2. 주간 공휴일 읽기 전용 안내 행 */}
+      {hasVisibleHoliday && (
+        <div className="flex bg-rose-400/[0.045] border-b border-[var(--border-subtle)] shrink-0 text-[10px] z-10">
+          <div
+            className={`${
+              secondaryTimeZone && secondaryTimeZone !== viewerTimeZone
+                ? 'w-24 sm:w-28'
+                : 'w-14 sm:w-16'
+            } border-r border-white/[0.07] px-1 py-1 text-center text-rose-300/80 font-medium flex items-center justify-center shrink-0 truncate`}
+          >
+            {lt('공휴일', 'Holiday', '祝日')}
+          </div>
+          <div
+            className={`flex-1 grid ${
+              visibleWeekDays.length === 3 ? 'grid-cols-3' : 'grid-cols-7'
+            } divide-x divide-white/[0.06]`}
+          >
+            {visibleWeekDays.map((day) => {
+              const dayHolidays = holidaysByDate?.get(day.date) || [];
+              return (
+                <div
+                  key={`hol-${day.date}`}
+                  className="px-1.5 py-1 flex items-center justify-center min-w-0"
+                >
+                  {dayHolidays.length > 0 && (
+                    <span
+                      title={dayHolidays.map((h) => `[${h.country}] ${h.name}`).join('\n')}
+                      className="truncate text-rose-200/95 font-medium"
+                    >
+                      {showHolidayCountryCode
+                        ? `${dayHolidays[0].country} ${dayHolidays[0].name}`
+                        : dayHolidays[0].name}
+                      {dayHolidays.length > 1 ? ` +${dayHolidays.length - 1}` : ''}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* 2. 종일 일정 영역 */}
       {hasAnyAllDay && (
@@ -403,6 +474,8 @@ function areWeekGridViewPropsEqual(
     prev.viewerShortCode === next.viewerShortCode &&
     prev.secondaryTimeZone === next.secondaryTimeZone &&
     prev.secondaryShortCode === next.secondaryShortCode &&
+    prev.holidaysByDate === next.holidaysByDate &&
+    prev.showHolidayCountryCode === next.showHolidayCountryCode &&
     prev.onSelectDate === next.onSelectDate &&
     prev.onSelectEvent === next.onSelectEvent &&
     prev.onMoveEventDate === next.onMoveEventDate &&
