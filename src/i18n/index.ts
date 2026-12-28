@@ -141,33 +141,55 @@ export function subscribeLocaleMode(listener: () => void): () => void {
   };
 }
 
+const SEO_META_BY_LANG: Record<
+  SupportedLanguageCode,
+  { title: string; description: string; ogLocale: string }
+> = {
+  en: {
+    title: 'Vibe Calendar – Encrypted Dual Timezone & Event Planner',
+    description:
+      'Plan events with dual time zones, automatic holidays, runsheets, and optional AI in an encrypted local-first calendar with real-time sharing.',
+    ogLocale: 'en_US',
+  },
+  ko: {
+    title: '바이브 캘린더 – 암호화 듀얼 타임존·행사 런시트 캘린더',
+    description:
+      '듀얼 타임존, 국가별 공휴일 자동 표시, 행사 런시트, AI 일정 정리를 로컬 우선 암호화 워크스페이스에서 안전하게 관리하세요.',
+    ogLocale: 'ko_KR',
+  },
+  ja: {
+    title: 'バイブカレンダー – 暗号化・デュアルタイムゾーン予定管理',
+    description:
+      'デュアルタイムゾーン、多国祝日表示、ランシート、AI予定整理を安全なローカル優先暗号化ワークスペースで一元管理できます。',
+    ogLocale: 'ja_JP',
+  },
+};
+
+function setMetaContent(selector: string, content: string): void {
+  const el = document.querySelector(selector);
+  if (el) {
+    el.setAttribute('content', content);
+  }
+}
+
 const syncDocumentMetadata = (lng?: string) => {
   if (typeof document === 'undefined') return;
-  const normalized = normalizeSupportedLanguageTag(lng) || 'ko';
+  const normalized = normalizeSupportedLanguageTag(lng) || 'en';
+  const meta = SEO_META_BY_LANG[normalized];
+
   document.documentElement.lang = normalized;
+  document.title = meta.title;
 
-  const localizedTitle =
-    normalized === 'en'
-      ? 'Vibe Calendar'
-      : normalized === 'ja'
-      ? 'バイブカレンダー Vibe Calendar'
-      : '바이브 캘린더 Vibe Calendar';
-  document.title = localizedTitle;
-
-  const descEl = document.querySelector('meta[name="description"]');
-  if (descEl) {
-    descEl.setAttribute(
-      'content',
-      normalized === 'en'
-        ? 'Plan complex events, dual time zones, and runsheets in a calm local-first encrypted calendar workspace with optional AI scheduling and real-time collaboration.'
-        : normalized === 'ja'
-        ? '高密度イベント工程・デュアルタイムゾーン・ランシートを安全なローカル暗号化ワークスペースで一元管理。'
-        : 'VS Code 스타일 고밀도 행사 준비 공정·듀얼 타임존·런시트를 로컬 우선 암호화 워크스페이스에서 통합 관리합니다.'
-    );
-  }
+  setMetaContent('meta[name="description"]', meta.description);
+  setMetaContent('meta[property="og:title"]', meta.title);
+  setMetaContent('meta[property="og:description"]', meta.description);
+  setMetaContent('meta[property="og:locale"]', meta.ogLocale);
+  setMetaContent('meta[name="twitter:title"]', meta.title);
+  setMetaContent('meta[name="twitter:description"]', meta.description);
 
   if (typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
-    const canonicalUrl = `${window.location.origin}${window.location.pathname}`;
+    const cleanPath = window.location.pathname === '' ? '/' : window.location.pathname;
+    const canonicalUrl = `${window.location.origin}${cleanPath}`;
     let canonicalLink = document.querySelector('link[rel="canonical"]');
     if (!canonicalLink) {
       canonicalLink = document.createElement('link');

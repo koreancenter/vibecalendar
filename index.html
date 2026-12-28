@@ -1,37 +1,40 @@
 <!doctype html>
-<html lang="ko" style="background-color:#0c0e14;color:#f4f6fa">
+<html lang="en" style="background-color:#0c0e14;color:#f4f6fa">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Vibe Calendar – High-Density Event & Schedule Workspace</title>
+    <title>Vibe Calendar – Encrypted Dual Timezone &amp; Event Planner</title>
     <meta
       name="description"
-      content="Plan complex events, dual time zones, and runsheets in a calm local-first encrypted calendar workspace with optional AI scheduling and real-time collaboration."
+      content="Plan events with dual time zones, automatic holidays, runsheets, and optional AI in an encrypted local-first calendar with real-time sharing."
     />
     <meta name="robots" content="index, follow" />
+    <meta name="application-name" content="Vibe Calendar" />
+    <link rel="canonical" href="https://vibecalendar.goguma.app/" />
     <meta property="og:site_name" content="Vibe Calendar" />
-    <meta property="og:title" content="Vibe Calendar – High-Density Event & Schedule Workspace" />
+    <meta property="og:url" content="https://vibecalendar.goguma.app/" />
+    <meta property="og:title" content="Vibe Calendar – Encrypted Dual Timezone &amp; Event Planner" />
     <meta
       property="og:description"
-      content="Plan complex events, dual time zones, and runsheets in a calm local-first encrypted calendar workspace with optional AI scheduling and real-time collaboration."
+      content="Plan events with dual time zones, automatic holidays, runsheets, and optional AI in an encrypted local-first calendar with real-time sharing."
     />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="https://vibecalendar.goguma.app/og-image.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Vibe Calendar – Event Operations & Encrypted Schedule Workspace" />
+    <meta property="og:image:alt" content="Vibe Calendar – Encrypted Dual Timezone &amp; Event Operations Workspace" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:locale:alternate" content="ko_KR" />
     <meta property="og:locale:alternate" content="ja_JP" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Vibe Calendar – High-Density Event & Schedule Workspace" />
+    <meta name="twitter:title" content="Vibe Calendar – Encrypted Dual Timezone &amp; Event Planner" />
     <meta
       name="twitter:description"
-      content="Plan complex events, dual time zones, and runsheets in a calm local-first encrypted calendar workspace with optional AI scheduling and real-time collaboration."
+      content="Plan events with dual time zones, automatic holidays, runsheets, and optional AI in an encrypted local-first calendar with real-time sharing."
     />
     <meta name="twitter:image" content="https://vibecalendar.goguma.app/og-image.jpg" />
-    <meta name="twitter:image:alt" content="Vibe Calendar – Event Operations & Encrypted Schedule Workspace" />
+    <meta name="twitter:image:alt" content="Vibe Calendar – Encrypted Dual Timezone &amp; Event Operations Workspace" />
     <meta name="theme-color" content="#0a0c10" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -60,24 +63,84 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "Vibe Calendar",
-        "alternateName": "바이브 캘린더 Vibe Calendar",
-        "applicationCategory": "ProductivityApplication",
-        "operatingSystem": "All",
-        "inLanguage": ["en", "ko", "ja"],
-        "browserRequirements": "Requires JavaScript. Requires HTML5.",
-        "description": "Plan complex events, dual time zones, and runsheets in a calm local-first encrypted calendar workspace with optional AI scheduling and real-time collaboration.",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD"
-        }
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "Vibe Calendar",
+            "alternateName": ["바이브 캘린더 Vibe Calendar", "バイブカレンダー Vibe Calendar"],
+            "url": "https://vibecalendar.goguma.app/",
+            "image": "https://vibecalendar.goguma.app/og-image.jpg",
+            "screenshot": "https://vibecalendar.goguma.app/og-image.jpg",
+            "applicationCategory": "ProductivityApplication",
+            "operatingSystem": "All",
+            "inLanguage": ["en", "ko", "ja"],
+            "browserRequirements": "Requires JavaScript. Requires HTML5.",
+            "description": "Plan events with dual time zones, automatic holidays, runsheets, and optional AI in an encrypted local-first calendar with real-time sharing.",
+            "featureList": [
+              "Local-first encrypted calendar vault with Quick PIN and biometrics",
+              "Dual time zone timeline axis for international event planning",
+              "Automatic multi-country public holiday overlays",
+              "Operations runsheet view with checklists and PDF export",
+              "Multimodal AI scheduling with optional local Ollama or WebLLM models",
+              "ICS import/export and CalDAV external calendar sync",
+              "No-signup end-to-end encrypted real-time collaboration via SharePass"
+            ],
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Is Vibe Calendar free to use without signing up?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. You can start planning immediately in guest mode or create a local-first encrypted vault in your browser with no mandatory cloud account."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How does Vibe Calendar protect schedule privacy?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Events stay local-first in your browser with optional end-to-end encryption, Quick PIN, and biometric unlock, and shared workspaces use encrypted SharePass links."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does it support dual time zones and public holidays?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Vibe Calendar includes a dual time zone axis on week and day timelines and automatic read-only public holiday overlays for 20 countries with multi-country selection."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I import or sync existing calendars?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. You can import and export standard ICS files, export A4 PDF schedule reports, and synchronize supported external calendars via CalDAV."
+                }
+              }
+            ]
+          }
+        ]
       }
     </script>
   </head>
   <body style="background-color:#0a0c10;color:#f4f6fa" class="bg-[var(--bg-canvas)] text-[var(--text-primary)] font-sans antialiased">
     <div id="root"></div>
+    <noscript>
+      <main style="max-width:680px;margin:0 auto;padding:48px 24px;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;color:#f4f6fa;">
+        <h1>Vibe Calendar – Encrypted Dual Timezone &amp; Event Planner</h1>
+        <p>Plan complex events, dual time zones, automatic multi-country public holidays, and operations runsheets in a calm local-first encrypted calendar workspace with optional AI scheduling and real-time collaboration.</p>
+        <p>바이브 캘린더 Vibe Calendar · バイブカレンダー Vibe Calendar — Please enable JavaScript to use the interactive calendar workspace.</p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
