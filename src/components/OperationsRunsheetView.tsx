@@ -963,21 +963,21 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
         />
       </div>
 
-      {/* 모바일·태블릿(< lg)에서 항목 선택 시 인라인 상세 바텀 시트 */}
+      {/* 모바일(< md) 하단 시트 · 태블릿(md~lg) 우측 슬라이드 드로어 */}
       {selectedEvent && (
         <div
           onClick={() => onSelectEvent(null)}
-          className="lg:hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-xs"
+          className="event-detail-backdrop lg:hidden fixed inset-0 z-50 flex items-end md:items-stretch justify-center md:justify-end p-0 bg-black/50 backdrop-blur-[1px]"
           role="dialog"
           aria-modal="true"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88dvh]"
+            className="event-detail-sheet w-full md:w-[min(480px,92vw)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] md:border-y-0 md:border-r-0 md:border-l rounded-t-2xl md:rounded-none shadow-2xl overflow-hidden flex flex-col max-h-[88dvh] md:max-h-full md:h-full"
           >
             <div
               aria-hidden="true"
-              className="sm:hidden w-9 h-1 rounded-full bg-white/20 mx-auto mt-2.5 mb-0.5 shrink-0"
+              className="md:hidden w-9 h-1 rounded-full bg-white/20 mx-auto mt-2.5 mb-0.5 shrink-0"
             />
             <EventDetailContent
               event={
@@ -986,7 +986,7 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
               viewerTimeZone={viewerTimeZone}
               hasConflict={selectedEventConflict}
               projects={projects}
-              variant="modal"
+              variant="panel"
               onUpdateProject={onUpdateProject}
               onUpdateTimeZone={onUpdateTimeZone}
               onUpdateLocation={onUpdateLocation}
@@ -1003,11 +1003,11 @@ const OperationsRunsheetViewComponent: React.FC<OperationsRunsheetViewProps> = (
               }}
               onClose={() => onSelectEvent(null)}
             />
-            <div className="p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3 bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] flex items-center justify-end gap-2 shrink-0">
+            <div className="p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:py-2.5 md:px-5 bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] flex items-center justify-end gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => onSelectEvent(null)}
-                className="w-full sm:w-auto px-4 py-2.5 sm:py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="w-full md:w-auto px-4 py-2.5 md:py-1.5 rounded-xl md:rounded-lg bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] text-[var(--text-primary)] text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 {t('common.close', '닫기')}
               </button>

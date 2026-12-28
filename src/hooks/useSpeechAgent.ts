@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { getBcp47Tag } from '../i18n';
 import { useLocaleText } from '../i18n/useLocaleText';
 import { synthesizeAgentSpeech } from '../services/agentApi';
+import { detectDominantSpokenLanguageTag } from '../shared/speechLang';
 
 interface SpeechRecognitionAlternativeLike {
   transcript: string;
@@ -49,24 +50,7 @@ interface UseSpeechAgentOptions {
 }
 
 function detectClientSpokenLang(text: string, fallbackBcp47: string): string {
-  const hangulCount = (text.match(/[\uAC00-\uD7A3\u3130-\u318F]/g) || []).length;
-  const kanaCount = (text.match(/[\u3040-\u309F\u30A0-\u30FF]/g) || []).length;
-  const hanCount = (text.match(/[\u4E00-\u9FFF]/g) || []).length;
-  const latinCount = (text.match(/[A-Za-z]/g) || []).length;
-
-  if (kanaCount >= 2 || (kanaCount > 0 && kanaCount >= hangulCount)) {
-    return 'ja-JP';
-  }
-  if (hangulCount >= 2 || (hangulCount > 0 && hangulCount >= latinCount / 2)) {
-    return 'ko-KR';
-  }
-  if (hanCount >= 3 && hangulCount === 0) {
-    return 'ja-JP';
-  }
-  if (latinCount >= 3 && hangulCount === 0 && kanaCount === 0) {
-    return 'en-US';
-  }
-  return fallbackBcp47;
+  return detectDominantSpokenLanguageTag(text, fallbackBcp47);
 }
 
 function stripMarkdownForSpeech(text: string): string {

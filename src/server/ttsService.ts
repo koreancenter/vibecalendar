@@ -1,5 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import { AllowedTtsVoice, ValidatedTtsRequest } from './security';
+import { detectDominantSpokenLanguageTag } from '../shared/speechLang';
 
 const TTS_MODEL_ID = 'gemini-3.8-flash-lite-tts';
 
@@ -35,38 +36,17 @@ function getAudioGeminiClient(customApiKey?: string): GoogleGenAI | null {
 }
 
 export function detectSpokenLanguageTag(text: string, fallbackLocale?: string): string {
-  const hangulCount = (text.match(/[\uAC00-\uD7A3\u3130-\u318F]/g) || []).length;
-  const kanaCount = (text.match(/[\u3040-\u309F\u30A0-\u30FF]/g) || []).length;
-  const hanCount = (text.match(/[\u4E00-\u9FFF]/g) || []).length;
-  const latinCount = (text.match(/[A-Za-z]/g) || []).length;
-
-  if (kanaCount >= 2 || (kanaCount > 0 && kanaCount >= hangulCount)) {
-    return 'ja-JP';
-  }
-  if (hangulCount >= 2 || (hangulCount > 0 && hangulCount >= latinCount / 2)) {
-    return 'ko-KR';
-  }
-  if (hanCount >= 3 && hangulCount === 0) {
-    return 'ja-JP';
-  }
-  if (latinCount >= 3 && hangulCount === 0 && kanaCount === 0) {
-    return 'en-US';
-  }
-
-  const norm = (fallbackLocale || 'ko').toLowerCase();
-  if (norm.startsWith('en')) return 'en-US';
-  if (norm.startsWith('ja')) return 'ja-JP';
-  return 'ko-KR';
+  return detectDominantSpokenLanguageTag(text, fallbackLocale);
 }
 
 function getSpeechStyleForLanguage(bcp47: string): string {
   if (bcp47 === 'en-US') {
-    return 'Warm, clear, calm private calendar concierge speaking natural conversational English';
+    return 'Speak in natural, fluent, native American English like a warm and calm private calendar concierge. If short Korean or Japanese proper nouns or titles appear in quotes, pronounce them naturally while keeping all English words strictly in authentic native English pronunciation (never with a Korean accent).';
   }
   if (bcp47 === 'ja-JP') {
-    return '丁寧で落ち着いた、自然で聞き取りやすいプライベートカレンダーコンシェルジュの声';
+    return '丁寧で落ち着いた、自然で聞き取りやすいネイティブな日本語のプライベートカレンダーコンシェルジュの声。英語や韓国語の固有名詞が含まれていても、文全体は自然な日本語のイントネーションで読み上げてください。';
   }
-  return '차분하고 자연스럽고 또렷한 한국어 프라이빗 캘린더 컨시어지 음성';
+  return '차분하고 자연스럽고 또렷한 표준 한국어 프라이빗 캘린더 컨시어지 음성. 짧은 영어 단어나 고유명사가 포함되어 있으면 해당 부분은 자연스러운 영어 발음으로 읽되, 전체 문장은 매끄러운 한국어 억양으로 안내합니다.';
 }
 
 export interface SynthesizeSpeechResult {

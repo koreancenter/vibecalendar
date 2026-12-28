@@ -327,7 +327,7 @@ export const AppModalHost: React.FC<AppModalHostProps> = ({
         onClose={() => setDeleteModalState((prev) => ({ ...prev, isOpen: false }))}
       />
 
-      {/* 4. 일정 상세 모달 (데스크톱은 월·주 뷰 / 모바일 < lg는 일간 뷰에서도 바텀 시트로 노출) */}
+      {/* 4. 일정 상세 드로어/바텀 시트 (데스크톱·태블릿은 우측 드로어, 모바일 < md는 하단 시트) */}
       {(viewMode === 'month' || viewMode === 'week' || viewMode === 'agenda') && (
         <div className={viewMode === 'agenda' ? 'lg:hidden' : undefined}>
           <EventDetailModal
