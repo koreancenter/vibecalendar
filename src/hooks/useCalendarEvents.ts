@@ -1,9 +1,5 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import {
-  INITIAL_CALENDAR_EVENTS,
-  LEGACY_REAL_NAME_EVENT_IDS,
-} from '../data/sampleEvents';
-import {
   CalendarEventItem,
   CalendarCategory,
   ChecklistItem,
@@ -24,7 +20,6 @@ import {
   expandRecurringEventsForRange,
   normalizeRecurrenceRule,
   parseOccurrenceIdentity,
-  RECURRENCE_OCCURRENCE_SEP,
   resolveMasterEventId,
 } from '../shared/recurrenceUtils';
 import {
@@ -43,23 +38,19 @@ import {
   areEventsSnapshotsEqual,
   areSingleEventsEqual,
   cloneEventItem,
-  cloneEventsList,
   describeEventFieldChanges,
-  EventHistoryEntry,
 } from '../utils/eventHistoryDiff';
 import { areShallowArraysEqual } from './useCalendarEventViewModels';
-import {
-  EventHistoryContextValue,
-  MAX_EVENT_HISTORY_STACK,
-  RecordEventHistoryMeta,
-} from './useEventHistory';
 import { normalizeLeadMinutesList } from '../shared/notificationSchema';
+import {
+  loadInitialCalendarEvents,
+  persistCalendarEvents,
+  type VaultEventsSyncConfig,
+} from './calendarEventStorage';
+import { useCalendarHistory } from './useCalendarHistory';
+import { useCalendarChecklistActions } from './useCalendarChecklistActions';
 
-export interface VaultEventsSyncConfig {
-  isEncrypted: boolean;
-  initialEvents: CalendarEventItem[];
-  onEncryptedEventsChange: (events: CalendarEventItem[]) => void;
-}
+export type { VaultEventsSyncConfig };
 
 export interface UseCalendarEventsOptions {
   showToast: (msg: string, onUndo?: () => void) => void;
@@ -92,62 +83,6 @@ export interface ManualEventDraft {
   reminderMinutes?: number[];
 }
 
-const STORAGE_KEY_EVENTS = 'ai_smart_calendar_events_v4';
-const LEGACY_STORAGE_KEY_EVENTS_V3 = 'ai_smart_calendar_events_v3';
-
-function normalizeStoredEventList(raw: unknown): CalendarEventItem[] | null {
-  if (!Array.isArray(raw)) return null;
-  return raw
-    .filter(
-      (item): item is CalendarEventItem =>
-        Boolean(item) &&
-        typeof item === 'object' &&
-        typeof item.id === 'string' &&
-        !item.id.includes(RECURRENCE_OCCURRENCE_SEP) &&
-        !LEGACY_REAL_NAME_EVENT_IDS.has(item.id) &&
-        typeof item.title === 'string' &&
-        typeof item.date === 'string' &&
-        typeof item.startTime === 'string' &&
-        typeof item.endTime === 'string'
-    )
-    .map((ev) => {
-      const { location, locationAddress } = normalizePlaceAndAddress(
-        ev.location,
-        ev.locationAddress
-      );
-      const { locationLat, locationLng } = normalizeCoordinates(ev.locationLat, ev.locationLng);
-      const excludedDates = Array.isArray(ev.excludedDates)
-        ? ev.excludedDates.filter(
-            (d): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)
-          )
-        : undefined;
-      const completedDates = Array.isArray(ev.completedDates)
-        ? ev.completedDates.filter(
-            (d): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)
-          )
-        : undefined;
-      const normalizedReminders = Array.isArray(ev.reminderMinutes)
-        ? ev.reminderMinutes.length === 0
-          ? []
-          : normalizeLeadMinutesList(ev.reminderMinutes)
-        : undefined;
-      const cleaned: CalendarEventItem = {
-        ...ev,
-        location,
-        locationAddress,
-        locationLat,
-        locationLng,
-        recurrence: normalizeRecurrenceRule(ev.recurrence),
-        reminderMinutes: normalizedReminders,
-        excludedDates: excludedDates && excludedDates.length > 0 ? excludedDates : undefined,
-        completedDates: completedDates && completedDates.length > 0 ? completedDates : undefined,
-      };
-      delete cleaned.recurrenceMasterId;
-      delete cleaned.occurrenceDate;
-      return cleaned;
-    });
-}
-
 export function useCalendarEvents({
   showToast,
   selectedProjectId = 'all',
@@ -165,38 +100,12 @@ export function useCalendarEvents({
     [viewerTimeZone]
   );
 
-  const [events, setEvents] = useState<CalendarEventItem[]>(() => {
-    if (vaultEventsConfig?.isEncrypted) {
-      return normalizeStoredEventList(vaultEventsConfig.initialEvents) ?? [];
-    }
-    try {
-      const savedV4 = localStorage.getItem(STORAGE_KEY_EVENTS);
-      if (savedV4 !== null) {
-        const normalized = normalizeStoredEventList(JSON.parse(savedV4));
-        if (normalized !== null) return normalized;
-      }
-      const savedLegacyV3 = localStorage.getItem(LEGACY_STORAGE_KEY_EVENTS_V3);
-      if (savedLegacyV3 !== null) {
-        localStorage.removeItem(LEGACY_STORAGE_KEY_EVENTS_V3);
-        const migrated = normalizeStoredEventList(JSON.parse(savedLegacyV3));
-        if (migrated !== null) return migrated;
-      }
-    } catch {
-      // ignore corrupted storage
-    }
-    return INITIAL_CALENDAR_EVENTS;
-  });
+  const [events, setEvents] = useState<CalendarEventItem[]>(() =>
+    loadInitialCalendarEvents(vaultEventsConfig)
+  );
 
   useEffect(() => {
-    if (vaultEventsConfig?.isEncrypted) {
-      vaultEventsConfig.onEncryptedEventsChange(events);
-      return;
-    }
-    try {
-      localStorage.setItem(STORAGE_KEY_EVENTS, JSON.stringify(events));
-    } catch (e) {
-      console.warn('이벤트 저장 실패:', e);
-    }
+    persistCalendarEvents(events, vaultEventsConfig);
   }, [events, vaultEventsConfig]);
 
   const initialTodayStr = useMemo(() => getTodayDateString(), []);
@@ -270,21 +179,10 @@ export function useCalendarEvents({
   const eventsRef = useRef<CalendarEventItem[]>(events);
   eventsRef.current = events;
 
-  const [historyStacks, setHistoryStacks] = useState<{
-    past: EventHistoryEntry[];
-    future: EventHistoryEntry[];
-  }>({
-    past: [],
-    future: [],
-  });
-  const historyStacksRef = useRef(historyStacks);
-  historyStacksRef.current = historyStacks;
-
   useEffect(() => {
     return () => {
       prevFilteredEventsRef.current = [];
       prevSelectedDateEventsRef.current = [];
-      historyStacksRef.current = { past: [], future: [] };
     };
   }, []);
 
@@ -364,253 +262,21 @@ export function useCalendarEvents({
     });
   }, []);
 
-  const recordEventsTransition = useCallback(
-    (
-      meta: RecordEventHistoryMeta,
-      beforeList: CalendarEventItem[],
-      afterList: CalendarEventItem[]
-    ): boolean => {
-      if (areEventsSnapshotsEqual(beforeList, afterList)) return false;
-      const entry: EventHistoryEntry = {
-        id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        timestamp: new Date().toISOString(),
-        kind: meta.kind,
-        label: meta.label,
-        detail: meta.detail,
-        targetEventId: meta.targetEventId,
-        targetEventTitle: meta.targetEventTitle,
-        focusDate: meta.focusDate,
-        beforeEvents: cloneEventsList(beforeList),
-        afterEvents: cloneEventsList(afterList),
-      };
-      const nextPast = [...historyStacksRef.current.past, entry].slice(-MAX_EVENT_HISTORY_STACK);
-      const nextStacks = { past: nextPast, future: [] };
-      historyStacksRef.current = nextStacks;
-      setHistoryStacks(nextStacks);
-      return true;
-    },
-    []
-  );
-
-  const undoStep = useCallback((): boolean => {
-    const currentPast = historyStacksRef.current.past;
-    if (currentPast.length === 0) return false;
-    const entry = currentPast[currentPast.length - 1];
-    const restoredEvents = cloneEventsList(entry.beforeEvents);
-    const nextStacks = {
-      past: currentPast.slice(0, -1),
-      future: [...historyStacksRef.current.future, entry].slice(-MAX_EVENT_HISTORY_STACK),
-    };
-    historyStacksRef.current = nextStacks;
-    setHistoryStacks(nextStacks);
-    eventsRef.current = restoredEvents;
-    setEvents(restoredEvents);
-    syncSelectedEventFromList(restoredEvents);
-    if (entry.focusDate) {
-      jumpToDate(entry.focusDate);
-    }
-    showToast(lt(`되돌림 · ${entry.label}`, `Undid · ${entry.label}`, `元に戻しました · ${entry.label}`));
-    return true;
-  }, [jumpToDate, lt, showToast, syncSelectedEventFromList]);
-
-  const undoStepRef = useRef(undoStep);
-  undoStepRef.current = undoStep;
-
-  const redoStep = useCallback((): boolean => {
-    const currentFuture = historyStacksRef.current.future;
-    if (currentFuture.length === 0) return false;
-    const entry = currentFuture[currentFuture.length - 1];
-    const reappliedEvents = cloneEventsList(entry.afterEvents);
-    const nextStacks = {
-      past: [...historyStacksRef.current.past, entry].slice(-MAX_EVENT_HISTORY_STACK),
-      future: currentFuture.slice(0, -1),
-    };
-    historyStacksRef.current = nextStacks;
-    setHistoryStacks(nextStacks);
-    eventsRef.current = reappliedEvents;
-    setEvents(reappliedEvents);
-    syncSelectedEventFromList(reappliedEvents);
-    if (entry.focusDate) {
-      jumpToDate(entry.focusDate);
-    }
-    showToast(lt(`다시 실행 · ${entry.label}`, `Redid · ${entry.label}`, `やり直しました · ${entry.label}`));
-    return true;
-  }, [jumpToDate, lt, showToast, syncSelectedEventFromList]);
-
-  const revertToEntry = useCallback(
-    (entryId: string): boolean => {
-      const currentPast = historyStacksRef.current.past;
-      const targetIdx = currentPast.findIndex((e) => e.id === entryId);
-      if (targetIdx === -1) return false;
-      if (targetIdx === currentPast.length - 1) {
-        return undoStep();
-      }
-      const targetEntry = currentPast[targetIdx];
-      const rolledBackCount = currentPast.length - targetIdx;
-      const rolledBackForFuture = currentPast.slice(targetIdx).reverse();
-      const restoredEvents = cloneEventsList(targetEntry.beforeEvents);
-      const nextStacks = {
-        past: currentPast.slice(0, targetIdx),
-        future: [...historyStacksRef.current.future, ...rolledBackForFuture].slice(
-          -MAX_EVENT_HISTORY_STACK
-        ),
-      };
-      historyStacksRef.current = nextStacks;
-      setHistoryStacks(nextStacks);
-      eventsRef.current = restoredEvents;
-      setEvents(restoredEvents);
-      syncSelectedEventFromList(restoredEvents);
-      if (targetEntry.focusDate) {
-        jumpToDate(targetEntry.focusDate);
-      }
-      showToast(
-        lt(
-          `${rolledBackCount}단계 이전 상태로 복원했습니다 · ${targetEntry.label}`,
-          `Reverted ${rolledBackCount} steps · ${targetEntry.label}`,
-          `${rolledBackCount}ステップ前の状態に復元しました · ${targetEntry.label}`
-        )
-      );
-      return true;
-    },
-    [jumpToDate, lt, showToast, syncSelectedEventFromList, undoStep]
-  );
-
-  const restoreEventSnapshot = useCallback(
-    (entryId: string, targetMasterId: string): boolean => {
-      const entry = historyStacksRef.current.past.find((e) => e.id === entryId);
-      if (!entry) return false;
-      const beforeTarget = entry.beforeEvents.find((e) => e.id === targetMasterId);
-      if (!beforeTarget) return false;
-
-      const prevSnapshot = eventsRef.current;
-      const currentTarget = prevSnapshot.find((e) => e.id === targetMasterId);
-      if (currentTarget && areSingleEventsEqual(currentTarget, beforeTarget)) {
-        showToast(
-          lt(
-            '이미 선택한 시점과 동일한 상태입니다.',
-            'Already matches the selected snapshot.',
-            'すでに選択した時点と同じ状態です。'
-          )
-        );
-        return false;
-      }
-
-      const restoredClone = cloneEventItem(beforeTarget);
-      const nextEvents = currentTarget
-        ? prevSnapshot.map((e) => (e.id === targetMasterId ? restoredClone : e))
-        : [restoredClone, ...prevSnapshot];
-      const diffSummary = currentTarget
-        ? describeEventFieldChanges(currentTarget, restoredClone, lang)
-        : lt('삭제된 일정 복원', 'Restored deleted event', '削除された予定を復元');
-
-      eventsRef.current = nextEvents;
-      setEvents(nextEvents);
-      syncSelectedEventFromList(nextEvents);
-      recordEventsTransition(
-        {
-          kind: 'restore',
-          label: lt(
-            `'${restoredClone.title}' 이전 상태 복원`,
-            `Restore '${restoredClone.title}'`,
-            `'${restoredClone.title}' の以前の状態を復元`
-          ),
-          detail: diffSummary,
-          targetEventId: targetMasterId,
-          targetEventTitle: restoredClone.title,
-          focusDate: restoredClone.date,
-        },
-        prevSnapshot,
-        nextEvents
-      );
-      showToast(
-        lt(
-          `'${restoredClone.title}' 일정을 선택한 이전 상태로 복원했습니다.`,
-          `Restored '${restoredClone.title}' to the selected snapshot.`,
-          `'${restoredClone.title}' を選択した以前の状態に復元しました。`
-        ),
-        () => {
-          undoStepRef.current();
-        }
-      );
-      return true;
-    },
-    [lang, lt, recordEventsTransition, showToast, syncSelectedEventFromList]
-  );
-
-  const getEntriesForEvent = useCallback(
-    (targetMasterId: string): EventHistoryEntry[] => {
-      if (!targetMasterId) return [];
-      return historyStacks.past
-        .filter((entry) => {
-          if (entry.targetEventId === targetMasterId) return true;
-          const b = entry.beforeEvents.find((e) => e.id === targetMasterId);
-          const a = entry.afterEvents.find((e) => e.id === targetMasterId);
-          if (!b && !a) return false;
-          if (!b || !a) return true;
-          return !areSingleEventsEqual(b, a);
-        })
-        .reverse();
-    },
-    [historyStacks.past]
-  );
-
-  const clearHistory = useCallback(() => {
-    const emptyStacks = { past: [], future: [] };
-    historyStacksRef.current = emptyStacks;
-    setHistoryStacks(emptyStacks);
-    showToast(
-      lt(
-        '일정 수정 히스토리를 비웠습니다.',
-        'Cleared event edit history.',
-        '予定の編集履歴を消去しました。'
-      )
-    );
-  }, [lt, showToast]);
-
-  const applyEventsWithHistory = useCallback(
-    (
-      computeNext:
-        | CalendarEventItem[]
-        | ((prev: CalendarEventItem[]) => CalendarEventItem[]),
-      meta: RecordEventHistoryMeta
-    ): boolean => {
-      const prevSnapshot = eventsRef.current;
-      const nextEvents =
-        typeof computeNext === 'function' ? computeNext(prevSnapshot) : computeNext;
-      if (areEventsSnapshotsEqual(prevSnapshot, nextEvents)) return false;
-      eventsRef.current = nextEvents;
-      setEvents(nextEvents);
-      syncSelectedEventFromList(nextEvents);
-      recordEventsTransition(meta, prevSnapshot, nextEvents);
-      return true;
-    },
-    [recordEventsTransition, syncSelectedEventFromList]
-  );
-
-  const eventHistory = useMemo<EventHistoryContextValue>(
-    () => ({
-      past: historyStacks.past,
-      future: historyStacks.future,
-      canUndo: historyStacks.past.length > 0,
-      canRedo: historyStacks.future.length > 0,
-      undoStep,
-      redoStep,
-      revertToEntry,
-      restoreEventSnapshot,
-      getEntriesForEvent,
-      clearHistory,
-    }),
-    [
-      clearHistory,
-      getEntriesForEvent,
-      historyStacks.future,
-      historyStacks.past,
-      redoStep,
-      restoreEventSnapshot,
-      revertToEntry,
-      undoStep,
-    ]
-  );
+  const {
+    recordEventsTransition,
+    applyEventsWithHistory,
+    patchLatestHistoryAfterEvents,
+    eventHistory,
+    undoStepRef,
+  } = useCalendarHistory({
+    eventsRef,
+    setEvents,
+    syncSelectedEventFromList,
+    jumpToDate,
+    showToast,
+    lang,
+    lt,
+  });
 
   const handleMoveEventDate = useCallback(
     (eventId: string, targetDate: string, targetStartTime?: string, targetEndTime?: string) => {
@@ -956,300 +622,20 @@ export function useCalendarEvents({
     [lt, onBeforeDeleteEvent, recordEventsTransition, selectedEvent, showToast]
   );
 
-  const handleToggleComplete = useCallback(
-    (eventId: string) => {
-      const prevSnapshot = eventsRef.current;
-      const { masterId, occurrenceDate } = parseOccurrenceIdentity(eventId);
-      const master = prevSnapshot.find((e) => e.id === masterId);
-      if (!master) return;
-
-      if (master.recurrence) {
-        const occDate =
-          occurrenceDate ||
-          (selectedEvent && resolveMasterEventId(selectedEvent.id) === masterId
-            ? selectedEvent.occurrenceDate || selectedEvent.date
-            : null) ||
-          master.date;
-
-        const completedSet = new Set(
-          master.completedDates || (master.isCompleted ? [master.date] : [])
-        );
-        const nextCompleted = !completedSet.has(occDate);
-        if (nextCompleted) {
-          completedSet.add(occDate);
-        } else {
-          completedSet.delete(occDate);
-        }
-        const nextCompletedDates = Array.from(completedSet);
-
-        const nextEvents = prevSnapshot.map((e) =>
-          e.id === masterId
-            ? {
-                ...e,
-                isCompleted: occDate === e.date ? nextCompleted : e.isCompleted,
-                completedDates: nextCompletedDates.length > 0 ? nextCompletedDates : undefined,
-              }
-            : e
-        );
-        eventsRef.current = nextEvents;
-        setEvents(nextEvents);
-        setSelectedEvent((prev) => {
-          if (!prev) return prev;
-          const prevMasterId = resolveMasterEventId(prev.id);
-          const prevOccDate = prev.occurrenceDate || prev.date;
-          if (prev.id === eventId || (prevMasterId === masterId && prevOccDate === occDate)) {
-            return {
-              ...prev,
-              isCompleted: nextCompleted,
-              completedDates: nextCompletedDates.length > 0 ? nextCompletedDates : undefined,
-            };
-          }
-          return prev;
-        });
-
-        recordEventsTransition(
-          {
-            kind: 'complete',
-            label: lt(
-              `'${master.title}' 완료 상태 변경`,
-              `Updated completion of '${master.title}'`,
-              `'${master.title}' の完了状態を変更`
-            ),
-            detail: `${occDate.slice(5)} ${
-              nextCompleted ? lt('완료 처리', 'Completed', '完了') : lt('미완료 전환', 'Reopened', '未完了')
-            }`,
-            targetEventId: masterId,
-            targetEventTitle: master.title,
-            focusDate: occDate,
-          },
-          prevSnapshot,
-          nextEvents
-        );
-        return;
-      }
-
-      const nextDone = !master.isCompleted;
-      const nextEvents = prevSnapshot.map((e) =>
-        e.id === masterId ? { ...e, isCompleted: nextDone } : e
-      );
-      eventsRef.current = nextEvents;
-      setEvents(nextEvents);
-      setSelectedEvent((prev) =>
-        prev && resolveMasterEventId(prev.id) === masterId
-          ? { ...prev, isCompleted: nextDone }
-          : prev
-      );
-
-      recordEventsTransition(
-        {
-          kind: 'complete',
-          label: lt(
-            `'${master.title}' 완료 상태 변경`,
-            `Updated completion of '${master.title}'`,
-            `'${master.title}' の完了状態を変更`
-          ),
-          detail: nextDone
-            ? lt('완료 처리', 'Marked completed', '完了処理')
-            : lt('미완료로 전환', 'Marked incomplete', '未完了に変更'),
-          targetEventId: masterId,
-          targetEventTitle: master.title,
-          focusDate: master.date,
-        },
-        prevSnapshot,
-        nextEvents
-      );
-    },
-    [lt, recordEventsTransition, selectedEvent]
-  );
-
-  const handleToggleChecklistItem = useCallback(
-    (eventId: string, itemId: string) => {
-      const prevSnapshot = eventsRef.current;
-      const masterId = resolveMasterEventId(eventId);
-      const target = prevSnapshot.find((e) => e.id === masterId);
-      if (!target) return;
-
-      const toggledItem = (target.checklist || []).find((chk) => chk.id === itemId);
-      if (!toggledItem) return;
-
-      const updateChecklist = (e: CalendarEventItem): CalendarEventItem => ({
-        ...e,
-        checklist: (e.checklist || []).map((chk) =>
-          chk.id === itemId ? { ...chk, done: !chk.done } : chk
-        ),
-      });
-
-      const nextEvents = prevSnapshot.map((e) => (e.id === masterId ? updateChecklist(e) : e));
-      eventsRef.current = nextEvents;
-      setEvents(nextEvents);
-      setSelectedEvent((prev) =>
-        prev && (prev.id === eventId || resolveMasterEventId(prev.id) === masterId)
-          ? updateChecklist(prev)
-          : prev
-      );
-
-      recordEventsTransition(
-        {
-          kind: 'checklist',
-          label: lt(
-            `'${target.title}' 체크리스트 변경`,
-            `Updated checklist on '${target.title}'`,
-            `'${target.title}' のチェックリストを変更`
-          ),
-          detail: `'${toggledItem.text}' ${
-            !toggledItem.done ? lt('완료', 'Done', '完了') : lt('미완료', 'Pending', '未完了')
-          }`,
-          targetEventId: masterId,
-          targetEventTitle: target.title,
-          focusDate: target.date,
-        },
-        prevSnapshot,
-        nextEvents
-      );
-    },
-    [lt, recordEventsTransition]
-  );
-
-  const handleAddChecklistItem = useCallback(
-    (eventId: string, text: string) => {
-      const trimmed = text.trim();
-      if (!trimmed) return;
-      const prevSnapshot = eventsRef.current;
-      const masterId = resolveMasterEventId(eventId);
-      const target = prevSnapshot.find((e) => e.id === masterId);
-      if (!target) return;
-
-      const newItem: ChecklistItem = {
-        id: `chk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        text: trimmed,
-        done: false,
-      };
-      const appendChecklist = (e: CalendarEventItem): CalendarEventItem => ({
-        ...e,
-        checklist: [...(e.checklist || []), newItem],
-      });
-
-      const nextEvents = prevSnapshot.map((e) => (e.id === masterId ? appendChecklist(e) : e));
-      eventsRef.current = nextEvents;
-      setEvents(nextEvents);
-      setSelectedEvent((prev) =>
-        prev && (prev.id === eventId || resolveMasterEventId(prev.id) === masterId)
-          ? appendChecklist(prev)
-          : prev
-      );
-
-      recordEventsTransition(
-        {
-          kind: 'checklist',
-          label: lt(
-            `'${target.title}' 체크리스트 추가`,
-            `Added checklist item on '${target.title}'`,
-            `'${target.title}' にチェックリストを追加`
-          ),
-          detail: lt(`항목 '${trimmed}'`, `Item '${trimmed}'`, `項目 '${trimmed}'`),
-          targetEventId: masterId,
-          targetEventTitle: target.title,
-          focusDate: target.date,
-        },
-        prevSnapshot,
-        nextEvents
-      );
-    },
-    [lt, recordEventsTransition]
-  );
-
-  const handleUpdateChecklistItemText = useCallback(
-    (eventId: string, itemId: string, text: string) => {
-      const trimmed = text.trim();
-      if (!trimmed) return;
-      const prevSnapshot = eventsRef.current;
-      const masterId = resolveMasterEventId(eventId);
-      const target = prevSnapshot.find((e) => e.id === masterId);
-      if (!target) return;
-
-      const editChecklist = (e: CalendarEventItem): CalendarEventItem => ({
-        ...e,
-        checklist: (e.checklist || []).map((chk) =>
-          chk.id === itemId ? { ...chk, text: trimmed } : chk
-        ),
-      });
-
-      const nextEvents = prevSnapshot.map((e) => (e.id === masterId ? editChecklist(e) : e));
-      if (areEventsSnapshotsEqual(prevSnapshot, nextEvents)) return;
-      eventsRef.current = nextEvents;
-      setEvents(nextEvents);
-      setSelectedEvent((prev) =>
-        prev && (prev.id === eventId || resolveMasterEventId(prev.id) === masterId)
-          ? editChecklist(prev)
-          : prev
-      );
-
-      recordEventsTransition(
-        {
-          kind: 'checklist',
-          label: lt(
-            `'${target.title}' 체크리스트 수정`,
-            `Edited checklist item on '${target.title}'`,
-            `'${target.title}' のチェックリストを編集`
-          ),
-          detail: lt(`항목 '${trimmed}'`, `Item '${trimmed}'`, `項目 '${trimmed}'`),
-          targetEventId: masterId,
-          targetEventTitle: target.title,
-          focusDate: target.date,
-        },
-        prevSnapshot,
-        nextEvents
-      );
-    },
-    [lt, recordEventsTransition]
-  );
-
-  const handleDeleteChecklistItem = useCallback(
-    (eventId: string, itemId: string) => {
-      const prevSnapshot = eventsRef.current;
-      const masterId = resolveMasterEventId(eventId);
-      const target = prevSnapshot.find((e) => e.id === masterId);
-      if (!target) return;
-      const removedItem = (target.checklist || []).find((chk) => chk.id === itemId);
-      if (!removedItem) return;
-
-      const removeChecklist = (e: CalendarEventItem): CalendarEventItem => {
-        const next = (e.checklist || []).filter((chk) => chk.id !== itemId);
-        return { ...e, checklist: next.length > 0 ? next : undefined };
-      };
-
-      const nextEvents = prevSnapshot.map((e) => (e.id === masterId ? removeChecklist(e) : e));
-      eventsRef.current = nextEvents;
-      setEvents(nextEvents);
-      setSelectedEvent((prev) =>
-        prev && (prev.id === eventId || resolveMasterEventId(prev.id) === masterId)
-          ? removeChecklist(prev)
-          : prev
-      );
-
-      recordEventsTransition(
-        {
-          kind: 'checklist',
-          label: lt(
-            `'${target.title}' 체크리스트 삭제`,
-            `Removed checklist item on '${target.title}'`,
-            `'${target.title}' のチェックリストを削除`
-          ),
-          detail: lt(
-            `항목 '${removedItem.text}' 제거`,
-            `Removed '${removedItem.text}'`,
-            `項目 '${removedItem.text}' を削除`
-          ),
-          targetEventId: masterId,
-          targetEventTitle: target.title,
-          focusDate: target.date,
-        },
-        prevSnapshot,
-        nextEvents
-      );
-    },
-    [lt, recordEventsTransition]
-  );
+  const {
+    handleToggleComplete,
+    handleToggleChecklistItem,
+    handleAddChecklistItem,
+    handleUpdateChecklistItemText,
+    handleDeleteChecklistItem,
+  } = useCalendarChecklistActions({
+    eventsRef,
+    setEvents,
+    selectedEvent,
+    setSelectedEvent,
+    recordEventsTransition,
+    lt,
+  });
 
   const handleApplyAgentResponse = useCallback(
     (res: AgentCommandResponse) => {
@@ -2283,22 +1669,9 @@ export function useCalendarEvents({
       );
 
       // 백그라운드 위경도 자동 보강은 직전 AI 생성/수정 스택의 afterEvents에 무소음 병합해 1단계 되돌리기 보존
-      const currentPast = historyStacksRef.current.past;
-      if (currentPast.length > 0) {
-        const top = currentPast[currentPast.length - 1];
-        const updatedTop: EventHistoryEntry = {
-          ...top,
-          afterEvents: top.afterEvents.map(applyPatch),
-        };
-        const nextStacks = {
-          ...historyStacksRef.current,
-          past: [...currentPast.slice(0, -1), updatedTop],
-        };
-        historyStacksRef.current = nextStacks;
-        setHistoryStacks(nextStacks);
-      }
+      patchLatestHistoryAfterEvents(applyPatch);
     },
-    []
+    [patchLatestHistoryAfterEvents]
   );
 
   const clearProjectAssociation = useCallback(

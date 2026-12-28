@@ -31,14 +31,17 @@ import { NormalizedRemoteEventPayload } from '../shared/icsSyncCodec';
 import { enqueueOfflineSyncTask } from '../services/notifications/notificationIdb';
 import { registerBackgroundSyncTags } from '../services/notifications/pushClient';
 import { useLocaleText } from '../i18n/useLocaleText';
+import {
+  computeExternalSyncStats,
+  createEmptySyncState,
+  mergeSubscribedCalendars,
+  readPlaintextSyncState,
+  SYNC_META_STORAGE_KEY,
+  validateMicrosoftAuthPopupUrl,
+  type VaultSyncStateConfig,
+} from './externalSyncHelpers';
 
-const SYNC_META_STORAGE_KEY = 'vibe_external_sync_meta_v1';
-
-export interface VaultSyncStateConfig {
-  isEncrypted: boolean;
-  initialSyncState?: VaultExternalSyncState;
-  onEncryptedSyncStateChange: (syncState: VaultExternalSyncState) => void;
-}
+export type { VaultSyncStateConfig };
 
 export interface UseExternalCalendarSyncOptions {
   events: CalendarEventItem[];
@@ -49,29 +52,6 @@ export interface UseExternalCalendarSyncOptions {
   ) => boolean;
   showToast: (msg: string, onUndo?: () => void) => void;
   vaultSyncConfig?: VaultSyncStateConfig;
-}
-
-function createEmptySyncState(): VaultExternalSyncState {
-  return {
-    accounts: [],
-    pendingDeletions: [],
-    conflicts: [],
-  };
-}
-
-function readPlaintextSyncState(): VaultExternalSyncState {
-  try {
-    const raw = localStorage.getItem(SYNC_META_STORAGE_KEY);
-    if (!raw) return createEmptySyncState();
-    const parsed = JSON.parse(raw) as Partial<VaultExternalSyncState>;
-    return {
-      accounts: Array.isArray(parsed.accounts) ? parsed.accounts : [],
-      pendingDeletions: Array.isArray(parsed.pendingDeletions) ? parsed.pendingDeletions : [],
-      conflicts: Array.isArray(parsed.conflicts) ? parsed.conflicts : [],
-    };
-  } catch {
-    return createEmptySyncState();
-  }
 }
 
 export function useExternalCalendarSync({
@@ -172,8 +152,8 @@ export function useExternalCalendarSync({
   // Listen for Microsoft OAuth 2.0 popup postMessage completion
   useEffect(() => {
     const handleMessage = async (event: MessageEvent) => {
-      // 오직 현재 애플리케이션과 완전히 일치하는 출처(Origin)만 신뢰 (외부 Cloud Run 도메인 스푸핑 차단)
-      if (origin !== window.location.origin) return;
+      // 오직 현재 애플리케이션과 완전히 일치하는 출처(Origin)만 신뢰 (외부 도메인 스푸핑 차단)
+      if (event.origin !== window.location.origin) return;
 
       const payload = event.data as Record<string, unknown> | null;
       if (!payload || typeof payload !== 'object') return;
@@ -237,37 +217,11 @@ export function useExternalCalendarSync({
                 a.accountEmail.toLowerCase() === accountEmail.toLowerCase()
             );
 
-            const mergedCalendars: SubscribedExternalCalendar[] = calData.calendars!.map(
-              (rc, idx) => {
-                const prevCal = existingAcc?.calendars.find(
-                  (c) => c.remoteCalendarId === rc.remoteCalendarId
-                );
-                if (prevCal) {
-                  return {
-                    ...prevCal,
-                    name: rc.name,
-                    color: rc.color,
-                    readOnlyRemote: rc.readOnlyRemote,
-                  };
-                }
-                return {
-                  id: `mscal-${Date.now()}-${idx}`,
-                  remoteCalendarId: rc.remoteCalendarId,
-                  name: rc.name,
-                  color: rc.color,
-                  enabled: rc.isPrimary || idx === 0,
-                  readOnlyRemote: rc.readOnlyRemote,
-                  syncMode: 'read_only_masking',
-                  maskLabel: lt(
-                    `외부 일정 (${rc.name})`,
-                    `External Event (${rc.name})`,
-                    `外部予定 (${rc.name})`
-                  ),
-                  pushLocalProjectEvents: false,
-                  defaultCategory: '업무',
-                  conflictPolicy: 'manual_review',
-                };
-              }
+            const mergedCalendars = mergeSubscribedCalendars(
+              calData.calendars!,
+              existingAcc,
+              'mscal',
+              lt
             );
 
             const updatedAccount: ConnectedCalendarAccount = existingAcc
@@ -335,32 +289,12 @@ export function useExternalCalendarSync({
           a.accountEmail.toLowerCase() === authRes.accountEmail.toLowerCase()
       );
 
-      const mergedCalendars: SubscribedExternalCalendar[] = remoteCals.map((rc, idx) => {
-        const prevCal = existingAcc?.calendars.find(
-          (c) => c.remoteCalendarId === rc.remoteCalendarId
-        );
-        if (prevCal) {
-          return {
-            ...prevCal,
-            name: rc.name,
-            color: rc.color,
-            readOnlyRemote: rc.readOnlyRemote,
-          };
-        }
-        return {
-          id: `gcal-${Date.now()}-${idx}`,
-          remoteCalendarId: rc.remoteCalendarId,
-          name: rc.name,
-          color: rc.color,
-          enabled: rc.isPrimary || idx === 0,
-          readOnlyRemote: rc.readOnlyRemote,
-          syncMode: 'read_only_masking',
-          maskLabel: lt(`외부 일정 (${rc.name})`, `External Event (${rc.name})`, `外部予定 (${rc.name})`),
-          pushLocalProjectEvents: false,
-          defaultCategory: '업무',
-          conflictPolicy: 'manual_review',
-        };
-      });
+      const mergedCalendars = mergeSubscribedCalendars(
+        remoteCals,
+        existingAcc,
+        'gcal',
+        lt
+      );
 
       const nextAccount: ConnectedCalendarAccount = existingAcc
         ? {
@@ -412,33 +346,9 @@ export function useExternalCalendarSync({
       );
     }
 
-    let parsedAuthUrl: URL;
-    try {
-      parsedAuthUrl = new URL(data.url);
-    } catch {
-      throw new Error(
-        lt(
-          '유효하지 않은 OAuth 인증 URL입니다.',
-          'Invalid OAuth authorization URL.',
-          '無効なOAuth認証URLです。'
-        )
-      );
-    }
-    if (
-      parsedAuthUrl.protocol !== 'https:' ||
-      !/^login\.microsoftonline\.(com|us|de|cn)$/i.test(parsedAuthUrl.hostname)
-    ) {
-      throw new Error(
-        lt(
-          '허용되지 않은 OAuth 인증 호스트입니다.',
-          'Disallowed OAuth authorization host.',
-          '許可されていないOAuth認証ホストです。'
-        )
-      );
-    }
-
+    const validatedAuthUrl = validateMicrosoftAuthPopupUrl(data.url, lt);
     const popup = window.open(
-      parsedAuthUrl.href,
+      validatedAuthUrl,
       'microsoft_oauth_popup',
       'width=600,height=720,menubar=no,toolbar=no,status=no'
     );
@@ -515,19 +425,7 @@ export function useExternalCalendarSync({
           principalUrl: data.principalUrl,
           calendarHomeUrl: data.calendarHomeUrl,
         },
-        calendars: data.calendars.map((rc, idx) => ({
-          id: `caldav-cal-${Date.now()}-${idx}`,
-          remoteCalendarId: rc.remoteCalendarId,
-          name: rc.name,
-          color: rc.color,
-          enabled: idx === 0,
-          readOnlyRemote: rc.readOnlyRemote,
-          syncMode: 'read_only_masking',
-          maskLabel: lt(`외부 일정 (${rc.name})`, `External Event (${rc.name})`, `外部予定 (${rc.name})`),
-          pushLocalProjectEvents: false,
-          defaultCategory: '업무',
-          conflictPolicy: 'manual_review',
-        })),
+        calendars: mergeSubscribedCalendars(data.calendars, undefined, 'caldav-cal', lt),
       };
 
       setSyncState((prev) => ({
@@ -1420,29 +1318,7 @@ export function useExternalCalendarSync({
     [applyEventsWithHistory, lt, showToast]
   );
 
-  const stats = useMemo(() => {
-    let enabledCalendarCount = 0;
-    let maskedCalendarCount = 0;
-    let bidirectionalCalendarCount = 0;
-    for (const acc of syncState.accounts) {
-      for (const cal of acc.calendars) {
-        if (!cal.enabled) continue;
-        enabledCalendarCount += 1;
-        if (cal.syncMode === 'read_only_masking') maskedCalendarCount += 1;
-        else bidirectionalCalendarCount += 1;
-      }
-    }
-    return {
-      accountCount: syncState.accounts.length,
-      enabledCalendarCount,
-      maskedCalendarCount,
-      bidirectionalCalendarCount,
-      conflictCount: syncState.conflicts.length,
-      pendingDeletionCount: syncState.pendingDeletions.length,
-      googleConfigured: isGoogleClientConfigured(),
-      hasGoogleSessionToken: Boolean(getCachedGoogleAccessToken()),
-    };
-  }, [syncState]);
+  const stats = useMemo(() => computeExternalSyncStats(syncState), [syncState]);
 
   return {
     syncState,

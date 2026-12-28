@@ -25,13 +25,11 @@ export interface EventLuxuryTheme {
   project?: ProjectItem;
 }
 
-const COOL_OBSIDIAN_CHIP_SURFACE = 'bg-[#171b26]/65';
+const COOL_OBSIDIAN_CHIP_SURFACE = 'luxury-chip-surface';
 
-const COOL_OBSIDIAN_BLOCK_SURFACE =
-  'bg-gradient-to-b from-[#181c27]/78 to-[#12151e]/84';
+const COOL_OBSIDIAN_BLOCK_SURFACE = 'luxury-block-surface';
 
-const COOL_OBSIDIAN_SELECTED_SURFACE =
-  '!from-[#1e2433]/84 !to-[#161a26]/88 !bg-[#1b202e]/86';
+const COOL_OBSIDIAN_SELECTED_SURFACE = 'luxury-selected-surface';
 
 function createLuxuryPalette(
   inlayClass: string,

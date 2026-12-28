@@ -99,9 +99,9 @@ export function getProjectThemeClasses(hex?: string): ProjectThemeClasses {
         textClass: 'text-[#e5cc78]',
         barClass: 'bg-[#d4af37]',
         underlineClass: 'after:bg-[#d4af37]',
-        chipSurfaceClass: 'bg-[#181611]/92 border-[#d4af37]/24 text-neutral-100',
+        chipSurfaceClass: 'bg-[var(--bg-surface)]/95 border-[#d4af37]/25 text-[var(--text-primary)]',
         blockSurfaceClass:
-          'bg-[#171510]/95 border-[#d4af37]/25 text-neutral-100 hover:bg-[#1e1b14]',
+          'bg-[var(--bg-elevated)]/95 border-[#d4af37]/25 text-[var(--text-primary)] hover:bg-[var(--bg-hover)]',
       };
     case '#6366f1':
       return {
@@ -109,9 +109,9 @@ export function getProjectThemeClasses(hex?: string): ProjectThemeClasses {
         textClass: 'text-[#a5b4fc]',
         barClass: 'bg-[#818cf8]',
         underlineClass: 'after:bg-[#818cf8]',
-        chipSurfaceClass: 'bg-[#141624]/92 border-[#818cf8]/24 text-neutral-100',
+        chipSurfaceClass: 'bg-[var(--bg-surface)]/95 border-[#818cf8]/25 text-[var(--text-primary)]',
         blockSurfaceClass:
-          'bg-[#131522]/95 border-[#818cf8]/25 text-neutral-100 hover:bg-[#191c2d]',
+          'bg-[var(--bg-elevated)]/95 border-[#818cf8]/25 text-[var(--text-primary)] hover:bg-[var(--bg-hover)]',
       };
     case '#10b981':
       return {
@@ -119,9 +119,9 @@ export function getProjectThemeClasses(hex?: string): ProjectThemeClasses {
         textClass: 'text-[#6ee7b7]',
         barClass: 'bg-[#34d399]',
         underlineClass: 'after:bg-[#34d399]',
-        chipSurfaceClass: 'bg-[#111917]/92 border-[#34d399]/24 text-neutral-100',
+        chipSurfaceClass: 'bg-[var(--bg-surface)]/95 border-[#34d399]/25 text-[var(--text-primary)]',
         blockSurfaceClass:
-          'bg-[#111816]/95 border-[#34d399]/25 text-neutral-100 hover:bg-[#15201d]',
+          'bg-[var(--bg-elevated)]/95 border-[#34d399]/25 text-[var(--text-primary)] hover:bg-[var(--bg-hover)]',
       };
     case '#3b82f6':
       return {
@@ -129,9 +129,9 @@ export function getProjectThemeClasses(hex?: string): ProjectThemeClasses {
         textClass: 'text-[#93c5fd]',
         barClass: 'bg-[#60a5fa]',
         underlineClass: 'after:bg-[#60a5fa]',
-        chipSurfaceClass: 'bg-[#121824]/92 border-[#60a5fa]/24 text-neutral-100',
+        chipSurfaceClass: 'bg-[var(--bg-surface)]/95 border-[#60a5fa]/25 text-[var(--text-primary)]',
         blockSurfaceClass:
-          'bg-[#111722]/95 border-[#60a5fa]/25 text-neutral-100 hover:bg-[#161e2c]',
+          'bg-[var(--bg-elevated)]/95 border-[#60a5fa]/25 text-[var(--text-primary)] hover:bg-[var(--bg-hover)]',
       };
     case '#f43f5e':
       return {
@@ -139,9 +139,9 @@ export function getProjectThemeClasses(hex?: string): ProjectThemeClasses {
         textClass: 'text-[#fda4af]',
         barClass: 'bg-[#fb7185]',
         underlineClass: 'after:bg-[#fb7185]',
-        chipSurfaceClass: 'bg-[#1b1317]/92 border-[#fb7185]/24 text-neutral-100',
+        chipSurfaceClass: 'bg-[var(--bg-surface)]/95 border-[#fb7185]/25 text-[var(--text-primary)]',
         blockSurfaceClass:
-          'bg-[#191216]/95 border-[#fb7185]/25 text-neutral-100 hover:bg-[#21171c]',
+          'bg-[var(--bg-elevated)]/95 border-[#fb7185]/25 text-[var(--text-primary)] hover:bg-[var(--bg-hover)]',
       };
     case '#a855f7':
       return {
@@ -149,9 +149,9 @@ export function getProjectThemeClasses(hex?: string): ProjectThemeClasses {
         textClass: 'text-[#d8b4fe]',
         barClass: 'bg-[#c084fc]',
         underlineClass: 'after:bg-[#c084fc]',
-        chipSurfaceClass: 'bg-[#181322]/92 border-[#c084fc]/24 text-neutral-100',
+        chipSurfaceClass: 'bg-[var(--bg-surface)]/95 border-[#c084fc]/25 text-[var(--text-primary)]',
         blockSurfaceClass:
-          'bg-[#161220]/95 border-[#c084fc]/25 text-neutral-100 hover:bg-[#1e182b]',
+          'bg-[var(--bg-elevated)]/95 border-[#c084fc]/25 text-[var(--text-primary)] hover:bg-[var(--bg-hover)]',
       };
     case '#d97706':
       return {
@@ -159,9 +159,9 @@ export function getProjectThemeClasses(hex?: string): ProjectThemeClasses {
         textClass: 'text-[#ebd089]',
         barClass: 'bg-[#e09f3e]',
         underlineClass: 'after:bg-[#e09f3e]',
-        chipSurfaceClass: 'bg-[#191511]/92 border-[#e09f3e]/24 text-neutral-100',
+        chipSurfaceClass: 'bg-[var(--bg-surface)]/95 border-[#e09f3e]/25 text-[var(--text-primary)]',
         blockSurfaceClass:
-          'bg-[#181410]/95 border-[#e09f3e]/25 text-neutral-100 hover:bg-[#201b14]',
+          'bg-[var(--bg-elevated)]/95 border-[#e09f3e]/25 text-[var(--text-primary)] hover:bg-[var(--bg-hover)]',
       };
     case '#94a3b8':
       return {
@@ -169,18 +169,19 @@ export function getProjectThemeClasses(hex?: string): ProjectThemeClasses {
         textClass: 'text-[#e2e8f0]',
         barClass: 'bg-[#cbd5e1]',
         underlineClass: 'after:bg-[#cbd5e1]',
-        chipSurfaceClass: 'bg-[#14171f]/92 border-white/[0.12] text-neutral-100',
+        chipSurfaceClass: 'bg-[var(--bg-surface)]/95 border-[var(--border-strong)] text-[var(--text-primary)]',
         blockSurfaceClass:
-          'bg-[#14171f]/95 border-white/[0.13] text-neutral-100 hover:bg-[#1a1e28]',
+          'bg-[var(--bg-elevated)]/95 border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)]',
       };
     default:
       return {
-        dotClass: 'bg-neutral-300',
-        textClass: 'text-neutral-200',
-        barClass: 'bg-neutral-300',
-        underlineClass: 'after:bg-white/95',
-        chipSurfaceClass: 'bg-[#14171f]/92 border-white/[0.11] text-neutral-100',
-        blockSurfaceClass: 'bg-[#14171e]/95 border-white/[0.12] text-neutral-100 hover:bg-[#191d26]',
+        dotClass: 'bg-[var(--text-secondary)]',
+        textClass: 'text-[var(--text-primary)]',
+        barClass: 'bg-[var(--text-secondary)]',
+        underlineClass: 'after:bg-[var(--accent-primary)]',
+        chipSurfaceClass: 'bg-[var(--bg-surface)]/95 border-[var(--border-subtle)] text-[var(--text-primary)]',
+        blockSurfaceClass:
+          'bg-[var(--bg-elevated)]/95 border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)]',
       };
   }
 }
@@ -244,7 +245,7 @@ const PROJECT_COLOR_LOCALIZED: Record<string, { ko: string; en: string; ja: stri
   bronze: { ko: '로즈 브론즈', en: 'Rose Bronze', ja: 'ローズブロンズ' },
   amethyst: { ko: '리걸 아메시스트', en: 'Regal Amethyst', ja: 'リーガルアメジスト' },
   amber: { ko: '에스프레소 앰버', en: 'Espresso Amber', ja: 'エスプレッソアンバー' },
-  platinum: { ko: '플래티넘 슬레이트', en: 'Platinum Slate', ja: 'プラチナストレート' },
+  platinum: { ko: '플래티넘 슬레이트', en: 'Platinum Slate', ja: 'プラチナスレート' },
 };
 
 export function getLocalizedProjectColorName(
